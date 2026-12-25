@@ -1,0 +1,2184 @@
+export interface Localized { en: string; he: string }
+export interface UniqueFeature { langId: string; title: Localized; description: Localized; code: string; output?: string }
+export interface CrossProgram { id: string; title: Localized; description: Localized; implementations: { langId: string; code: string; note: Localized }[] }
+export interface SyntaxDiff { topic: Localized; rows: { langId: string; syntax: string; note: Localized }[] }
+export interface PythonLesson { id: string; title: Localized; level: "intermediate" | "advanced" | "expert"; description: Localized; code: string; output?: string; exercise: Localized }
+export interface GettingStarted { langId: string; install: Localized[]; firstProgram: string; runCommand: string; notes: Localized[] }
+
+export const uniqueFeatures: UniqueFeature[] = [
+  // HTML
+  {
+    langId: "html",
+    title: { en: "Semantic elements", he: "אלמנטים סמנטיים" },
+    description: {
+      en: "Tags like header, nav, main, article and footer describe the meaning of each part of the page, not just its look. Screen readers, search engines and other developers understand the structure at a glance.",
+      he: "תגיות כמו header, nav, main, article ו-footer מתארות את המשמעות של כל חלק בדף, לא רק את המראה שלו. קוראי מסך, מנועי חיפוש ומפתחים אחרים מבינים את המבנה במבט אחד."
+    },
+    code: `<header>
+  <nav><a href="/">Home</a> <a href="/about">About</a></nav>
+</header>
+<main>
+  <article>
+    <h1>Why semantics matter</h1>
+    <p>Published <time datetime="2026-12-25">25 Dec 2026</time></p>
+    <figure>
+      <img src="cat.jpg" alt="A cat sleeping">
+      <figcaption>Our office cat</figcaption>
+    </figure>
+  </article>
+  <aside><h2>Related</h2><p>More articles...</p></aside>
+</main>
+<footer><small>&copy; 2026 My Site</small></footer>`
+  },
+  {
+    langId: "html",
+    title: { en: "Built-in form validation", he: "ולידציה מובנית בטפסים" },
+    description: {
+      en: "Attributes like required, type=email, min, max and pattern make the browser validate input for free, with localized error messages, before any JavaScript runs.",
+      he: "מאפיינים כמו required, type=email, min, max ו-pattern גורמים לדפדפן לבדוק את הקלט בחינם, עם הודעות שגיאה בשפת המשתמש, עוד לפני ששורת JavaScript אחת רצה."
+    },
+    code: `<form>
+  <label>Email
+    <input type="email" required placeholder="you@example.com">
+  </label>
+  <label>Age
+    <input type="number" min="1" max="120" required>
+  </label>
+  <label>Username (3-12 letters)
+    <input pattern="[A-Za-z]{3,12}" required
+           title="3 to 12 English letters">
+  </label>
+  <label>Password
+    <input type="password" minlength="8" required>
+  </label>
+  <button>Sign up</button>
+</form>`
+  },
+  {
+    langId: "html",
+    title: { en: "details, summary and dialog", he: "details, summary ו-dialog" },
+    description: {
+      en: "HTML has interactive widgets built in. details/summary gives an accordion with zero JavaScript, and dialog gives a native modal with focus handling and an Esc-to-close behavior.",
+      he: "ב-HTML יש רכיבים אינטראקטיביים מובנים. details ו-summary נותנים אקורדיון בלי שורת JavaScript אחת, ו-dialog נותן חלון מודאלי טבעי עם ניהול פוקוס וסגירה ב-Esc."
+    },
+    code: `<details>
+  <summary>How do I reset my password?</summary>
+  <p>Click "Forgot password" on the login page.</p>
+</details>
+
+<dialog id="confirm">
+  <p>Delete this item?</p>
+  <form method="dialog">
+    <button value="cancel">Cancel</button>
+    <button value="ok">Delete</button>
+  </form>
+</dialog>
+<button onclick="document.getElementById('confirm').showModal()">
+  Delete
+</button>`
+  },
+  // CSS
+  {
+    langId: "css",
+    title: { en: "Flexbox and Grid layout", he: "פריסת Flexbox ו-Grid" },
+    description: {
+      en: "Flexbox lays items out in one direction (a row or a column) and distributes leftover space. Grid works in two dimensions at once, with named areas that read like a map of the page.",
+      he: "Flexbox מסדר פריטים בכיוון אחד (שורה או עמודה) ומחלק את המקום שנשאר. Grid עובד בשני ממדים בבת אחת, עם אזורים בעלי שמות שנקראים כמו מפה של הדף."
+    },
+    code: `.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.page {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  grid-template-areas:
+    "sidebar main"
+    "sidebar footer";
+  gap: 1rem;
+}
+.sidebar { grid-area: sidebar; }
+main     { grid-area: main; }
+footer   { grid-area: footer; }`
+  },
+  {
+    langId: "css",
+    title: { en: "Custom properties (variables)", he: "משתני CSS" },
+    description: {
+      en: "CSS variables are live values: change one variable on a parent and every element using it updates, including inside calc(). That makes themes and dark mode almost trivial.",
+      he: "משתני CSS הם ערכים חיים: משנים משתנה אחד באלמנט אב, וכל אלמנט שמשתמש בו מתעדכן, גם בתוך calc(). זה הופך ערכות נושא ומצב כהה למשימה כמעט טריוויאלית."
+    },
+    code: `:root {
+  --brand: #e65923;
+  --bg: #ffffff;
+  --text: #1a1a2e;
+  --radius: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #12121f; --text: #f2f2f7; }
+}
+.card {
+  background: var(--bg);
+  color: var(--text);
+  border-radius: var(--radius);
+  padding: calc(var(--radius) * 1.5);
+}
+.card button { background: var(--brand); color: white; }`
+  },
+  {
+    langId: "css",
+    title: { en: "Container queries and animations", he: "שאילתות קונטיינר ואנימציות" },
+    description: {
+      en: "Media queries react to the viewport; container queries react to the size of the component's own box, so a card adapts wherever it is placed. Keyframe animations run on the compositor and stay smooth.",
+      he: "שאילתות מדיה מגיבות לגודל החלון; שאילתות קונטיינר מגיבות לגודל הקופסה של הרכיב עצמו, כך שכרטיס מסתגל בכל מקום ששמים אותו. אנימציות keyframes רצות בצורה חלקה."
+    },
+    code: `.card-wrap { container-type: inline-size; }
+
+.card { display: grid; gap: 0.5rem; }
+@container (min-width: 480px) {
+  .card { grid-template-columns: 160px 1fr; }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: none; }
+}
+.card { animation: fade-up 0.4s ease-out both; }
+.card:hover { transform: translateY(-4px); transition: transform 0.2s; }`
+  },
+  // Python
+  {
+    langId: "python",
+    title: { en: "List, dict and set comprehensions", he: "Comprehensions לרשימות, מילונים וקבוצות" },
+    description: {
+      en: "A comprehension builds a collection in one readable expression: what to keep, where it comes from, and an optional filter. The same shape works for lists, dicts, sets and lazy generators.",
+      he: "Comprehension בונה אוסף בביטוי אחד קריא: מה לשמור, מאיפה זה בא, וסינון אופציונלי. אותה צורה עובדת לרשימות, למילונים, לקבוצות ולגנרטורים עצלים."
+    },
+    code: `prices = {"apple": 3, "banana": 2, "mango": 7, "kiwi": 5}
+
+cheap = [name for name, p in prices.items() if p < 5]
+doubled = {name: p * 2 for name, p in prices.items()}
+lengths = {len(name) for name in prices}
+total = sum(p for p in prices.values())  # generator, no list built
+
+print(cheap)
+print(doubled)
+print(sorted(lengths), total)`,
+    output: `['apple', 'banana']
+{'apple': 6, 'banana': 4, 'mango': 14, 'kiwi': 10}
+[4, 5, 6] 17`
+  },
+  {
+    langId: "python",
+    title: { en: "Decorators", he: "דקורטורים" },
+    description: {
+      en: "A decorator is a function that wraps another function to add behavior: timing, caching, retries, permissions. The @ syntax keeps the original function clean and readable.",
+      he: "דקורטור הוא פונקציה שעוטפת פונקציה אחרת כדי להוסיף התנהגות: מדידת זמן, מטמון, ניסיונות חוזרים, הרשאות. תחביר ה-@ שומר על הפונקציה המקורית נקייה וקריאה."
+    },
+    code: `import time
+from functools import wraps
+
+def timed(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = fn(*args, **kwargs)
+        print(f"{fn.__name__} took {time.perf_counter() - start:.4f}s")
+        return result
+    return wrapper
+
+@timed
+def total(n):
+    return sum(range(n))
+
+print(total(1_000_000))`,
+    output: `total took 0.0123s
+499999500000`
+  },
+  {
+    langId: "python",
+    title: { en: "Generators and context managers", he: "גנרטורים ומנהלי הקשר" },
+    description: {
+      en: "yield turns a function into a lazy generator that produces values one at a time, so huge or infinite sequences cost almost no memory. with guarantees cleanup code runs, even when an exception is raised.",
+      he: "המילה yield הופכת פונקציה לגנרטור עצל שמייצר ערכים אחד אחד, כך שרצפים ענקיים או אינסופיים כמעט לא עולים בזיכרון. המילה with מבטיחה שקוד הניקוי ירוץ, גם כשנזרקת חריגה."
+    },
+    code: `from contextlib import contextmanager
+
+def countdown(n):
+    while n > 0:
+        yield n
+        n -= 1
+
+print(list(countdown(5)))
+print(sum(x * x for x in countdown(100)))  # lazy, no big list
+
+@contextmanager
+def tag(name):
+    print(f"<{name}>")
+    yield
+    print(f"</{name}>")
+
+with tag("p"):
+    print("hello")`,
+    output: `[5, 4, 3, 2, 1]
+338350
+<p>
+hello
+</p>`
+  },
+  // JavaScript
+  {
+    langId: "javascript",
+    title: { en: "Destructuring and spread", he: "פירוק ופיזור (destructuring ו-spread)" },
+    description: {
+      en: "Destructuring pulls values out of arrays and objects in one line, with renaming and defaults. Spread copies and merges collections immutably, which is the backbone of modern JS state updates.",
+      he: "פירוק שולף ערכים ממערכים ומאובייקטים בשורה אחת, עם שינוי שם וערכי ברירת מחדל. פיזור מעתיק וממזג אוספים בלי לשנות את המקור, וזה הבסיס לעדכוני state ב-JS מודרני."
+    },
+    code: `const user = { name: "Dana", age: 28, city: "Haifa" };
+const { name, age, role = "guest" } = user;
+console.log(name, age, role);
+
+const [first, , third, ...rest] = [10, 20, 30, 40, 50];
+console.log(first, third, rest);
+
+const updated = { ...user, age: 29 };   // copy, original untouched
+const merged = [...[1, 2], ...[3, 4]];
+console.log(updated.age, user.age, merged);`,
+    output: `Dana 28 guest
+10 30 [ 40, 50 ]
+29 28 [ 1, 2, 3, 4 ]`
+  },
+  {
+    langId: "javascript",
+    title: { en: "Closures", he: "סגירות (closures)" },
+    description: {
+      en: "A function remembers the variables from where it was created, even after that scope finished. Closures give JavaScript private state, factories and currying without classes.",
+      he: "פונקציה זוכרת את המשתנים מהמקום שבו נוצרה, גם אחרי שהסקופ הזה הסתיים. סגירות נותנות ל-JavaScript מצב פרטי, פונקציות יוצרות ו-currying בלי מחלקות."
+    },
+    code: `function makeCounter(start = 0) {
+  let count = start;              // private, only reachable via closures
+  return {
+    inc: () => ++count,
+    dec: () => --count,
+    value: () => count,
+  };
+}
+
+const a = makeCounter(10);
+const b = makeCounter();
+a.inc(); a.inc(); b.inc();
+console.log(a.value(), b.value());  // independent counters
+
+const add = x => y => x + y;       // currying
+console.log(add(5)(3));`,
+    output: `12 1
+8`
+  },
+  {
+    langId: "javascript",
+    title: { en: "Promises and async/await", he: "Promises ו-async/await" },
+    description: {
+      en: "JavaScript is single-threaded but non-blocking: async operations return a Promise, and await lets asynchronous code read top to bottom like synchronous code, with try/catch for errors.",
+      he: "JavaScript עובד בחוט אחד אבל בלי לחסום: פעולות אסינכרוניות מחזירות Promise, ו-await מאפשר לקוד אסינכרוני להיקרא מלמעלה למטה כמו קוד רגיל, עם try/catch לשגיאות."
+    },
+    code: `const delay = ms => new Promise(r => setTimeout(r, ms));
+
+async function loadUser(id) {
+  await delay(50);
+  if (id <= 0) throw new Error("bad id");
+  return { id, name: "Dana" };
+}
+
+async function main() {
+  try {
+    const [a, b] = await Promise.all([loadUser(1), loadUser(2)]);
+    console.log("both loaded:", a.name, b.id);
+    await loadUser(-1);
+  } catch (err) {
+    console.log("caught:", err.message);
+  }
+}
+main();`,
+    output: `both loaded: Dana 2
+caught: bad id`
+  },
+  // Java
+  {
+    langId: "java",
+    title: { en: "Streams", he: "Streams" },
+    description: {
+      en: "The Stream API processes collections as a pipeline: filter, map, sort, collect. It is lazy, it can run in parallel with one word, and collectors build maps, groups and statistics for you.",
+      he: "ממשק ה-Stream מעבד אוספים כצינור: סינון, מיפוי, מיון, איסוף. הוא עצל, יכול לרוץ במקביל במילה אחת, וה-collectors בונים בשבילך מפות, קבוצות וסטטיסטיקות."
+    },
+    code: `import java.util.*;
+import java.util.stream.*;
+
+public class Main {
+    record Person(String name, int age) {}
+
+    public static void main(String[] args) {
+        List<Person> people = List.of(
+            new Person("Dana", 28), new Person("Noam", 17),
+            new Person("Maya", 34), new Person("Itay", 21));
+
+        List<String> adults = people.stream()
+            .filter(p -> p.age() >= 18)
+            .sorted(Comparator.comparingInt(Person::age))
+            .map(Person::name)
+            .toList();
+        System.out.println(adults);
+
+        double avg = people.stream().mapToInt(Person::age).average().orElse(0);
+        System.out.printf("average age: %.1f%n", avg);
+    }
+}`,
+    output: `[Itay, Dana, Maya]
+average age: 25.0`
+  },
+  {
+    langId: "java",
+    title: { en: "Generics", he: "גנריקס" },
+    description: {
+      en: "Generics make containers type-safe: a List<String> can only hold strings, and the compiler catches mistakes before the program runs. Wildcards like ? extends Number express flexible bounds.",
+      he: "גנריקס הופכים מכולות לבטוחות מבחינת טיפוסים: List<String> יכול להחזיק רק מחרוזות, והמהדר תופס טעויות לפני שהתוכנית רצה. תווי כלל כמו ? extends Number מבטאים גבולות גמישים."
+    },
+    code: `import java.util.*;
+
+public class Main {
+    // Works for any list of numbers
+    static double sum(List<? extends Number> nums) {
+        double total = 0;
+        for (Number n : nums) total += n.doubleValue();
+        return total;
+    }
+
+    static <T> T firstOrNull(List<T> list) {
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(sum(List.of(1, 2.5, 3)));
+        System.out.println(firstOrNull(List.of("a", "b")));
+        // List<String> bad = List.of(1, 2); // compile error, caught early
+    }
+}`,
+    output: `6.5
+a`
+  },
+  {
+    langId: "java",
+    title: { en: "Annotations", he: "אנוטציות" },
+    description: {
+      en: "Annotations attach metadata to code. The compiler enforces @Override, test frameworks discover @Test methods, and frameworks like Spring wire whole applications from annotations.",
+      he: "אנוטציות מצמידות מטא-נתונים לקוד. המהדר אוכף את @Override, מסגרות בדיקה מגלות שיטות @Test, ומסגרות כמו Spring מחברות יישומים שלמים מאנוטציות."
+    },
+    code: `import java.lang.annotation.*;
+import java.lang.reflect.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+@interface Route { String path(); }
+
+class Controller {
+    @Route(path = "/users")
+    public String users() { return "user list"; }
+
+    @Route(path = "/health")
+    public String health() { return "ok"; }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        for (Method m : Controller.class.getDeclaredMethods()) {
+            Route r = m.getAnnotation(Route.class);
+            if (r != null) System.out.println(r.path() + " -> " + m.getName());
+        }
+    }
+}`,
+    output: `/users -> users
+/health -> health`
+  },
+  // C++
+  {
+    langId: "cpp",
+    title: { en: "Templates", he: "תבניות (templates)" },
+    description: {
+      en: "Templates generate code at compile time for any type that fits, with zero runtime cost. The whole STL is built on them, and concepts (C++20) let you state the requirements clearly.",
+      he: "תבניות מייצרות קוד בזמן קומפילציה לכל טיפוס שמתאים, בלי עלות בזמן ריצה. כל ה-STL בנוי עליהן, ו-concepts (ב-C++20) מאפשרים לנסח את הדרישות בבירור."
+    },
+    code: `#include <iostream>
+#include <string>
+#include <concepts>
+using namespace std;
+
+template <typename T>
+T clampValue(T value, T low, T high) {
+    if (value < low) return low;
+    if (value > high) return high;
+    return value;
+}
+
+template <typename T, size_t N>
+constexpr size_t length(const T (&)[N]) { return N; }
+
+int main() {
+    cout << clampValue(15, 0, 10) << endl;        // int version
+    cout << clampValue(3.7, 0.0, 3.5) << endl;    // double version
+    cout << clampValue(string("m"), string("a"), string("z")) << endl;
+    int arr[] = {1, 2, 3, 4};
+    cout << length(arr) << endl;
+}`,
+    output: `10
+3.5
+m
+4`
+  },
+  {
+    langId: "cpp",
+    title: { en: "RAII and smart pointers", he: "RAII ומצביעים חכמים" },
+    description: {
+      en: "RAII ties a resource to an object's lifetime: the destructor releases it automatically when the object leaves scope, even during exceptions. unique_ptr and shared_ptr make ownership explicit and leak-free.",
+      he: "RAII קושר משאב לחיי האובייקט: ההורס משחרר אותו אוטומטית כשהאובייקט יוצא מהסקופ, גם בזמן חריגות. unique_ptr ו-shared_ptr הופכים את הבעלות למפורשת וללא דליפות."
+    },
+    code: `#include <iostream>
+#include <memory>
+#include <fstream>
+using namespace std;
+
+struct Connection {
+    Connection()  { cout << "open\\n"; }
+    ~Connection() { cout << "close (automatic)\\n"; }
+    void send(const string& msg) { cout << "send: " << msg << "\\n"; }
+};
+
+int main() {
+    auto conn = make_unique<Connection>();  // sole owner
+    conn->send("hello");
+    // no delete needed: destructor runs at end of scope
+
+    auto shared = make_shared<int>(42);
+    auto copy = shared;                     // ref count = 2
+    cout << *copy << " refs=" << shared.use_count() << endl;
+}`,
+    output: `open
+send: hello
+42 refs=2
+close (automatic)`
+  },
+  {
+    langId: "cpp",
+    title: { en: "STL algorithms and ranges", he: "אלגוריתמי STL ו-ranges" },
+    description: {
+      en: "The STL ships battle-tested algorithms (sort, find_if, accumulate, transform) that work on any container through iterators. C++20 ranges let you pipe them together with the | operator.",
+      he: "ה-STL מגיע עם אלגוריתמים בדוקים (sort, find_if, accumulate, transform) שעובדים על כל מכולה דרך איטרטורים. ranges של C++20 מאפשרים לשרשר אותם עם האופרטור |."
+    },
+    code: `#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <numeric>
+#include <ranges>
+using namespace std;
+
+int main() {
+    vector<int> nums = {5, 2, 8, 1, 9, 3};
+    sort(nums.begin(), nums.end());
+    int sum = accumulate(nums.begin(), nums.end(), 0);
+    auto it = find_if(nums.begin(), nums.end(), [](int n) { return n > 6; });
+    cout << "sum=" << sum << " first>6=" << *it << endl;
+
+    // ranges: lazy pipeline, no intermediate containers
+    for (int n : nums | views::filter([](int n) { return n % 2 == 0; })
+                      | views::transform([](int n) { return n * 10; })) {
+        cout << n << " ";
+    }
+    cout << endl;
+}`,
+    output: `sum=28 first>6=8
+20 80`
+  },
+  // C
+  {
+    langId: "c",
+    title: { en: "Pointers", he: "מצביעים" },
+    description: {
+      en: "A pointer holds a memory address. With & you take an address, with * you read or write through it. Pointers are how C does pass-by-reference, arrays, strings and data structures.",
+      he: "מצביע מחזיק כתובת בזיכרון. עם & לוקחים כתובת, ועם * קוראים או כותבים דרכה. מצביעים הם הדרך של C להעביר לפי הפניה, ולבנות מערכים, מחרוזות ומבני נתונים."
+    },
+    code: `#include <stdio.h>
+
+void swap(int *a, int *b) {   // pass by reference, C style
+    int tmp = *a;
+    *a = *b;
+    *b = tmp;
+}
+
+int main(void) {
+    int x = 3, y = 7;
+    swap(&x, &y);
+    printf("x=%d y=%d\\n", x, y);
+
+    int arr[] = {10, 20, 30};
+    int *p = arr;             // array decays to pointer to first element
+    printf("%d %d %d\\n", *p, *(p + 1), p[2]);  // pointer arithmetic
+    return 0;
+}`,
+    output: `x=7 y=3
+10 20 30`
+  },
+  {
+    langId: "c",
+    title: { en: "Structs", he: "מבנים (structs)" },
+    description: {
+      en: "A struct groups related fields into one type. C has no classes or methods, so structs plus functions that take a struct pointer are the building block of every C program, from files to operating systems.",
+      he: "struct מקבץ שדות קשורים לטיפוס אחד. ב-C אין מחלקות או שיטות, אז structs יחד עם פונקציות שמקבלות מצביע ל-struct הם אבן הבניין של כל תוכנית C, מקבצים ועד מערכות הפעלה."
+    },
+    code: `#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    char name[32];
+    int age;
+    double grade;
+} Student;
+
+void print_student(const Student *s) {
+    printf("%s, age %d, grade %.1f\\n", s->name, s->age, s->grade);
+}
+
+int main(void) {
+    Student students[] = {
+        {"Dana", 17, 92.5},
+        {"Noam", 18, 85.0},
+    };
+    for (size_t i = 0; i < sizeof(students) / sizeof(students[0]); i++) {
+        print_student(&students[i]);
+    }
+    return 0;
+}`,
+    output: `Dana, age 17, grade 92.5
+Noam, age 18, grade 85.0`
+  },
+  {
+    langId: "c",
+    title: { en: "Manual memory management", he: "ניהול זיכרון ידני" },
+    description: {
+      en: "malloc asks the heap for memory, free gives it back. There is no garbage collector: you decide exactly when memory lives and dies, which is why C powers kernels and embedded systems, and why leaks and double-frees are classic C bugs.",
+      he: "malloc מבקש זיכרון מהערימה, ו-free מחזיר אותו. אין אוסף זבל: אתה מחליט בדיוק מתי זיכרון חי ומת, ולכן C מפעיל ליבות ומערכות משובצות, ולכן דליפות ושחרור כפול הם באגים קלאסיים ב-C."
+    },
+    code: `#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    int n = 5;
+    int *nums = malloc(n * sizeof(int));  // heap allocation
+    if (nums == NULL) { perror("malloc"); return 1; }
+
+    for (int i = 0; i < n; i++) nums[i] = (i + 1) * (i + 1);
+
+    nums = realloc(nums, 8 * sizeof(int)); // grow the block
+    nums[5] = 36; nums[6] = 49; nums[7] = 64;
+
+    for (int i = 0; i < 8; i++) printf("%d ", nums[i]);
+    printf("\\n");
+
+    free(nums);      // give it back
+    nums = NULL;     // avoid dangling pointer
+    return 0;
+}`,
+    output: `1 4 9 16 25 36 49 64`
+  },
+  // C#
+  {
+    langId: "csharp",
+    title: { en: "LINQ", he: "LINQ" },
+    description: {
+      en: "LINQ brings query syntax into the language: filter, group, join and aggregate any collection (or database) with the same readable operators, checked by the compiler.",
+      he: "LINQ מביא תחביר שאילתות לתוך השפה: מסננים, מקבצים, מחברים ומסכמים כל אוסף (או מסד נתונים) עם אותם אופרטורים קריאים, בבדיקת המהדר."
+    },
+    code: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+record Product(string Name, string Category, decimal Price);
+
+class Program
+{
+    static void Main()
+    {
+        var products = new List<Product>
+        {
+            new("Apple", "Fruit", 3m),
+            new("Bread", "Bakery", 8m),
+            new("Mango", "Fruit", 7m),
+            new("Cake", "Bakery", 25m),
+        };
+
+        var summary = products
+            .GroupBy(p => p.Category)
+            .Select(g => new { Category = g.Key, Avg = g.Average(p => p.Price), Count = g.Count() })
+            .OrderByDescending(x => x.Avg);
+
+        foreach (var row in summary)
+            Console.WriteLine($"{row.Category}: {row.Count} items, avg {row.Avg:F2}");
+
+        var cheapFruits = from p in products
+                          where p.Category == "Fruit" && p.Price < 5
+                          select p.Name;
+        Console.WriteLine(string.Join(", ", cheapFruits));
+    }
+}`,
+    output: `Bakery: 2 items, avg 16.50
+Fruit: 2 items, avg 5.00
+Apple`
+  },
+  {
+    langId: "csharp",
+    title: { en: "async/await and Task", he: "async/await ו-Task" },
+    description: {
+      en: "C# pioneered async/await. An async method returns a Task, await frees the thread while waiting for I/O, and Task.WhenAll runs many operations concurrently with clean error handling.",
+      he: "C# הייתה חלוצת async/await. שיטה אסינכרונית מחזירה Task, המילה await משחררת את החוט בזמן המתנה לקלט/פלט, ו-Task.WhenAll מריץ פעולות רבות במקביל עם טיפול נקי בשגיאות."
+    },
+    code: `using System;
+using System.Net.Http;
+using System.Threading.Tasks;
+
+class Program
+{
+    static async Task<string> FetchTitleAsync(HttpClient http, string url)
+    {
+        string html = await http.GetStringAsync(url);
+        int start = html.IndexOf("<title>") + 7;
+        int end = html.IndexOf("</title>");
+        return html.Substring(start, end - start);
+    }
+
+    static async Task Main()
+    {
+        using var http = new HttpClient();
+        try
+        {
+            string[] titles = await Task.WhenAll(
+                FetchTitleAsync(http, "https://example.com"),
+                FetchTitleAsync(http, "https://example.org"));
+            foreach (var t in titles) Console.WriteLine(t);
+        }
+        catch (HttpRequestException ex)
+        {
+            Console.WriteLine($"Network error: {ex.Message}");
+        }
+    }
+}`,
+    output: `Example Domain
+Example Domain`
+  },
+  {
+    langId: "csharp",
+    title: { en: "Properties and records", he: "מאפיינים ו-records" },
+    description: {
+      en: "Properties look like fields but run get/set logic, so validation and change notification stay encapsulated. Records are immutable data types with value equality, ToString and copy-with-changes (with) generated for you.",
+      he: "מאפיינים נראים כמו שדות אבל מריצים לוגיקת get ו-set, כך שולידציה והתראות שינוי נשארות מכומסות. Records הם טיפוסי נתונים שלא משתנים, עם שוויון לפי ערך, ToString והעתקה עם שינוי (with) שנוצרים בשבילך."
+    },
+    code: `using System;
+
+record Person(string Name, int Age);   // immutable, value equality
+
+class Account
+{
+    private decimal _balance;
+    public decimal Balance
+    {
+        get => _balance;
+        set => _balance = value >= 0
+            ? value
+            : throw new ArgumentException("Balance cannot be negative");
+    }
+    public string Owner { get; init; } = "";  // settable only at creation
+}
+
+class Program
+{
+    static void Main()
+    {
+        var dana = new Person("Dana", 28);
+        var older = dana with { Age = 29 };       // copy with change
+        Console.WriteLine(dana);
+        Console.WriteLine(older == new Person("Dana", 29));  // True: value equality
+
+        var acc = new Account { Owner = "Dana", Balance = 100m };
+        Console.WriteLine($"{acc.Owner}: {acc.Balance}");
+    }
+}`,
+    output: `Person { Name = Dana, Age = 28 }
+True
+Dana: 100`
+  }
+];
+
+export const crossPrograms: CrossProgram[] = [
+  {
+    id: "task-manager",
+    title: { en: "Task manager", he: "מנהל משימות" },
+    description: {
+      en: "The same small program in six languages: add tasks, mark them done, delete them, and list what is left. Watch how each language stores the data and expresses filtering.",
+      he: "אותה תוכנית קטנה בשש שפות: מוסיפים משימות, מסמנים שהושלמו, מוחקים, ומציגים מה נשאר. שימו לב איך כל שפה שומרת את הנתונים ומבטאת סינון."
+    },
+    implementations: [
+      {
+        langId: "python",
+        code: `from dataclasses import dataclass, field
+
+@dataclass
+class Task:
+    title: str
+    done: bool = False
+
+@dataclass
+class TaskManager:
+    tasks: list[Task] = field(default_factory=list)
+
+    def add(self, title: str) -> None:
+        self.tasks.append(Task(title))
+
+    def complete(self, index: int) -> None:
+        self.tasks[index].done = True
+
+    def remove(self, index: int) -> None:
+        del self.tasks[index]
+
+    def pending(self) -> list[Task]:
+        return [t for t in self.tasks if not t.done]
+
+    def show(self) -> None:
+        for i, t in enumerate(self.tasks):
+            mark = "x" if t.done else " "
+            print(f"{i}. [{mark}] {t.title}")
+
+if __name__ == "__main__":
+    tm = TaskManager()
+    tm.add("Buy milk")
+    tm.add("Study Python")
+    tm.add("Call Dana")
+    tm.complete(0)
+    tm.show()
+    print("Pending:", [t.title for t in tm.pending()])`,
+        note: {
+          en: "Python way: a dataclass gives __init__ and __repr__ for free, and pending tasks are one list comprehension. No types are enforced at runtime, the hints just document intent.",
+          he: "הדרך של Python: dataclass נותן __init__ ו-__repr__ בחינם, ומשימות פתוחות הן list comprehension אחד. הטיפוסים לא נאכפים בזמן ריצה, הם רק מתעדים כוונה."
+        }
+      },
+      {
+        langId: "javascript",
+        code: `class TaskManager {
+  #tasks = [];
+  #nextId = 1;
+
+  add(title) {
+    const task = { id: this.#nextId++, title, done: false };
+    this.#tasks.push(task);
+    return task.id;
+  }
+
+  complete(id) {
+    const task = this.#tasks.find(t => t.id === id);
+    if (task) task.done = true;
+  }
+
+  remove(id) {
+    this.#tasks = this.#tasks.filter(t => t.id !== id);
+  }
+
+  pending() {
+    return this.#tasks.filter(t => !t.done);
+  }
+
+  show() {
+    for (const t of this.#tasks) {
+      console.log(\`\${t.id}. [\${t.done ? "x" : " "}] \${t.title}\`);
+    }
+  }
+}
+
+const tm = new TaskManager();
+tm.add("Buy milk");
+const study = tm.add("Study JavaScript");
+tm.add("Call Dana");
+tm.complete(1);
+tm.show();
+console.log("Pending:", tm.pending().map(t => t.title));`,
+        note: {
+          en: "JavaScript way: plain objects for tasks, private #fields for state, and array methods (find, filter, map) with arrow functions instead of loops. Removal creates a new array rather than mutating in place.",
+          he: "הדרך של JavaScript: אובייקטים פשוטים למשימות, שדות פרטיים עם #, ושיטות מערך (find, filter, map) עם פונקציות חץ במקום לולאות. מחיקה יוצרת מערך חדש במקום לשנות במקום."
+        }
+      },
+      {
+        langId: "java",
+        code: `import java.util.*;
+
+public class TaskManager {
+    static class Task {
+        final String title;
+        boolean done;
+        Task(String title) { this.title = title; }
+    }
+
+    private final List<Task> tasks = new ArrayList<>();
+
+    void add(String title) { tasks.add(new Task(title)); }
+    void complete(int index) { tasks.get(index).done = true; }
+    void remove(int index) { tasks.remove(index); }
+
+    List<Task> pending() {
+        return tasks.stream().filter(t -> !t.done).toList();
+    }
+
+    void show() {
+        for (int i = 0; i < tasks.size(); i++) {
+            Task t = tasks.get(i);
+            System.out.printf("%d. [%s] %s%n", i, t.done ? "x" : " ", t.title);
+        }
+    }
+
+    public static void main(String[] args) {
+        TaskManager tm = new TaskManager();
+        tm.add("Buy milk");
+        tm.add("Study Java");
+        tm.add("Call Dana");
+        tm.complete(0);
+        tm.show();
+        System.out.println("Pending: " +
+            tm.pending().stream().map(t -> t.title).toList());
+    }
+}`,
+        note: {
+          en: "Java way: everything is a class, types are declared everywhere, and the list is an ArrayList behind the List interface. Filtering uses a Stream pipeline with a lambda.",
+          he: "הדרך של Java: הכול מחלקה, טיפוסים מוצהרים בכל מקום, והרשימה היא ArrayList מאחורי ממשק List. הסינון משתמש בצינור Stream עם למדא."
+        }
+      },
+      {
+        langId: "cpp",
+        code: `#include <iostream>
+#include <string>
+#include <vector>
+#include <algorithm>
+using namespace std;
+
+struct Task {
+    string title;
+    bool done = false;
+};
+
+class TaskManager {
+    vector<Task> tasks;
+public:
+    void add(const string& title) { tasks.push_back({title}); }
+    void complete(size_t i) { tasks.at(i).done = true; }
+    void remove(size_t i) { tasks.erase(tasks.begin() + i); }
+
+    vector<Task> pending() const {
+        vector<Task> out;
+        copy_if(tasks.begin(), tasks.end(), back_inserter(out),
+                [](const Task& t) { return !t.done; });
+        return out;
+    }
+
+    void show() const {
+        for (size_t i = 0; i < tasks.size(); i++) {
+            cout << i << ". [" << (tasks[i].done ? "x" : " ") << "] "
+                 << tasks[i].title << "\\n";
+        }
+    }
+};
+
+int main() {
+    TaskManager tm;
+    tm.add("Buy milk");
+    tm.add("Study C++");
+    tm.add("Call Dana");
+    tm.complete(0);
+    tm.show();
+    cout << "Pending:";
+    for (const auto& t : tm.pending()) cout << " " << t.title << ";";
+    cout << "\\n";
+}`,
+        note: {
+          en: "C++ way: a struct with a default member value, a vector that owns the tasks by value (no new/delete), const-correct methods, and an STL algorithm (copy_if) with a lambda for filtering.",
+          he: "הדרך של C++: struct עם ערך ברירת מחדל לשדה, vector שמחזיק את המשימות לפי ערך (בלי new ו-delete), שיטות עם const, ואלגוריתם STL בשם copy_if עם למדא לסינון."
+        }
+      },
+      {
+        langId: "c",
+        code: `#include <stdio.h>
+#include <string.h>
+#include <stdbool.h>
+
+#define MAX_TASKS 100
+#define TITLE_LEN 64
+
+typedef struct {
+    char title[TITLE_LEN];
+    bool done;
+} Task;
+
+typedef struct {
+    Task tasks[MAX_TASKS];
+    int count;
+} TaskManager;
+
+void add(TaskManager *tm, const char *title) {
+    if (tm->count >= MAX_TASKS) return;
+    strncpy(tm->tasks[tm->count].title, title, TITLE_LEN - 1);
+    tm->tasks[tm->count].title[TITLE_LEN - 1] = '\\0';
+    tm->tasks[tm->count].done = false;
+    tm->count++;
+}
+
+void complete(TaskManager *tm, int index) {
+    if (index >= 0 && index < tm->count) tm->tasks[index].done = true;
+}
+
+void remove_task(TaskManager *tm, int index) {
+    for (int i = index; i < tm->count - 1; i++) tm->tasks[i] = tm->tasks[i + 1];
+    tm->count--;
+}
+
+void show(const TaskManager *tm) {
+    for (int i = 0; i < tm->count; i++) {
+        printf("%d. [%s] %s\\n", i, tm->tasks[i].done ? "x" : " ",
+               tm->tasks[i].title);
+    }
+}
+
+int main(void) {
+    TaskManager tm = {.count = 0};
+    add(&tm, "Buy milk");
+    add(&tm, "Study C");
+    add(&tm, "Call Dana");
+    complete(&tm, 0);
+    show(&tm);
+    printf("Pending:\\n");
+    for (int i = 0; i < tm.count; i++)
+        if (!tm.tasks[i].done) printf("- %s\\n", tm.tasks[i].title);
+    return 0;
+}`,
+        note: {
+          en: "C way: no classes and no dynamic list, so a fixed array inside a struct, functions that take a pointer to the manager, manual bounds checks and manual shifting on delete. You see every byte.",
+          he: "הדרך של C: אין מחלקות ואין רשימה דינמית, אז מערך קבוע בתוך struct, פונקציות שמקבלות מצביע למנהל, בדיקות גבולות ידניות והזזה ידנית במחיקה. רואים כל בייט."
+        }
+      },
+      {
+        langId: "csharp",
+        code: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class TaskItem
+{
+    public required string Title { get; init; }
+    public bool Done { get; set; }
+}
+
+class TaskManager
+{
+    private readonly List<TaskItem> _tasks = new();
+
+    public void Add(string title) => _tasks.Add(new TaskItem { Title = title });
+    public void Complete(int index) => _tasks[index].Done = true;
+    public void Remove(int index) => _tasks.RemoveAt(index);
+
+    public IEnumerable<TaskItem> Pending() => _tasks.Where(t => !t.Done);
+
+    public void Show()
+    {
+        for (int i = 0; i < _tasks.Count; i++)
+            Console.WriteLine($"{i}. [{(_tasks[i].Done ? "x" : " ")}] {_tasks[i].Title}");
+    }
+}
+
+class Program
+{
+    static void Main()
+    {
+        var tm = new TaskManager();
+        tm.Add("Buy milk");
+        tm.Add("Study C#");
+        tm.Add("Call Dana");
+        tm.Complete(0);
+        tm.Show();
+        Console.WriteLine("Pending: " +
+            string.Join(", ", tm.Pending().Select(t => t.Title)));
+    }
+}`,
+        note: {
+          en: "C# way: properties instead of public fields, var for obvious types, expression-bodied members, and LINQ (Where, Select) for filtering and projecting, very close to Python comprehensions but type-checked.",
+          he: "הדרך של C#: מאפיינים במקום שדות ציבוריים, var לטיפוסים ברורים, שיטות קצרות בצורת ביטוי, ו-LINQ (Where, Select) לסינון ולהקרנה, קרוב מאוד ל-comprehensions של Python אבל עם בדיקת טיפוסים."
+        }
+      }
+    ]
+  },
+  {
+    id: "guess-the-number",
+    title: { en: "Guess the number game", he: "משחק ניחוש מספר" },
+    description: {
+      en: "The computer picks a secret number between 1 and 100 and answers higher or lower until you guess it. Compare random numbers, input reading and loop styles across languages.",
+      he: "המחשב בוחר מספר סודי בין 1 ל-100 ועונה גבוה יותר או נמוך יותר עד שמנחשים. השוו מספרים אקראיים, קריאת קלט וסגנונות לולאה בין השפות."
+    },
+    implementations: [
+      {
+        langId: "python",
+        code: `import random
+
+def play() -> None:
+    secret = random.randint(1, 100)
+    attempts = 0
+    print("I picked a number between 1 and 100.")
+    while True:
+        guess = int(input("Your guess: "))
+        attempts += 1
+        if guess < secret:
+            print("Higher!")
+        elif guess > secret:
+            print("Lower!")
+        else:
+            print(f"Correct in {attempts} attempts!")
+            return
+
+if __name__ == "__main__":
+    play()`,
+        note: {
+          en: "Python way: input() returns a string, int() converts it, and the loop is while True with a return on success. Random integers come from the standard library in one call.",
+          he: "הדרך של Python: input() מחזיר מחרוזת, int() ממיר אותה, והלולאה היא while True עם return בהצלחה. מספרים אקראיים מגיעים מהספרייה הסטנדרטית בקריאה אחת."
+        }
+      },
+      {
+        langId: "javascript",
+        code: `const readline = require("node:readline");
+
+const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+const secret = Math.floor(Math.random() * 100) + 1;
+let attempts = 0;
+
+console.log("I picked a number between 1 and 100.");
+
+function ask() {
+  rl.question("Your guess: ", answer => {
+    const guess = Number(answer);
+    attempts++;
+    if (guess < secret) {
+      console.log("Higher!");
+      ask();
+    } else if (guess > secret) {
+      console.log("Lower!");
+      ask();
+    } else {
+      console.log(\`Correct in \${attempts} attempts!\`);
+      rl.close();
+    }
+  });
+}
+ask();`,
+        note: {
+          en: "JavaScript way: there is no blocking input in Node, so reading is asynchronous. Each answer arrives in a callback and the function calls itself to ask again. Math.random returns a float in [0, 1) that you scale yourself.",
+          he: "הדרך של JavaScript: ב-Node אין קלט חוסם, אז הקריאה אסינכרונית. כל תשובה מגיעה ב-callback והפונקציה קוראת לעצמה כדי לשאול שוב. Math.random מחזיר מספר עשרוני בין 0 ל-1 שמכפילים לבד."
+        }
+      },
+      {
+        langId: "java",
+        code: `import java.util.Random;
+import java.util.Scanner;
+
+public class GuessGame {
+    public static void main(String[] args) {
+        int secret = new Random().nextInt(100) + 1;
+        int attempts = 0;
+        try (Scanner in = new Scanner(System.in)) {
+            System.out.println("I picked a number between 1 and 100.");
+            while (true) {
+                System.out.print("Your guess: ");
+                int guess = in.nextInt();
+                attempts++;
+                if (guess < secret) System.out.println("Higher!");
+                else if (guess > secret) System.out.println("Lower!");
+                else {
+                    System.out.printf("Correct in %d attempts!%n", attempts);
+                    return;
+                }
+            }
+        }
+    }
+}`,
+        note: {
+          en: "Java way: Scanner parses typed input (nextInt), Random gives bounded integers, and try-with-resources closes the scanner automatically, Java's version of Python's with.",
+          he: "הדרך של Java: Scanner קורא קלט לפי טיפוס (nextInt), Random נותן מספרים שלמים בטווח, ו-try-with-resources סוגר את ה-scanner אוטומטית, הגרסה של Java ל-with של Python."
+        }
+      },
+      {
+        langId: "cpp",
+        code: `#include <iostream>
+#include <random>
+using namespace std;
+
+int main() {
+    random_device rd;
+    mt19937 gen(rd());
+    uniform_int_distribution<int> dist(1, 100);
+    int secret = dist(gen);
+    int attempts = 0;
+
+    cout << "I picked a number between 1 and 100.\\n";
+    while (true) {
+        cout << "Your guess: ";
+        int guess;
+        if (!(cin >> guess)) return 1;
+        attempts++;
+        if (guess < secret) cout << "Higher!\\n";
+        else if (guess > secret) cout << "Lower!\\n";
+        else {
+            cout << "Correct in " << attempts << " attempts!\\n";
+            return 0;
+        }
+    }
+}`,
+        note: {
+          en: "C++ way: streams for input and output (cin/cout with >> and <<), and a proper random engine with a distribution object instead of the old rand() modulo trick.",
+          he: "הדרך של C++: זרמים לקלט ולפלט (cin ו-cout עם >> ו-<<), ומנוע אקראי אמיתי עם אובייקט התפלגות במקום טריק המודולו הישן של rand()."
+        }
+      },
+      {
+        langId: "c",
+        code: `#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+int main(void) {
+    srand((unsigned)time(NULL));       // seed the generator
+    int secret = rand() % 100 + 1;     // 1..100
+    int attempts = 0;
+
+    printf("I picked a number between 1 and 100.\\n");
+    while (1) {
+        int guess;
+        printf("Your guess: ");
+        if (scanf("%d", &guess) != 1) return 1;
+        attempts++;
+        if (guess < secret) printf("Higher!\\n");
+        else if (guess > secret) printf("Lower!\\n");
+        else {
+            printf("Correct in %d attempts!\\n", attempts);
+            return 0;
+        }
+    }
+}`,
+        note: {
+          en: "C way: printf/scanf with format specifiers, scanf needs the address (&guess), and you must seed rand() yourself or you get the same sequence every run.",
+          he: "הדרך של C: printf ו-scanf עם מצייני פורמט, scanf צריך את הכתובת (&guess), וחייבים לזרוע את rand() בעצמכם אחרת מקבלים את אותו רצף בכל הרצה."
+        }
+      },
+      {
+        langId: "csharp",
+        code: `using System;
+
+class Program
+{
+    static void Main()
+    {
+        int secret = Random.Shared.Next(1, 101);  // upper bound exclusive
+        int attempts = 0;
+        Console.WriteLine("I picked a number between 1 and 100.");
+
+        while (true)
+        {
+            Console.Write("Your guess: ");
+            if (!int.TryParse(Console.ReadLine(), out int guess))
+            {
+                Console.WriteLine("Please type a whole number.");
+                continue;
+            }
+            attempts++;
+            if (guess < secret) Console.WriteLine("Higher!");
+            else if (guess > secret) Console.WriteLine("Lower!");
+            else
+            {
+                Console.WriteLine($"Correct in {attempts} attempts!");
+                return;
+            }
+        }
+    }
+}`,
+        note: {
+          en: "C# way: Console.ReadLine plus int.TryParse, which validates input without exceptions and gives the parsed value through an out parameter. Random.Shared is a ready-made thread-safe generator.",
+          he: "הדרך של C#: Console.ReadLine יחד עם int.TryParse, שמאמת קלט בלי חריגות ומחזיר את הערך דרך פרמטר out. Random.Shared הוא מחולל מוכן ובטוח לחוטים."
+        }
+      }
+    ]
+  },
+  {
+    id: "word-counter",
+    title: { en: "Text file word counter", he: "ספירת מילים בקובץ טקסט" },
+    description: {
+      en: "Read a text file, count how often each word appears, and print the ten most common. This one program touches files, strings, dictionaries/maps and sorting in every language.",
+      he: "קוראים קובץ טקסט, סופרים כמה פעמים כל מילה מופיעה, ומדפיסים את עשר הנפוצות ביותר. תוכנית אחת שנוגעת בקבצים, במחרוזות, במילונים ובמיון בכל שפה."
+    },
+    implementations: [
+      {
+        langId: "python",
+        code: `import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+def count_words(path: str) -> Counter:
+    text = Path(path).read_text(encoding="utf-8").lower()
+    words = re.findall(r"[a-z']+", text)
+    return Counter(words)
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        print("Usage: python word_counter.py <file>")
+        raise SystemExit(1)
+    counts = count_words(sys.argv[1])
+    print(f"Total words: {sum(counts.values())}, unique: {len(counts)}")
+    for word, n in counts.most_common(10):
+        print(f"{word}: {n}")`,
+        note: {
+          en: "Python way: pathlib reads the file in one line, a regex extracts words, and Counter counts and ranks them with most_common. Three standard-library tools replace pages of manual code.",
+          he: "הדרך של Python: pathlib קורא את הקובץ בשורה אחת, ביטוי רגולרי שולף מילים, ו-Counter סופר ומדרג אותן עם most_common. שלושה כלים מהספרייה הסטנדרטית מחליפים עמודים של קוד ידני."
+        }
+      },
+      {
+        langId: "javascript",
+        code: `const fs = require("node:fs");
+
+function countWords(path) {
+  const text = fs.readFileSync(path, "utf8").toLowerCase();
+  const words = text.match(/[a-z']+/g) ?? [];
+  const counts = new Map();
+  for (const word of words) {
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return counts;
+}
+
+const file = process.argv[2];
+if (!file) {
+  console.log("Usage: node word_counter.js <file>");
+  process.exit(1);
+}
+const counts = countWords(file);
+const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+console.log(\`Unique words: \${counts.size}\`);
+for (const [word, n] of top) console.log(\`\${word}: \${n}\`);`,
+        note: {
+          en: "JavaScript way: a Map for counts with the ?? operator for the first occurrence, then spread the entries into an array to sort them, since Maps keep insertion order but do not sort.",
+          he: "הדרך של JavaScript: Map לספירות עם האופרטור ?? להופעה הראשונה, ואז פיזור הרשומות למערך כדי למיין, כי Map שומר סדר הכנסה אבל לא ממיין."
+        }
+      },
+      {
+        langId: "java",
+        code: `import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.*;
+
+public class WordCounter {
+    public static void main(String[] args) throws IOException {
+        if (args.length < 1) {
+            System.out.println("Usage: java WordCounter <file>");
+            return;
+        }
+        String text = Files.readString(Path.of(args[0])).toLowerCase();
+        Map<String, Long> counts = Arrays.stream(text.split("[^a-z']+"))
+            .filter(w -> !w.isEmpty())
+            .collect(Collectors.groupingBy(w -> w, Collectors.counting()));
+
+        System.out.println("Unique words: " + counts.size());
+        counts.entrySet().stream()
+            .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+            .limit(10)
+            .forEach(e -> System.out.println(e.getKey() + ": " + e.getValue()));
+    }
+}`,
+        note: {
+          en: "Java way: Files.readString for the whole file, then one Stream pipeline: split, filter empties, group and count with collectors, sort entries by value and limit to ten.",
+          he: "הדרך של Java: Files.readString לכל הקובץ, ואז צינור Stream אחד: פיצול, סינון ריקים, קיבוץ וספירה עם collectors, מיון לפי ערך והגבלה לעשר."
+        }
+      },
+      {
+        langId: "cpp",
+        code: `#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include <vector>
+#include <algorithm>
+#include <cctype>
+using namespace std;
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        cout << "Usage: ./word_counter <file>\\n";
+        return 1;
+    }
+    ifstream in(argv[1]);
+    if (!in) { cerr << "Cannot open file\\n"; return 1; }
+
+    unordered_map<string, int> counts;
+    string token;
+    while (in >> token) {                 // whitespace-separated tokens
+        string word;
+        for (char c : token)
+            if (isalpha((unsigned char)c) || c == '\\'')
+                word += tolower((unsigned char)c);
+        if (!word.empty()) counts[word]++;
+    }
+
+    vector<pair<string, int>> sorted(counts.begin(), counts.end());
+    sort(sorted.begin(), sorted.end(),
+         [](const auto& a, const auto& b) { return a.second > b.second; });
+
+    cout << "Unique words: " << counts.size() << "\\n";
+    for (size_t i = 0; i < min<size_t>(sorted.size(), 10); i++)
+        cout << sorted[i].first << ": " << sorted[i].second << "\\n";
+    return 0;
+}`,
+        note: {
+          en: "C++ way: stream extraction reads tokens, an unordered_map counts in average O(1), and because maps do not sort by value you copy to a vector of pairs and sort with a lambda. counts[word]++ creates the entry on first use.",
+          he: "הדרך של C++: חילוץ מזרם קורא טוקנים, unordered_map סופר בממוצע ב-O(1), ומכיוון שמפה לא ממיינת לפי ערך מעתיקים ל-vector של זוגות וממיינים עם למדא. הביטוי counts[word]++ יוצר את הרשומה בשימוש הראשון."
+        }
+      },
+      {
+        langId: "c",
+        code: `#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define MAX_WORDS 4096
+#define WORD_LEN 64
+
+typedef struct {
+    char word[WORD_LEN];
+    int count;
+} Entry;
+
+static int by_count_desc(const void *a, const void *b) {
+    return ((const Entry *)b)->count - ((const Entry *)a)->count;
+}
+
+int main(int argc, char *argv[]) {
+    if (argc < 2) { printf("Usage: ./word_counter <file>\\n"); return 1; }
+    FILE *f = fopen(argv[1], "r");
+    if (!f) { perror("fopen"); return 1; }
+
+    static Entry entries[MAX_WORDS];
+    int unique = 0;
+    char buf[WORD_LEN];
+    int len = 0, c;
+    while ((c = fgetc(f)) != EOF) {
+        if (isalpha(c) || c == '\\'') {
+            if (len < WORD_LEN - 1) buf[len++] = tolower(c);
+        } else if (len > 0) {
+            buf[len] = '\\0';
+            int found = -1;
+            for (int i = 0; i < unique; i++)
+                if (strcmp(entries[i].word, buf) == 0) { found = i; break; }
+            if (found >= 0) entries[found].count++;
+            else if (unique < MAX_WORDS) {
+                strcpy(entries[unique].word, buf);
+                entries[unique].count = 1;
+                unique++;
+            }
+            len = 0;
+        }
+    }
+    fclose(f);
+
+    qsort(entries, unique, sizeof(Entry), by_count_desc);
+    printf("Unique words: %d\\n", unique);
+    for (int i = 0; i < unique && i < 10; i++)
+        printf("%s: %d\\n", entries[i].word, entries[i].count);
+    return 0;
+}`,
+        note: {
+          en: "C way: there is no dictionary in the standard library, so you build one: a fixed array of structs, linear search with strcmp, character-by-character tokenizing with fgetc, and qsort with a comparator function pointer.",
+          he: "הדרך של C: אין מילון בספרייה הסטנדרטית, אז בונים אחד: מערך קבוע של structs, חיפוש ליניארי עם strcmp, פירוק למילים תו אחר תו עם fgetc, ו-qsort עם מצביע לפונקציית השוואה."
+        }
+      },
+      {
+        langId: "csharp",
+        code: `using System;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+class Program
+{
+    static void Main(string[] args)
+    {
+        if (args.Length < 1)
+        {
+            Console.WriteLine("Usage: dotnet run -- <file>");
+            return;
+        }
+        string text = File.ReadAllText(args[0]).ToLowerInvariant();
+        var counts = Regex.Matches(text, "[a-z']+")
+            .Select(m => m.Value)
+            .GroupBy(w => w)
+            .Select(g => new { Word = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToList();
+
+        Console.WriteLine($"Unique words: {counts.Count}");
+        foreach (var row in counts.Take(10))
+            Console.WriteLine($"{row.Word}: {row.Count}");
+    }
+}`,
+        note: {
+          en: "C# way: File.ReadAllText, regex matches turned into a LINQ pipeline (GroupBy, OrderByDescending, Take) with an anonymous type for the result rows. The whole algorithm reads like a sentence.",
+          he: "הדרך של C#: File.ReadAllText, התאמות regex שהופכות לצינור LINQ (GroupBy, OrderByDescending, Take) עם טיפוס אנונימי לשורות התוצאה. כל האלגוריתם נקרא כמו משפט."
+        }
+      }
+    ]
+  }
+];
+
+export const syntaxDiffs: SyntaxDiff[] = [
+  {
+    topic: { en: "Printing output", he: "הדפסת פלט" },
+    rows: [
+      { langId: "python", syntax: `print("Hello", name)`, note: { en: "Built-in function, spaces added between arguments, newline automatic.", he: "פונקציה מובנית, רווחים נוספים בין הארגומנטים, שורה חדשה אוטומטית." } },
+      { langId: "javascript", syntax: `console.log("Hello", name);`, note: { en: "Logs to the browser or Node console, accepts any values including objects.", he: "מדפיס לקונסול של הדפדפן או Node, מקבל כל ערך כולל אובייקטים." } },
+      { langId: "java", syntax: `System.out.println("Hello " + name);`, note: { en: "println adds a newline, print does not, printf formats.", he: "println מוסיף שורה חדשה, print לא, printf מעצב." } },
+      { langId: "cpp", syntax: `cout << "Hello " << name << '\\n';`, note: { en: "Stream insertion operator <<, needs #include <iostream>.", he: "אופרטור הזרמה <<, דורש #include <iostream>." } },
+      { langId: "c", syntax: `printf("Hello %s\\n", name);`, note: { en: "Format string with %s, %d, %f placeholders, newline is manual.", he: "מחרוזת פורמט עם %s, %d, %f, שורה חדשה ידנית." } },
+      { langId: "csharp", syntax: `Console.WriteLine($"Hello {name}");`, note: { en: "WriteLine adds a newline, Write does not. String interpolation built in.", he: "WriteLine מוסיף שורה חדשה, Write לא. אינטרפולציית מחרוזות מובנית." } }
+    ]
+  },
+  {
+    topic: { en: "Variables and types", he: "משתנים וטיפוסים" },
+    rows: [
+      { langId: "python", syntax: `age = 28\nname = "Dana"\npi = 3.14`, note: { en: "Dynamic typing, no declaration keyword. Type hints are optional: age: int = 28.", he: "טיפוסים דינמיים, בלי מילת הצהרה. רמזי טיפוס אופציונליים: age: int = 28." } },
+      { langId: "javascript", syntax: `let age = 28;\nconst name = "Dana";`, note: { en: "Dynamic typing. const prevents rebinding, let allows it, avoid old var.", he: "טיפוסים דינמיים. const מונע שיוך מחדש, let מאפשר, הימנעו מ-var הישן." } },
+      { langId: "java", syntax: `int age = 28;\nString name = "Dana";\nfinal double PI = 3.14;`, note: { en: "Static typing, type comes first. var infers the type, final means constant.", he: "טיפוסים סטטיים, הטיפוס בא קודם. var מסיק את הטיפוס, final הוא קבוע." } },
+      { langId: "cpp", syntax: `int age = 28;\nstring name = "Dana";\nconst double PI = 3.14;`, note: { en: "Static typing, auto infers. const and constexpr for constants.", he: "טיפוסים סטטיים, auto מסיק. const ו-constexpr לקבועים." } },
+      { langId: "c", syntax: `int age = 28;\nchar name[] = "Dana";\nconst double PI = 3.14;`, note: { en: "Static typing, strings are char arrays, no built-in string type.", he: "טיפוסים סטטיים, מחרוזות הן מערכי char, אין טיפוס מחרוזת מובנה." } },
+      { langId: "csharp", syntax: `int age = 28;\nstring name = "Dana";\nvar pi = 3.14;`, note: { en: "Static typing, var infers at compile time. const and readonly for constants.", he: "טיפוסים סטטיים, var מסיק בזמן קומפילציה. const ו-readonly לקבועים." } },
+      { langId: "css", syntax: `:root { --brand: #e65923; }\ncolor: var(--brand);`, note: { en: "Custom properties hold any value and are inherited down the tree.", he: "משתני CSS מחזיקים כל ערך ועוברים בירושה במורד העץ." } }
+    ]
+  },
+  {
+    topic: { en: "For loop", he: "לולאת for" },
+    rows: [
+      { langId: "python", syntax: `for i in range(5):\n    print(i)\nfor fruit in fruits:\n    print(fruit)`, note: { en: "Iterates over any iterable. range gives numbers, enumerate gives index plus value.", he: "עובר על כל דבר שניתן לעבור עליו. range נותן מספרים, enumerate נותן אינדקס וערך." } },
+      { langId: "javascript", syntax: `for (let i = 0; i < 5; i++) { }\nfor (const fruit of fruits) { }`, note: { en: "Classic C-style loop, or for...of for values. for...in iterates keys, careful.", he: "לולאה קלאסית בסגנון C, או for...of לערכים. for...in עובר על מפתחות, בזהירות." } },
+      { langId: "java", syntax: `for (int i = 0; i < 5; i++) { }\nfor (String fruit : fruits) { }`, note: { en: "Enhanced for-each uses a colon. No index unless you count yourself.", he: "לולאת for-each משתמשת בנקודתיים. אין אינדקס אלא אם סופרים לבד." } },
+      { langId: "cpp", syntax: `for (int i = 0; i < 5; i++) { }\nfor (const auto& fruit : fruits) { }`, note: { en: "Range-based for with colon. Use const auto& to avoid copying each element.", he: "לולאת range עם נקודתיים. השתמשו ב-const auto& כדי לא להעתיק כל איבר." } },
+      { langId: "c", syntax: `for (int i = 0; i < 5; i++) { }\nfor (int i = 0; i < count; i++) { }`, note: { en: "Only the classic loop. Arrays do not know their own length, you pass it around.", he: "רק הלולאה הקלאסית. מערכים לא יודעים את האורך של עצמם, מעבירים אותו בנפרד." } },
+      { langId: "csharp", syntax: `for (int i = 0; i < 5; i++) { }\nforeach (var fruit in fruits) { }`, note: { en: "foreach is its own keyword and works on anything IEnumerable.", he: "foreach היא מילת מפתח בפני עצמה ועובדת על כל IEnumerable." } }
+    ]
+  },
+  {
+    topic: { en: "Functions", he: "פונקציות" },
+    rows: [
+      { langId: "python", syntax: `def greet(name: str, punct: str = "!") -> str:\n    return f"Hello {name}{punct}"`, note: { en: "def keyword, default values, keyword arguments at the call site, *args and **kwargs.", he: "מילת המפתח def, ערכי ברירת מחדל, ארגומנטים בשם בקריאה, *args ו-**kwargs." } },
+      { langId: "javascript", syntax: `function greet(name) { return "Hello " + name; }\nconst greet2 = (name) => \`Hello \${name}\`;`, note: { en: "Declarations, expressions and arrow functions. Functions are values, pass them around freely.", he: "הצהרות, ביטויים ופונקציות חץ. פונקציות הן ערכים, אפשר להעביר אותן חופשי." } },
+      { langId: "java", syntax: `static String greet(String name) {\n    return "Hello " + name;\n}`, note: { en: "Methods live inside classes, return type and parameter types are mandatory. Overloading allowed.", he: "שיטות חיות בתוך מחלקות, טיפוס החזרה וטיפוסי פרמטרים חובה. העמסה מותרת." } },
+      { langId: "cpp", syntax: `string greet(const string& name) {\n    return "Hello " + name;\n}`, note: { en: "Free functions allowed. const string& passes by reference without copying. Overloading and templates.", he: "פונקציות חופשיות מותרות. const string& מעביר בהפניה בלי העתקה. העמסה ותבניות." } },
+      { langId: "c", syntax: `const char *greet(void) {\n    return "Hello";\n}`, note: { en: "Return type first, void for no parameters. No overloading, no default values.", he: "טיפוס החזרה קודם, void כשאין פרמטרים. אין העמסה ואין ערכי ברירת מחדל." } },
+      { langId: "csharp", syntax: `static string Greet(string name, string punct = "!")\n    => $"Hello {name}{punct}";`, note: { en: "PascalCase by convention, optional parameters, expression-bodied members, local functions.", he: "PascalCase לפי המוסכמה, פרמטרים אופציונליים, שיטות בצורת ביטוי, פונקציות מקומיות." } }
+    ]
+  },
+  {
+    topic: { en: "Conditionals", he: "תנאים" },
+    rows: [
+      { langId: "python", syntax: `if score >= 90:\n    grade = "A"\nelif score >= 70:\n    grade = "C"\nelse:\n    grade = "F"`, note: { en: "elif, colon, indentation defines the block. Ternary: \"pass\" if ok else \"fail\".", he: "elif, נקודתיים, הזחה מגדירה את הבלוק. תנאי מקוצר: \"pass\" if ok else \"fail\"." } },
+      { langId: "javascript", syntax: `if (score >= 90) grade = "A";\nelse if (score >= 70) grade = "C";\nelse grade = "F";`, note: { en: "Parentheses around the condition, braces for blocks. === for strict equality.", he: "סוגריים סביב התנאי, סוגריים מסולסלים לבלוקים. === לשוויון קפדני." } },
+      { langId: "java", syntax: `if (score >= 90) grade = "A";\nelse if (score >= 70) grade = "C";\nelse grade = "F";`, note: { en: "Condition must be boolean, no truthy values. Switch expressions return values.", he: "התנאי חייב להיות בוליאני, אין ערכי אמת מרומזים. ביטויי switch מחזירים ערכים." } },
+      { langId: "cpp", syntax: `if (score >= 90) grade = "A";\nelse if (score >= 70) grade = "C";\nelse grade = "F";`, note: { en: "Any nonzero number counts as true. if with initializer: if (auto x = f(); x > 0).", he: "כל מספר שאינו אפס נחשב אמת. תנאי עם אתחול: if (auto x = f(); x > 0)." } },
+      { langId: "c", syntax: `if (score >= 90) grade = 'A';\nelse if (score >= 70) grade = 'C';\nelse grade = 'F';`, note: { en: "No boolean type originally, stdbool.h adds bool. Single quotes for chars.", he: "במקור אין טיפוס בוליאני, stdbool.h מוסיף bool. גרשיים בודדים לתווים." } },
+      { langId: "csharp", syntax: `string grade = score switch\n{\n    >= 90 => "A",\n    >= 70 => "C",\n    _ => "F"\n};`, note: { en: "Pattern matching switch expressions with relational patterns and _ as catch-all.", he: "ביטויי switch עם התאמת תבניות, תבניות יחס, ו-_ כתופס הכול." } }
+    ]
+  },
+  {
+    topic: { en: "Strings and interpolation", he: "מחרוזות ואינטרפולציה" },
+    rows: [
+      { langId: "python", syntax: `msg = f"{name} is {age} years old"\nmsg = f"{price:.2f} NIS"`, note: { en: "f-strings embed expressions and format specs. Strings are immutable, slicing is built in: s[1:4].", he: "f-strings מטמיעים ביטויים ומפרטי פורמט. מחרוזות לא משתנות, חיתוך מובנה: s[1:4]." } },
+      { langId: "javascript", syntax: "const msg = `${name} is ${age} years old`;", note: { en: "Template literals with backticks, can span multiple lines. + also concatenates.", he: "Template literals עם גרשיים הפוכים, יכולים להתפרס על כמה שורות. גם + מחבר." } },
+      { langId: "java", syntax: `String msg = name + " is " + age;\nString msg2 = "%s is %d".formatted(name, age);`, note: { en: "Concatenation with +, formatted() or String.format for placeholders. Text blocks with triple quotes.", he: "חיבור עם +, formatted() או String.format למצייני מקום. בלוקי טקסט עם גרשיים משולשים." } },
+      { langId: "cpp", syntax: `string msg = name + " is " + to_string(age);\nstring msg2 = format("{} is {}", name, age);`, note: { en: "std::string concatenates with +, numbers need to_string. std::format since C++20.", he: "std::string מחבר עם +, מספרים דורשים to_string. std::format מאז C++20." } },
+      { langId: "c", syntax: `char msg[64];\nsnprintf(msg, sizeof(msg), "%s is %d", name, age);`, note: { en: "No string type: char arrays ending with a null byte. snprintf writes safely into a buffer you size.", he: "אין טיפוס מחרוזת: מערכי char שמסתיימים בבית אפס. snprintf כותב בבטחה למאגר שאתם מגדירים." } },
+      { langId: "csharp", syntax: `string msg = $"{name} is {age} years old";\nstring msg2 = $"{price:F2} NIS";`, note: { en: "Dollar-sign interpolation with format specifiers after a colon. Verbatim strings with @.", he: "אינטרפולציה עם סימן דולר ומפרטי פורמט אחרי נקודתיים. מחרוזות מילוליות עם @." } }
+    ]
+  },
+  {
+    topic: { en: "Arrays and lists", he: "מערכים ורשימות" },
+    rows: [
+      { langId: "python", syntax: `nums = [3, 1, 4]\nnums.append(5)\nprint(nums[-1], len(nums), nums[1:3])`, note: { en: "Lists grow dynamically, mix types, negative indexing and slicing built in.", he: "רשימות גדלות דינמית, מערבבות טיפוסים, אינדקס שלילי וחיתוך מובנים." } },
+      { langId: "javascript", syntax: `const nums = [3, 1, 4];\nnums.push(5);\nconsole.log(nums.at(-1), nums.length);`, note: { en: "Dynamic arrays, push/pop, map/filter/reduce. at(-1) reads from the end.", he: "מערכים דינמיים, push ו-pop, map ו-filter ו-reduce. at(-1) קורא מהסוף." } },
+      { langId: "java", syntax: `int[] fixed = {3, 1, 4};\nList<Integer> nums = new ArrayList<>(List.of(3, 1, 4));\nnums.add(5);`, note: { en: "Arrays have fixed size, ArrayList grows. Generics keep the element type safe.", he: "למערכים גודל קבוע, ArrayList גדל. גנריקס שומרים על טיפוס האיברים." } },
+      { langId: "cpp", syntax: `vector<int> nums = {3, 1, 4};\nnums.push_back(5);\ncout << nums.back() << nums.size();`, note: { en: "vector is the dynamic array, array<T, N> is fixed. Elements stored by value, contiguous.", he: "vector הוא המערך הדינמי, array<T, N> קבוע. איברים נשמרים לפי ערך, ברצף בזיכרון." } },
+      { langId: "c", syntax: `int nums[] = {3, 1, 4};\nint count = sizeof(nums) / sizeof(nums[0]);`, note: { en: "Fixed size, no bounds checking, length not stored. Dynamic arrays need malloc and realloc.", he: "גודל קבוע, אין בדיקת גבולות, האורך לא נשמר. מערכים דינמיים דורשים malloc ו-realloc." } },
+      { langId: "csharp", syntax: `int[] fixedArr = { 3, 1, 4 };\nvar nums = new List<int> { 3, 1, 4 };\nnums.Add(5);`, note: { en: "Arrays fixed, List<T> dynamic with LINQ on top. Index from the end with ^1.", he: "מערכים קבועים, List<T> דינמי עם LINQ מעליו. אינדקס מהסוף עם ^1." } }
+    ]
+  },
+  {
+    topic: { en: "Comments", he: "הערות" },
+    rows: [
+      { langId: "python", syntax: `# single line\n\"\"\"docstring for a function\"\"\"`, note: { en: "Hash for comments. Triple-quoted docstrings document modules and functions.", he: "סולמית להערות. docstring בגרשיים משולשים מתעד מודולים ופונקציות." } },
+      { langId: "javascript", syntax: `// single line\n/* multi\n   line */`, note: { en: "C-style comments. JSDoc /** */ adds types and docs for editors.", he: "הערות בסגנון C. JSDoc עם /** */ מוסיף טיפוסים ותיעוד לעורכים." } },
+      { langId: "java", syntax: `// single line\n/* multi line */\n/** Javadoc */`, note: { en: "Javadoc comments generate HTML documentation with @param and @return.", he: "הערות Javadoc מייצרות תיעוד HTML עם @param ו-@return." } },
+      { langId: "cpp", syntax: `// single line\n/* multi line */`, note: { en: "Same as Java and C#. Doxygen reads /// comments for docs.", he: "כמו Java ו-C#. הכלי Doxygen קורא הערות /// לתיעוד." } },
+      { langId: "c", syntax: `/* classic C comment */\n// allowed since C99`, note: { en: "Block comments are the original style, line comments arrived in C99.", he: "הערות בלוק הן הסגנון המקורי, הערות שורה הגיעו ב-C99." } },
+      { langId: "csharp", syntax: `// single line\n/// <summary>XML doc comment</summary>`, note: { en: "Triple-slash XML comments feed IntelliSense and generated docs.", he: "הערות XML עם שלושה קווים נטויים מזינות את IntelliSense ותיעוד שנוצר." } },
+      { langId: "html", syntax: `<!-- a comment -->`, note: { en: "HTML comments are sent to the browser, anyone can read them in view-source.", he: "הערות HTML נשלחות לדפדפן, כל אחד יכול לקרוא אותן בצפייה במקור." } },
+      { langId: "css", syntax: `/* a comment */`, note: { en: "Only block comments in CSS, no line comments.", he: "ב-CSS יש רק הערות בלוק, אין הערות שורה." } }
+    ]
+  },
+  {
+    topic: { en: "Semicolons and braces", he: "נקודה פסיק וסוגריים" },
+    rows: [
+      { langId: "python", syntax: `if ready:\n    start()\n    print("go")`, note: { en: "No semicolons, no braces. Indentation is syntax, mixing tabs and spaces is an error.", he: "אין נקודה פסיק ואין סוגריים מסולסלים. הזחה היא תחביר, ערבוב טאבים ורווחים הוא שגיאה." } },
+      { langId: "javascript", syntax: `if (ready) {\n  start();\n}`, note: { en: "Semicolons are technically optional (automatic insertion) but most style guides require them.", he: "נקודה פסיק טכנית אופציונלית (הכנסה אוטומטית) אבל רוב מדריכי הסגנון דורשים אותה." } },
+      { langId: "java", syntax: `if (ready) {\n    start();\n}`, note: { en: "Semicolons mandatory after statements, braces define every block.", he: "נקודה פסיק חובה אחרי פקודות, סוגריים מסולסלים מגדירים כל בלוק." } },
+      { langId: "cpp", syntax: `if (ready) {\n    start();\n}`, note: { en: "Same family as Java and C. Class definitions also end with a semicolon.", he: "אותה משפחה כמו Java ו-C. גם הגדרת מחלקה מסתיימת בנקודה פסיק." } },
+      { langId: "c", syntax: `if (ready) {\n    start();\n}`, note: { en: "Semicolons mandatory. Struct definitions end with a semicolon too.", he: "נקודה פסיק חובה. גם הגדרת struct מסתיימת בנקודה פסיק." } },
+      { langId: "csharp", syntax: `if (ready)\n{\n    Start();\n}`, note: { en: "Semicolons mandatory. Convention puts opening braces on their own line (Allman style).", he: "נקודה פסיק חובה. המוסכמה שמה סוגר פותח בשורה משלו (סגנון Allman)." } },
+      { langId: "html", syntax: `<p>Hello</p>\n<img src="cat.jpg" alt="Cat">`, note: { en: "No semicolons or braces. Tags open and close, void elements like img need no closing tag.", he: "אין נקודה פסיק ואין סוגריים מסולסלים. תגיות נפתחות ונסגרות, אלמנטים ריקים כמו img לא צריכים תג סוגר." } },
+      { langId: "css", syntax: `.card {\n  color: red;\n  padding: 1rem;\n}`, note: { en: "Braces wrap a rule, semicolons separate declarations. The last semicolon is optional but recommended.", he: "סוגריים מסולסלים עוטפים כלל, נקודה פסיק מפרידה בין הצהרות. האחרונה אופציונלית אבל מומלצת." } }
+    ]
+  }
+];
+
+export const pythonTrack: PythonLesson[] = [
+  {
+    id: "py-advanced-comprehensions",
+    title: { en: "Advanced comprehensions", he: "Comprehensions מתקדמים" },
+    level: "intermediate",
+    description: {
+      en: "Beyond the basics: nested comprehensions, the walrus operator to avoid recomputing, conditional expressions inside, and flattening. Rule of thumb: if a comprehension needs a comment to explain it, write a loop instead.",
+      he: "מעבר לבסיס: comprehensions מקוננים, אופרטור walrus כדי לא לחשב פעמיים, ביטויי תנאי בפנים, ושיטוח רשימות. כלל אצבע: אם comprehension צריך הערה כדי להסביר אותו, כתבו לולאה במקום."
+    },
+    code: `matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+flat = [n for row in matrix for n in row]
+print(flat)
+
+words = ["hi", "python", "code", "compass", "go"]
+long_words = [w for w in words if (n := len(w)) > 3]
+print(long_words)
+
+labels = [w.upper() if len(w) > 3 else w for w in words]
+print(labels)
+
+pairs = {w: len(w) for w in words}
+print(pairs)`,
+    output: `[1, 2, 3, 4, 5, 6, 7, 8, 9]
+['python', 'code', 'compass']
+['hi', 'PYTHON', 'CODE', 'COMPASS', 'go']
+{'hi': 2, 'python': 6, 'code': 4, 'compass': 7, 'go': 2}`,
+    exercise: {
+      en: "Given a list of sentences, build a set of all unique words longer than 4 letters, lowercased, using one comprehension.",
+      he: "בהינתן רשימת משפטים, בנו קבוצה של כל המילים הייחודיות הארוכות מ-4 אותיות, באותיות קטנות, בעזרת comprehension אחד."
+    }
+  },
+  {
+    id: "py-generators-iterators",
+    title: { en: "Generators and the iterator protocol", he: "גנרטורים ופרוטוקול האיטרטור" },
+    level: "intermediate",
+    description: {
+      en: "Any object with __iter__ and __next__ is an iterator, and yield builds one for you. Generators are lazy: values are produced on demand, so pipelines over huge files or infinite sequences use constant memory. yield from delegates to a sub-generator.",
+      he: "כל אובייקט עם __iter__ ו-__next__ הוא איטרטור, ו-yield בונה אחד בשבילך. גנרטורים עצלים: ערכים נוצרים לפי דרישה, כך שצינורות על קבצים ענקיים או רצפים אינסופיים משתמשים בזיכרון קבוע. הביטוי yield from מאציל לתת-גנרטור."
+    },
+    code: `def read_chunks(lines):
+    for line in lines:
+        yield line.strip().lower()
+
+def only_long(words, min_len=4):
+    yield from (w for w in words if len(w) >= min_len)
+
+def fib():
+    a, b = 0, 1
+    while True:          # infinite, but lazy
+        yield a
+        a, b = b, a + b
+
+from itertools import islice
+print(list(islice(fib(), 10)))
+print(list(only_long(read_chunks([" Hi ", "Python", "Code", "go"]))))`,
+    output: `[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+['python', 'code']`,
+    exercise: {
+      en: "Write a generator batches(iterable, size) that yields lists of the given size, then use it to process range(10) in batches of 3.",
+      he: "כתבו גנרטור batches(iterable, size) שמחזיר רשימות בגודל נתון, והשתמשו בו לעיבוד range(10) בקבוצות של 3."
+    }
+  },
+  {
+    id: "py-decorators-deep",
+    title: { en: "Decorators in depth", he: "דקורטורים לעומק" },
+    level: "advanced",
+    description: {
+      en: "Decorators with arguments need one extra layer: a factory that returns the decorator. functools.wraps preserves the original name and docstring, which matters for debugging and help(). Class-based decorators and stacking order are the next step.",
+      he: "דקורטורים עם ארגומנטים צריכים שכבה נוספת: פונקציה שמחזירה את הדקורטור. functools.wraps שומר על השם והתיעוד המקוריים, מה שחשוב לדיבוג ול-help(). דקורטורים מבוססי מחלקה וסדר הערמה הם הצעד הבא."
+    },
+    code: `from functools import wraps
+
+def retry(times=3):
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            last = None
+            for attempt in range(1, times + 1):
+                try:
+                    return fn(*args, **kwargs)
+                except Exception as exc:
+                    last = exc
+                    print(f"attempt {attempt} failed: {exc}")
+            raise last
+        return wrapper
+    return decorator
+
+calls = 0
+@retry(times=3)
+def flaky():
+    global calls
+    calls += 1
+    if calls < 3:
+        raise ConnectionError("server busy")
+    return "ok"
+
+print(flaky())
+print(flaky.__name__)  # preserved by @wraps`,
+    output: `attempt 1 failed: server busy
+attempt 2 failed: server busy
+ok
+flaky`,
+    exercise: {
+      en: "Write a @cache_result decorator that memoizes based on positional arguments, then test it on a slow recursive fib.",
+      he: "כתבו דקורטור @cache_result ששומר תוצאות לפי ארגומנטים מיקומיים, ובדקו אותו על fib רקורסיבי איטי."
+    }
+  },
+  {
+    id: "py-context-managers",
+    title: { en: "Context managers", he: "מנהלי הקשר" },
+    level: "advanced",
+    description: {
+      en: "The with statement guarantees __exit__ runs even on exceptions. Write your own with a class (__enter__/__exit__) or with @contextmanager and a single yield. Returning True from __exit__ suppresses the exception, use that power carefully.",
+      he: "פקודת with מבטיחה ש-__exit__ ירוץ גם בחריגות. כתבו מנהל משלכם עם מחלקה (__enter__ ו-__exit__) או עם @contextmanager ו-yield אחד. החזרת True מ-__exit__ מדכאת את החריגה, השתמשו בכוח הזה בזהירות."
+    },
+    code: `import time
+from contextlib import contextmanager, suppress
+
+@contextmanager
+def timer(label):
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        print(f"{label}: {time.perf_counter() - start:.4f}s")
+
+with timer("sum"):
+    total = sum(range(1_000_000))
+print(total)
+
+with suppress(FileNotFoundError):
+    open("does-not-exist.txt").read()
+print("still running")`,
+    output: `sum: 0.0123s
+499999500000
+still running`,
+    exercise: {
+      en: "Write a context manager that temporarily changes the working directory and always restores it, even if the block raises.",
+      he: "כתבו מנהל הקשר שמשנה זמנית את תיקיית העבודה ותמיד משחזר אותה, גם אם הבלוק זורק חריגה."
+    }
+  },
+  {
+    id: "py-dataclasses",
+    title: { en: "Dataclasses", he: "Dataclasses" },
+    level: "intermediate",
+    description: {
+      en: "Dataclasses generate __init__, __repr__ and __eq__ from field declarations. frozen=True makes instances immutable and hashable, field(default_factory=list) avoids the shared mutable default trap, and __post_init__ validates or derives values.",
+      he: "Dataclasses מייצרים __init__, __repr__ ו-__eq__ מהצהרות שדות. frozen=True הופך מופעים לבלתי משתנים וניתנים לגיבוב, field(default_factory=list) נמנע ממלכודת ברירת המחדל המשותפת, ו-__post_init__ מאמת או מחשב ערכים."
+    },
+    code: `from dataclasses import dataclass, field
+
+@dataclass(frozen=True)
+class Point:
+    x: float
+    y: float
+    def distance(self) -> float:
+        return (self.x ** 2 + self.y ** 2) ** 0.5
+
+@dataclass
+class Team:
+    name: str
+    members: list[str] = field(default_factory=list)
+    def add(self, member: str) -> None:
+        self.members.append(member)
+
+p = Point(3, 4)
+print(p, p.distance())
+print(p == Point(3, 4))
+
+a, b = Team("Red"), Team("Blue")
+a.add("Dana")
+print(a.members, b.members)  # independent lists`,
+    output: `Point(x=3, y=4) 5.0
+True
+['Dana'] []`,
+    exercise: {
+      en: "Model a Book dataclass (title, author, pages, tags) with a frozen option, and sort a list of books by pages using the order=True option or a key function.",
+      he: "מדלו dataclass של ספר (כותרת, מחבר, עמודים, תגיות) עם אפשרות frozen, ומיינו רשימת ספרים לפי עמודים בעזרת order=True או פונקציית key."
+    }
+  },
+  {
+    id: "py-typing",
+    title: { en: "Type hints and static checking", he: "רמזי טיפוס ובדיקה סטטית" },
+    level: "advanced",
+    description: {
+      en: "Hints do not change runtime behavior, but tools like mypy or pyright catch whole classes of bugs before you run the code. Learn Optional, Union (X | Y), TypedDict for dict shapes, Protocol for structural typing, and generics with TypeVar.",
+      he: "רמזים לא משנים התנהגות בזמן ריצה, אבל כלים כמו mypy או pyright תופסים מחלקות שלמות של באגים לפני ההרצה. למדו Optional, Union בצורת X | Y, TypedDict לצורת מילונים, Protocol לטיפוס מבני, וגנריקס עם TypeVar."
+    },
+    code: `from typing import Protocol, TypedDict, TypeVar
+
+class User(TypedDict):
+    name: str
+    age: int
+
+class Drawable(Protocol):
+    def draw(self) -> str: ...
+
+T = TypeVar("T")
+
+def first(items: list[T]) -> T | None:
+    return items[0] if items else None
+
+def render(shape: Drawable) -> str:
+    return shape.draw()
+
+class Circle:
+    def draw(self) -> str:
+        return "drawing a circle"
+
+user: User = {"name": "Dana", "age": 28}
+print(user["name"], first([10, 20]), first([]))
+print(render(Circle()))  # no inheritance needed, Protocol matches shape`,
+    output: `Dana 10 None
+drawing a circle`,
+    exercise: {
+      en: "Add full type hints to a small module of yours and run mypy on it. Fix every error without using Any.",
+      he: "הוסיפו רמזי טיפוס מלאים למודול קטן שלכם והריצו עליו mypy. תקנו כל שגיאה בלי להשתמש ב-Any."
+    }
+  },
+  {
+    id: "py-collections",
+    title: { en: "collections and data structures", he: "collections ומבני נתונים" },
+    level: "intermediate",
+    description: {
+      en: "Choosing the right structure is half of performance: Counter for counting, defaultdict to skip key checks, deque for fast ends, heapq for priority queues, and set operations for membership. Know the cost: list membership is O(n), set and dict lookup is O(1).",
+      he: "בחירת המבנה הנכון היא חצי מהביצועים: Counter לספירה, defaultdict לדילוג על בדיקות מפתח, deque לקצוות מהירים, heapq לתורי עדיפות, ופעולות קבוצה לחברות. דעו את העלות: חברות ברשימה היא O(n), חיפוש בקבוצה ובמילון הוא O(1)."
+    },
+    code: `from collections import Counter, defaultdict, deque
+import heapq
+
+words = "the quick brown fox jumps over the lazy dog the".split()
+print(Counter(words).most_common(2))
+
+groups = defaultdict(list)
+for w in words:
+    groups[len(w)].append(w)
+print(dict(groups))
+
+queue = deque(["a", "b"])
+queue.appendleft("start")
+queue.append("end")
+print(queue.popleft(), list(queue))
+
+heap = [5, 1, 8, 3]
+heapq.heapify(heap)
+print([heapq.heappop(heap) for _ in range(len(heap))])`,
+    output: `[('the', 3), ('quick', 1)]
+{3: ['the', 'fox', 'the', 'dog', 'the'], 5: ['quick', 'brown', 'jumps'], 4: ['over', 'lazy']}
+start ['a', 'b', 'end']
+[1, 3, 5, 8]`,
+    exercise: {
+      en: "Given a list of (student, subject) pairs, group subjects by student with defaultdict, then find the student with the most subjects.",
+      he: "בהינתן רשימת זוגות (תלמיד, מקצוע), קבצו מקצועות לפי תלמיד עם defaultdict, ומצאו את התלמיד עם הכי הרבה מקצועות."
+    }
+  },
+  {
+    id: "py-itertools-functools",
+    title: { en: "itertools and functools", he: "itertools ו-functools" },
+    level: "advanced",
+    description: {
+      en: "itertools builds lazy pipelines: chain, groupby, accumulate, combinations, product. functools gives lru_cache for memoization, partial for fixing arguments, and reduce. Together they replace many hand-written loops with tested building blocks.",
+      he: "itertools בונה צינורות עצלים: chain, groupby, accumulate, combinations, product. functools נותן lru_cache למזכור, partial לקיבוע ארגומנטים, ו-reduce. יחד הם מחליפים לולאות ידניות רבות באבני בניין בדוקות."
+    },
+    code: `from itertools import accumulate, combinations, groupby
+from functools import lru_cache, partial
+
+print(list(accumulate([1, 2, 3, 4])))          # running totals
+print(list(combinations("ABC", 2)))
+
+data = [("fruit", "apple"), ("fruit", "mango"), ("veg", "carrot")]
+for key, group in groupby(data, key=lambda pair: pair[0]):
+    print(key, [name for _, name in group])
+
+@lru_cache(maxsize=None)
+def fib(n: int) -> int:
+    return n if n < 2 else fib(n - 1) + fib(n - 2)
+
+print(fib(50))
+
+power_of_two = partial(pow, 2)
+print(power_of_two(10))`,
+    output: `[1, 3, 6, 10]
+[('A', 'B'), ('A', 'C'), ('B', 'C')]
+fruit ['apple', 'mango']
+veg ['carrot']
+12586269025
+1024`,
+    exercise: {
+      en: "Use itertools.product to generate all 3-letter codes from 'AB' and groupby to group a sorted list of names by first letter.",
+      he: "השתמשו ב-itertools.product כדי לייצר את כל הקודים בני 3 האותיות מ-'AB', וב-groupby כדי לקבץ רשימת שמות ממוינת לפי אות ראשונה."
+    }
+  },
+  {
+    id: "py-asyncio",
+    title: { en: "async/await with asyncio", he: "async/await עם asyncio" },
+    level: "advanced",
+    description: {
+      en: "asyncio runs many I/O-bound tasks on one thread by switching at await points. asyncio.gather runs coroutines concurrently, wait_for adds timeouts, and TaskGroup (3.11+) manages structured concurrency. Never call blocking code inside a coroutine, it freezes the whole loop.",
+      he: "asyncio מריץ משימות רבות התלויות בקלט/פלט בחוט אחד, על ידי מעבר בנקודות await. asyncio.gather מריץ קורוטינות במקביל, wait_for מוסיף פסק זמן, ו-TaskGroup (מ-3.11) מנהל מקביליות מובנית. לעולם אל תקראו לקוד חוסם בתוך קורוטינה, זה מקפיא את כל הלולאה."
+    },
+    code: `import asyncio
+import time
+
+async def fetch(name: str, delay: float) -> str:
+    await asyncio.sleep(delay)   # simulates network I/O
+    return f"{name} done"
+
+async def main() -> None:
+    start = time.perf_counter()
+    results = await asyncio.gather(
+        fetch("a", 0.3),
+        fetch("b", 0.2),
+        fetch("c", 0.1),
+    )
+    print(results)
+    print(f"elapsed {time.perf_counter() - start:.2f}s, not 0.60s")
+
+asyncio.run(main())`,
+    output: `['a done', 'b done', 'c done']
+elapsed 0.30s, not 0.60s`,
+    exercise: {
+      en: "Fetch three URLs concurrently with an async HTTP client (httpx or aiohttp) and a 5 second timeout per request, collecting successes and failures separately.",
+      he: "שלפו שלוש כתובות במקביל עם לקוח HTTP אסינכרוני (httpx או aiohttp) ופסק זמן של 5 שניות לבקשה, ואספו הצלחות וכישלונות בנפרד."
+    }
+  },
+  {
+    id: "py-pytest",
+    title: { en: "Testing with pytest", he: "בדיקות עם pytest" },
+    level: "intermediate",
+    description: {
+      en: "Tests are executable documentation. pytest discovers test_ functions, plain assert gives rich failure output, parametrize runs one test over many cases, and fixtures set up shared state. Aim to test behavior and edge cases, not implementation details.",
+      he: "בדיקות הן תיעוד שניתן להריץ. pytest מגלה פונקציות test_, assert רגיל נותן פלט כישלון עשיר, parametrize מריץ בדיקה אחת על מקרים רבים, ו-fixtures מכינים מצב משותף. שאפו לבדוק התנהגות ומקרי קצה, לא פרטי מימוש."
+    },
+    code: `# word_counter.py
+def count_words(text: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for word in text.lower().split():
+        counts[word] = counts.get(word, 0) + 1
+    return counts
+
+# test_word_counter.py
+import pytest
+from word_counter import count_words
+
+def test_counts_repeats():
+    assert count_words("a b a") == {"a": 2, "b": 1}
+
+def test_empty_text():
+    assert count_words("") == {}
+
+@pytest.mark.parametrize("text,expected", [
+    ("Hello hello", {"hello": 2}),
+    ("one", {"one": 1}),
+])
+def test_cases(text, expected):
+    assert count_words(text) == expected`,
+    output: `....                                     [100%]
+4 passed in 0.02s`,
+    exercise: {
+      en: "Write tests for a password validator: too short, no digit, no uppercase, and a valid password. Use parametrize for the invalid cases.",
+      he: "כתבו בדיקות למאמת סיסמה: קצרה מדי, בלי ספרה, בלי אות גדולה, וסיסמה תקינה. השתמשו ב-parametrize למקרים הלא תקינים."
+    }
+  },
+  {
+    id: "py-performance",
+    title: { en: "Performance and profiling", he: "ביצועים ופרופיילינג" },
+    level: "expert",
+    description: {
+      en: "Measure before optimizing: timeit for micro-benchmarks, cProfile to find hot spots, and tracemalloc for memory. The usual wins are algorithmic (set instead of list lookup), avoiding work in loops, and using built-ins written in C like sum, join and sorted with a key.",
+      he: "מדדו לפני שממטבים: timeit למדידות קטנות, cProfile למציאת נקודות חמות, ו-tracemalloc לזיכרון. הניצחונות הרגילים הם אלגוריתמיים (קבוצה במקום חיפוש ברשימה), הימנעות מעבודה בלולאות, ושימוש בפונקציות מובנות הכתובות ב-C כמו sum, join ו-sorted עם key."
+    },
+    code: `import timeit
+
+setup = "data = list(range(10_000)); targets = list(range(0, 10_000, 100))"
+slow = "found = [t for t in targets if t in data]"        # O(n) per lookup
+fast = "s = set(data); found = [t for t in targets if t in s]"  # O(1)
+
+print("list lookup:", round(timeit.timeit(slow, setup, number=50), 4), "s")
+print("set lookup: ", round(timeit.timeit(fast, setup, number=50), 4), "s")
+
+# Join beats += in a loop for building strings
+words = ["word"] * 1000
+print("join:", round(timeit.timeit(lambda: " ".join(words), number=1000), 4), "s")`,
+    output: `list lookup: 0.0210 s
+set lookup:  0.0021 s
+join: 0.0035 s`,
+    exercise: {
+      en: "Profile a slow script of yours with python -m cProfile -s cumulative, find the top function, and make it at least twice as fast. Verify with timeit.",
+      he: "עשו פרופיילינג לסקריפט איטי שלכם עם python -m cProfile -s cumulative, מצאו את הפונקציה העליונה, והפכו אותה למהירה לפחות פי שניים. אמתו עם timeit."
+    }
+  },
+  {
+    id: "py-packaging",
+    title: { en: "Project structure and packaging", he: "מבנה פרויקט ואריזה" },
+    level: "expert",
+    description: {
+      en: "A professional layout separates source (src/), tests and configuration. pyproject.toml declares metadata, dependencies and tool settings in one place, a virtual environment isolates them, and pip install -e . makes your package importable while you develop. Pin tools like ruff and mypy in the same file.",
+      he: "מבנה מקצועי מפריד בין קוד מקור (src/), בדיקות והגדרות. pyproject.toml מצהיר מטא-נתונים, תלויות והגדרות כלים במקום אחד, סביבה וירטואלית מבודדת אותן, ו-pip install -e . הופך את החבילה לניתנת לייבוא בזמן פיתוח. קבעו כלים כמו ruff ו-mypy באותו קובץ."
+    },
+    code: `# Project layout
+# myproject/
+#   pyproject.toml
+#   README.md
+#   src/
+#     mypackage/
+#       __init__.py
+#       core.py
+#       __main__.py      # enables: python -m mypackage
+#   tests/
+#     test_core.py
+
+# pyproject.toml
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"
+#
+# [project]
+# name = "mypackage"
+# version = "0.1.0"
+# requires-python = ">=3.11"
+# dependencies = ["httpx>=0.27"]
+#
+# [project.optional-dependencies]
+# dev = ["pytest", "mypy", "ruff"]
+#
+# [project.scripts]
+# mypackage = "mypackage.core:main"
+
+# Daily commands
+# python -m venv .venv
+# pip install -e ".[dev]"
+# pytest && mypy src && ruff check .`,
+    exercise: {
+      en: "Turn one of your scripts into a package: src layout, pyproject.toml, a console entry point, and at least three tests. Install it editable and run it from another directory.",
+      he: "הפכו אחד מהסקריפטים שלכם לחבילה: מבנה src, קובץ pyproject.toml, נקודת כניסה לקונסול, ולפחות שלוש בדיקות. התקינו במצב editable והריצו מתיקייה אחרת."
+    }
+  }
+];
+
+export const gettingStarted: GettingStarted[] = [
+  {
+    langId: "html",
+    install: [
+      { en: "Nothing to install: every browser already runs HTML.", he: "אין מה להתקין: כל דפדפן כבר מריץ HTML." },
+      { en: "Install a code editor such as VS Code for highlighting and Emmet shortcuts.", he: "התקינו עורך קוד כמו VS Code להדגשת תחביר וקיצורי Emmet." },
+      { en: "Optional: add the Live Server extension to auto-refresh the page on save.", he: "אופציונלי: הוסיפו את תוסף Live Server לרענון אוטומטי של הדף בשמירה." }
+    ],
+    firstProgram: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My First Page</title>
+</head>
+<body>
+  <h1>Hello, World!</h1>
+  <p>I just built a web page.</p>
+</body>
+</html>`,
+    runCommand: "Save as index.html and open it in your browser (double-click the file)",
+    notes: [
+      { en: "The file must end with .html so the browser treats it as a page.", he: "הקובץ חייב להסתיים ב-.html כדי שהדפדפן יתייחס אליו כדף." },
+      { en: "Use lang=\"he\" dir=\"rtl\" on the html tag for Hebrew pages.", he: "השתמשו ב-lang=\"he\" וב-dir=\"rtl\" בתגית html לדפים בעברית." },
+      { en: "Validate your markup with the W3C validator when something looks off.", he: "בדקו את הקוד עם המאמת של W3C כשמשהו נראה לא תקין." }
+    ]
+  },
+  {
+    langId: "css",
+    install: [
+      { en: "Nothing to install: CSS is built into every browser.", he: "אין מה להתקין: CSS מובנה בכל דפדפן." },
+      { en: "Create a style.css file next to your index.html.", he: "צרו קובץ style.css ליד index.html שלכם." },
+      { en: "Link it from the head of the HTML file.", he: "קשרו אותו מה-head של קובץ ה-HTML." }
+    ],
+    firstProgram: `/* style.css */
+body {
+  font-family: system-ui, sans-serif;
+  background: #f5f5fa;
+  color: #1a1a2e;
+  margin: 2rem;
+}
+h1 { color: #e65923; }
+p  { line-height: 1.6; }
+
+/* in index.html, inside <head>: */
+/* <link rel="stylesheet" href="style.css"> */`,
+    runCommand: "Open index.html in the browser, then edit style.css and refresh (F5)",
+    notes: [
+      { en: "Open DevTools (F12) and inspect elements to see which rules apply and tweak them live.", he: "פתחו את כלי המפתחים (F12) ובדקו אלמנטים כדי לראות אילו כללים חלים ולשנות אותם חי." },
+      { en: "Hard-refresh with Ctrl+Shift+R if the browser caches the old stylesheet.", he: "רעננו בכוח עם Ctrl+Shift+R אם הדפדפן שומר את גיליון הסגנונות הישן במטמון." },
+      { en: "Prefer classes over ids for styling, they are reusable and easier to override.", he: "העדיפו מחלקות על מזהים לעיצוב, הן ניתנות לשימוש חוזר וקלות יותר לדריסה." }
+    ]
+  },
+  {
+    langId: "python",
+    install: [
+      { en: "Download Python 3.12 or newer from python.org.", he: "הורידו Python 3.12 או חדש יותר מ-python.org." },
+      { en: "On Windows, tick \"Add python.exe to PATH\" during installation.", he: "ב-Windows, סמנו \"Add python.exe to PATH\" במהלך ההתקנה." },
+      { en: "Verify with python --version (or python3 --version on macOS/Linux).", he: "אמתו עם python --version (או python3 --version ב-macOS ו-Linux)." },
+      { en: "Create a virtual environment per project: python -m venv .venv", he: "צרו סביבה וירטואלית לכל פרויקט: python -m venv .venv" }
+    ],
+    firstProgram: `name = input("What is your name? ")
+print(f"Hello, {name}!")
+for i in range(1, 4):
+    print(f"Counting: {i}")`,
+    runCommand: "python hello.py",
+    notes: [
+      { en: "Indentation is part of the syntax, use 4 spaces consistently.", he: "הזחה היא חלק מהתחביר, השתמשו ב-4 רווחים בעקביות." },
+      { en: "Install packages with pip install <name> inside the virtual environment.", he: "התקינו חבילות עם pip install <name> בתוך הסביבה הוירטואלית." },
+      { en: "The interactive REPL (just run python) is great for quick experiments.", he: "ה-REPL האינטראקטיבי (פשוט הריצו python) מצוין לניסויים מהירים." }
+    ]
+  },
+  {
+    langId: "javascript",
+    install: [
+      { en: "For the browser: nothing to install, open DevTools console (F12) and type code.", he: "לדפדפן: אין מה להתקין, פתחו את קונסול כלי המפתחים (F12) והקלידו קוד." },
+      { en: "For files and servers, install the Node.js LTS version from nodejs.org.", he: "לקבצים ולשרתים, התקינו את גרסת Node.js LTS מ-nodejs.org." },
+      { en: "Verify with node --version and npm --version.", he: "אמתו עם node --version ו-npm --version." }
+    ],
+    firstProgram: `const name = "World";
+console.log(\`Hello, \${name}!\`);
+const squares = [1, 2, 3, 4].map(n => n * n);
+console.log("Squares:", squares);`,
+    runCommand: "node hello.js",
+    notes: [
+      { en: "Use const by default, let when the value changes, avoid var.", he: "השתמשו ב-const כברירת מחדל, let כשהערך משתנה, הימנעו מ-var." },
+      { en: "Compare with === and !==, the double equals coerces types and surprises you.", he: "השוו עם === ו-!==, שוויון כפול ממיר טיפוסים ומפתיע." },
+      { en: "npm install <package> adds libraries, they land in node_modules.", he: "הפקודה npm install <package> מוסיפה ספריות, הן נכנסות ל-node_modules." }
+    ]
+  },
+  {
+    langId: "java",
+    install: [
+      { en: "Install a JDK (21 LTS or newer) from adoptium.net (Eclipse Temurin).", he: "התקינו JDK (21 LTS או חדש יותר) מ-adoptium.net (Eclipse Temurin)." },
+      { en: "Verify with java --version and javac --version.", he: "אמתו עם java --version ו-javac --version." },
+      { en: "The public class name must match the file name exactly, including capitalization.", he: "שם המחלקה הציבורית חייב להתאים בדיוק לשם הקובץ, כולל אותיות גדולות וקטנות." }
+    ],
+    firstProgram: `public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+        for (int i = 1; i <= 3; i++) {
+            System.out.println("Counting: " + i);
+        }
+    }
+}`,
+    runCommand: "javac Hello.java && java Hello   (or simply: java Hello.java)",
+    notes: [
+      { en: "javac compiles to bytecode (.class), the JVM runs it on any operating system.", he: "javac מקמפל לבייטקוד (.class), וה-JVM מריץ אותו על כל מערכת הפעלה." },
+      { en: "Since Java 11, java Hello.java compiles and runs in one step for single files.", he: "מאז Java 11, הפקודה java Hello.java מקמפלת ומריצה בצעד אחד לקבצים בודדים." },
+      { en: "For real projects, use a build tool: Maven or Gradle.", he: "לפרויקטים אמיתיים, השתמשו בכלי בנייה: Maven או Gradle." }
+    ]
+  },
+  {
+    langId: "cpp",
+    install: [
+      { en: "Windows: install Visual Studio with the C++ workload, or MSYS2 with g++.", he: "Windows: התקינו Visual Studio עם עומס העבודה של C++, או MSYS2 עם g++." },
+      { en: "macOS: run xcode-select --install to get clang++.", he: "macOS: הריצו xcode-select --install כדי לקבל את clang++." },
+      { en: "Linux: sudo apt install g++ (Debian/Ubuntu) or your distro equivalent.", he: "Linux: sudo apt install g++ (Debian/Ubuntu) או המקבילה בהפצה שלכם." },
+      { en: "Verify with g++ --version or clang++ --version.", he: "אמתו עם g++ --version או clang++ --version." }
+    ],
+    firstProgram: `#include <iostream>
+#include <string>
+using namespace std;
+
+int main() {
+    string name = "World";
+    cout << "Hello, " << name << "!\\n";
+    for (int i = 1; i <= 3; i++) {
+        cout << "Counting: " << i << "\\n";
+    }
+    return 0;
+}`,
+    runCommand: "g++ -std=c++20 -Wall -Wextra -o hello hello.cpp && ./hello",
+    notes: [
+      { en: "Always compile with -Wall -Wextra, warnings catch real bugs early.", he: "תמיד קמפלו עם -Wall -Wextra, אזהרות תופסות באגים אמיתיים מוקדם." },
+      { en: "Pick a standard explicitly, -std=c++20 unlocks ranges, concepts and format.", he: "בחרו תקן במפורש, -std=c++20 פותח ranges, concepts ו-format." },
+      { en: "For projects beyond one file, learn CMake, it is the common build system.", he: "לפרויקטים מעבר לקובץ אחד, למדו CMake, זו מערכת הבנייה הנפוצה." }
+    ]
+  },
+  {
+    langId: "c",
+    install: [
+      { en: "Windows: install MSYS2 and its gcc package, or use WSL with Ubuntu.", he: "Windows: התקינו MSYS2 ואת חבילת gcc שלה, או השתמשו ב-WSL עם Ubuntu." },
+      { en: "macOS: run xcode-select --install to get clang.", he: "macOS: הריצו xcode-select --install כדי לקבל את clang." },
+      { en: "Linux: sudo apt install gcc (Debian/Ubuntu) or your distro equivalent.", he: "Linux: sudo apt install gcc (Debian/Ubuntu) או המקבילה בהפצה שלכם." },
+      { en: "Verify with gcc --version.", he: "אמתו עם gcc --version." }
+    ],
+    firstProgram: `#include <stdio.h>
+
+int main(void) {
+    const char *name = "World";
+    printf("Hello, %s!\\n", name);
+    for (int i = 1; i <= 3; i++) {
+        printf("Counting: %d\\n", i);
+    }
+    return 0;
+}`,
+    runCommand: "gcc -std=c17 -Wall -Wextra -o hello hello.c && ./hello",
+    notes: [
+      { en: "Compile with -Wall -Wextra and fix every warning, in C warnings are often bugs.", he: "קמפלו עם -Wall -Wextra ותקנו כל אזהרה, ב-C אזהרות הן לרוב באגים." },
+      { en: "Add -g and use a debugger (gdb or lldb) instead of guessing with printf.", he: "הוסיפו -g והשתמשו בדיבאגר (gdb או lldb) במקום לנחש עם printf." },
+      { en: "Run with -fsanitize=address,undefined during development to catch memory errors.", he: "הריצו עם -fsanitize=address,undefined בזמן פיתוח כדי לתפוס שגיאות זיכרון." }
+    ]
+  },
+  {
+    langId: "csharp",
+    install: [
+      { en: "Install the .NET SDK (8 LTS or newer) from dotnet.microsoft.com.", he: "התקינו את .NET SDK (8 LTS או חדש יותר) מ-dotnet.microsoft.com." },
+      { en: "Verify with dotnet --version.", he: "אמתו עם dotnet --version." },
+      { en: "Create a project: dotnet new console -n Hello, then cd Hello.", he: "צרו פרויקט: dotnet new console -n Hello, ואז cd Hello." }
+    ],
+    firstProgram: `using System;
+
+class Program
+{
+    static void Main()
+    {
+        string name = "World";
+        Console.WriteLine($"Hello, {name}!");
+        for (int i = 1; i <= 3; i++)
+        {
+            Console.WriteLine($"Counting: {i}");
+        }
+    }
+}`,
+    runCommand: "dotnet run",
+    notes: [
+      { en: "Top-level statements let small programs skip the class and Main boilerplate.", he: "פקודות ברמה העליונה מאפשרות לתוכניות קטנות לדלג על תבנית המחלקה ו-Main." },
+      { en: "Add libraries with dotnet add package <name> (NuGet).", he: "הוסיפו ספריות עם dotnet add package <name> (NuGet)." },
+      { en: "C# runs on Windows, macOS and Linux through .NET, and also builds games in Unity.", he: "C# רץ על Windows, macOS ו-Linux דרך .NET, וגם בונה משחקים ב-Unity." }
+    ]
+  }
+];

@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Code Explorer - Learn Programming Languages"
+version = "1.0.0"
+id = "artifacts/code-explorer"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23686
+
+[services.development]
+run = "pnpm --filter @workspace/code-explorer run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/code-explorer", "run", "build" ]
+publicDir = "artifacts/code-explorer/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23686"
+BASE_PATH = "/"

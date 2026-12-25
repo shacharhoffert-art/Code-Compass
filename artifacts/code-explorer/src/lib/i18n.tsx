@@ -1,0 +1,440 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type UiLanguage = "en" | "he";
+
+export const LANG_STORAGE_KEY = "code-explorer-lang";
+export const THEME_STORAGE_KEY = "code-explorer-theme";
+
+const en = {
+  // Navigation
+  navLanguages: "Languages",
+  navCompare: "Compare",
+  navPrograms: "Programs",
+  navPythonTrack: "Python Track",
+  navQuiz: "Quiz",
+  navFavorites: "Favorites",
+  navSearch: "Search",
+  footerText: "Built for developers. Compare and learn across languages.",
+  footerQuiz: "Test your knowledge",
+  toggleTheme: "Toggle theme",
+  toggleLanguage: "Switch to Hebrew",
+  openMenu: "Open menu",
+  closeMenu: "Close menu",
+  loading: "Loading…",
+
+  // Home
+  heroTitleA: "The Ultimate",
+  heroTitleB: "Cross-Language",
+  heroTitleC: "Reference",
+  heroSubtitle:
+    "Master new programming languages instantly by comparing syntax, structures, and common operations side by side.",
+  heroCompare: "Try the Comparison Tool",
+  heroSearch: "Search Operations",
+  supportedLanguages: "Supported Languages",
+  supportedSubtitle:
+    "Deep dive into the core concepts and syntax of the most popular programming languages.",
+  featureCompareTitle: "Side-by-Side Comparison",
+  featureCompareDesc: "See how to perform the same operation across all languages at a glance.",
+  featureOutputTitle: "Code + Output",
+  featureOutputDesc:
+    "Every example shows the real output. HTML and CSS render live, other languages show simulated console output.",
+  featureStepsTitle: "Step-by-Step",
+  featureStepsDesc: "Advanced examples include line-by-line explanations of what the code does and why.",
+  featureQuizTitle: "Interactive Quiz",
+  featureQuizDesc:
+    "Test yourself by predicting code output across languages with instant feedback and scoring.",
+  featureProgramsTitle: "Cross-Language Programs",
+  featureProgramsDesc: "The same complete program written in every language, with notes on what makes each version unique.",
+  featurePythonTitle: "Python Track",
+  featurePythonDesc: "Go beyond the basics with intermediate to expert Python lessons and exercises.",
+  takeQuiz: "Take the Quiz",
+  explorePrograms: "Explore Programs",
+  startPythonTrack: "Start the Python Track",
+
+  // Language page
+  backHome: "Back to Home",
+  contents: "Contents",
+  gettingStarted: "Getting Started",
+  installSteps: "Install",
+  firstProgram: "Your first program",
+  runIt: "Run it",
+  notes: "Good to know",
+  uniqueFeatures: "Unique to",
+  uniqueFeaturesSubtitle: "Things this language does in its own special way.",
+  outputLabel: "Output",
+
+  // Compare
+  compareTitle: "Cross-Language Comparison",
+  compareSubtitle:
+    "See how different languages solve the same problems. Toggle view modes to compare or focus on one language at a time.",
+  searchOperations: "Search operations...",
+  languagesFilter: "Languages:",
+  sideBySide: "Side by side",
+  tabView: "Tab view",
+  all: "All",
+  noOperations: "No operations found.",
+  clearFilters: "Clear filters",
+  alsoIn: "Also in:",
+  notAvailableTitle: "No direct equivalent",
+  notAvailableHtml:
+    "HTML is a markup language for structure, not a programming language, so this concept does not exist in it.",
+  notAvailableCss:
+    "CSS is a styling language for appearance, not a programming language, so this concept does not exist in it.",
+  notAvailableGeneric:
+    "This language handles the idea differently, so there is no one-to-one example here. Check its unique features on the language page.",
+  scrollHint: "Scroll sideways to see all languages",
+
+  // Search
+  searchTitle: "Search Operations",
+  searchPlaceholder: "Search syntax, functions, descriptions...",
+  noResultsFor: "No results found for",
+  tryDifferent: "Try different keywords or check out the",
+  compareTool: "Compare tool",
+  foundResults: "results found",
+  matchedCode: "Matched Code",
+  searchByConcept: "Search by concept",
+  searchByConceptDesc: 'Try "loops", "variables", or "classes"',
+  searchBySyntax: "Search by syntax",
+  searchBySyntaxDesc: 'Try "print", "console.log", or "def"',
+  resultsOperations: "Operations",
+  resultsUnique: "Unique Features",
+  resultsPrograms: "Cross-Language Programs",
+  resultsSyntax: "Syntax Differences",
+  resultsPython: "Python Track Lessons",
+
+  // Quiz
+  quizTitle: "Code Knowledge Quiz",
+  quizSubtitle:
+    "Predict code output, identify syntax rules, and test your understanding across programming languages.",
+  quizMode: "Quiz Mode",
+  quizMixed: "Mixed Languages",
+  quizMixedDesc: "Questions from all languages, shuffled together.",
+  quizByLanguage: "One Language",
+  quizByLanguageDesc: "Focus on a single language.",
+  chooseLanguage: "Choose Language",
+  chooseDifficulty: "Choose Difficulty",
+  difficultyAll: "All Levels",
+  difficultyEasy: "Easy",
+  difficultyMedium: "Medium",
+  difficultyHard: "Hard",
+  questionsAvailable: "Questions Available",
+  perQuiz: "Per Quiz",
+  choicesEach: "Choices Each",
+  startQuiz: "Start Quiz",
+  noQuestions: "No questions match this combination yet. Try another language or difficulty.",
+  quizComplete: "Quiz Complete!",
+  excellent: "Excellent work!",
+  goodEffort: "Good effort!",
+  keepPracticing: "Keep practicing!",
+  outOfCorrect: "correct",
+  correctAnswerLabel: "Correct:",
+  tryAgain: "Try Again",
+  newQuiz: "New Quiz",
+  questionOf: "Question",
+  of: "of",
+  pts: "pts",
+  correct: "Correct!",
+  notQuite: "Not quite.",
+  nextQuestion: "Next Question",
+  seeResults: "See Results",
+
+  // Programs
+  programsTitle: "Cross-Language Programs",
+  programsSubtitle:
+    "The same complete program, written in every language. Switch tabs to see how each language thinks.",
+  uniquenessNote: "What is unique here",
+  syntaxDiffsTitle: "Syntax Differences",
+  syntaxDiffsSubtitle: "The same idea, spelled differently in each language.",
+  syntaxColumn: "Syntax",
+  noteColumn: "Note",
+  languageColumn: "Language",
+
+  // Python track
+  pythonTrackTitle: "Python Track",
+  pythonTrackSubtitle:
+    "A path from intermediate to expert: read the lesson, run the code in your head, then solve the exercise.",
+  levelIntermediate: "Intermediate",
+  levelAdvanced: "Advanced",
+  levelExpert: "Expert",
+  lessonLabel: "Lesson",
+  exerciseLabel: "Exercise",
+
+  // Favorites
+  favoritesTitle: "My Favorites",
+  favoritesSubtitle: "Operations you saved with the heart button, kept on this device.",
+  favoritesEmpty: "No favorites yet.",
+  favoritesEmptyDesc: "Tap the heart on any operation in a language page or in the comparison to save it here.",
+  browseLanguages: "Browse Languages",
+  removeFavorite: "Remove from favorites",
+  addFavorite: "Add to favorites",
+  viewInLanguage: "View in",
+
+  // Code block
+  copyCode: "Copy code",
+  copiedTitle: "Copied!",
+  copiedDesc: "Code copied to clipboard.",
+  copyFailedTitle: "Failed to copy",
+  copyFailedDesc: "Could not copy text to clipboard.",
+  codeLabel: "Code",
+  previewLabel: "Preview",
+  stepsLabel: "Step-by-Step Explanation",
+
+  // Not found
+  notFoundTitle: "404 Page Not Found",
+  notFoundDesc: "This page does not exist. Head back home and pick a language.",
+} as const;
+
+export type TranslationKey = keyof typeof en;
+
+const he: Record<TranslationKey, string> = {
+  navLanguages: "שפות",
+  navCompare: "השוואה",
+  navPrograms: "תוכניות",
+  navPythonTrack: "מסלול פייתון",
+  navQuiz: "חידון",
+  navFavorites: "מועדפים",
+  navSearch: "חיפוש",
+  footerText: "נבנה למפתחים. להשוות וללמוד בין שפות.",
+  footerQuiz: "בדקו את הידע שלכם",
+  toggleTheme: "החלפת ערכת נושא",
+  toggleLanguage: "Switch to English",
+  openMenu: "פתיחת תפריט",
+  closeMenu: "סגירת תפריט",
+  loading: "טוען…",
+
+  heroTitleA: "המדריך המושלם",
+  heroTitleB: "בין שפות",
+  heroTitleC: "תכנות",
+  heroSubtitle:
+    "לומדים שפת תכנות חדשה במהירות, על ידי השוואת תחביר, מבנים ופעולות נפוצות זה לצד זה.",
+  heroCompare: "נסו את כלי ההשוואה",
+  heroSearch: "חיפוש פעולות",
+  supportedLanguages: "השפות הנתמכות",
+  supportedSubtitle: "צלילה לעומק למושגי הליבה והתחביר של שפות התכנות הפופולריות ביותר.",
+  featureCompareTitle: "השוואה זה לצד זה",
+  featureCompareDesc: "רואים במבט אחד איך מבצעים את אותה פעולה בכל השפות.",
+  featureOutputTitle: "קוד + פלט",
+  featureOutputDesc:
+    "כל דוגמה מציגה את הפלט האמיתי. HTML ו־CSS מוצגים חי, ובשאר השפות מוצג פלט קונסול מדומה.",
+  featureStepsTitle: "צעד אחר צעד",
+  featureStepsDesc: "דוגמאות מתקדמות כוללות הסבר שורה אחר שורה מה הקוד עושה ולמה.",
+  featureQuizTitle: "חידון אינטראקטיבי",
+  featureQuizDesc: "בוחנים את עצמכם בניבוי פלט של קוד בשפות שונות, עם משוב מיידי וניקוד.",
+  featureProgramsTitle: "תוכניות בין שפות",
+  featureProgramsDesc: "אותה תוכנית שלמה כתובה בכל שפה, עם הערות על מה שמייחד כל גרסה.",
+  featurePythonTitle: "מסלול פייתון",
+  featurePythonDesc: "מתקדמים מעבר ליסודות עם שיעורי פייתון מרמת ביניים ועד מומחה, כולל תרגילים.",
+  takeQuiz: "לחידון",
+  explorePrograms: "לתוכניות",
+  startPythonTrack: "למסלול הפייתון",
+
+  backHome: "חזרה לדף הבית",
+  contents: "תוכן העניינים",
+  gettingStarted: "איך מתחילים",
+  installSteps: "התקנה",
+  firstProgram: "התוכנית הראשונה שלכם",
+  runIt: "הרצה",
+  notes: "כדאי לדעת",
+  uniqueFeatures: "ייחודי ל",
+  uniqueFeaturesSubtitle: "דברים שהשפה הזו עושה בדרך המיוחדת שלה.",
+  outputLabel: "פלט",
+
+  compareTitle: "השוואה בין שפות",
+  compareSubtitle:
+    "רואים איך שפות שונות פותרות את אותן בעיות. אפשר להחליף מצב תצוגה כדי להשוות או להתמקד בשפה אחת.",
+  searchOperations: "חיפוש פעולות...",
+  languagesFilter: "שפות:",
+  sideBySide: "זה לצד זה",
+  tabView: "לשוניות",
+  all: "הכול",
+  noOperations: "לא נמצאו פעולות.",
+  clearFilters: "ניקוי מסננים",
+  alsoIn: "קיים גם ב:",
+  notAvailableTitle: "אין מקבילה ישירה",
+  notAvailableHtml:
+    "HTML היא שפת סימון למבנה, לא שפת תכנות, ולכן המושג הזה לא קיים בה.",
+  notAvailableCss:
+    "CSS היא שפת עיצוב למראה, לא שפת תכנות, ולכן המושג הזה לא קיים בה.",
+  notAvailableGeneric:
+    "השפה הזו מטפלת ברעיון בצורה אחרת, ולכן אין כאן דוגמה אחת לאחת. בדקו את הפונקציות הייחודיות שלה בעמוד השפה.",
+  scrollHint: "גללו הצידה כדי לראות את כל השפות",
+
+  searchTitle: "חיפוש פעולות",
+  searchPlaceholder: "חיפוש תחביר, פונקציות, תיאורים...",
+  noResultsFor: "לא נמצאו תוצאות עבור",
+  tryDifferent: "נסו מילות מפתח אחרות או בדקו את",
+  compareTool: "כלי ההשוואה",
+  foundResults: "תוצאות נמצאו",
+  matchedCode: "התאמה בקוד",
+  searchByConcept: "חיפוש לפי מושג",
+  searchByConceptDesc: 'נסו "לולאות", "משתנים" או "מחלקות"',
+  searchBySyntax: "חיפוש לפי תחביר",
+  searchBySyntaxDesc: 'נסו "print", "console.log" או "def"',
+  resultsOperations: "פעולות",
+  resultsUnique: "פונקציות ייחודיות",
+  resultsPrograms: "תוכניות בין שפות",
+  resultsSyntax: "הבדלי תחביר",
+  resultsPython: "שיעורי מסלול הפייתון",
+
+  quizTitle: "חידון ידע בקוד",
+  quizSubtitle: "מנבאים פלט של קוד, מזהים כללי תחביר ובוחנים את ההבנה שלכם בשפות תכנות.",
+  quizMode: "מצב חידון",
+  quizMixed: "ערבוב שפות",
+  quizMixedDesc: "שאלות מכל השפות, מעורבבות יחד.",
+  quizByLanguage: "שפה אחת",
+  quizByLanguageDesc: "מתמקדים בשפה אחת בלבד.",
+  chooseLanguage: "בחירת שפה",
+  chooseDifficulty: "בחירת רמת קושי",
+  difficultyAll: "כל הרמות",
+  difficultyEasy: "קל",
+  difficultyMedium: "בינוני",
+  difficultyHard: "קשה",
+  questionsAvailable: "שאלות זמינות",
+  perQuiz: "בכל חידון",
+  choicesEach: "אפשרויות לשאלה",
+  startQuiz: "התחלת החידון",
+  noQuestions: "עדיין אין שאלות שמתאימות לשילוב הזה. נסו שפה או רמת קושי אחרת.",
+  quizComplete: "החידון הסתיים!",
+  excellent: "עבודה מצוינת!",
+  goodEffort: "מאמץ יפה!",
+  keepPracticing: "המשיכו להתאמן!",
+  outOfCorrect: "תשובות נכונות",
+  correctAnswerLabel: "התשובה הנכונה:",
+  tryAgain: "ניסיון נוסף",
+  newQuiz: "חידון חדש",
+  questionOf: "שאלה",
+  of: "מתוך",
+  pts: "נק׳",
+  correct: "נכון!",
+  notQuite: "לא בדיוק.",
+  nextQuestion: "השאלה הבאה",
+  seeResults: "לראות תוצאות",
+
+  programsTitle: "תוכניות בין שפות",
+  programsSubtitle: "אותה תוכנית שלמה, כתובה בכל שפה. החליפו לשונית כדי לראות איך כל שפה חושבת.",
+  uniquenessNote: "מה ייחודי כאן",
+  syntaxDiffsTitle: "הבדלי תחביר",
+  syntaxDiffsSubtitle: "אותו רעיון, כתוב אחרת בכל שפה.",
+  syntaxColumn: "תחביר",
+  noteColumn: "הערה",
+  languageColumn: "שפה",
+
+  pythonTrackTitle: "מסלול פייתון",
+  pythonTrackSubtitle:
+    "מסלול מרמת ביניים ועד מומחה: קוראים את השיעור, מריצים את הקוד בראש, ואז פותרים את התרגיל.",
+  levelIntermediate: "ביניים",
+  levelAdvanced: "מתקדם",
+  levelExpert: "מומחה",
+  lessonLabel: "שיעור",
+  exerciseLabel: "תרגיל",
+
+  favoritesTitle: "המועדפים שלי",
+  favoritesSubtitle: "פעולות ששמרתם עם כפתור הלב, נשמרות במכשיר הזה.",
+  favoritesEmpty: "עדיין אין מועדפים.",
+  favoritesEmptyDesc: "לחצו על הלב ליד כל פעולה בעמוד שפה או בהשוואה כדי לשמור אותה כאן.",
+  browseLanguages: "לדפדוף בשפות",
+  removeFavorite: "הסרה מהמועדפים",
+  addFavorite: "הוספה למועדפים",
+  viewInLanguage: "לצפייה ב",
+
+  copyCode: "העתקת קוד",
+  copiedTitle: "הועתק!",
+  copiedDesc: "הקוד הועתק ללוח.",
+  copyFailedTitle: "ההעתקה נכשלה",
+  copyFailedDesc: "לא ניתן היה להעתיק את הטקסט ללוח.",
+  codeLabel: "קוד",
+  previewLabel: "תצוגה מקדימה",
+  stepsLabel: "הסבר צעד אחר צעד",
+
+  notFoundTitle: "404 העמוד לא נמצא",
+  notFoundDesc: "העמוד הזה לא קיים. חזרו לדף הבית ובחרו שפה.",
+};
+
+const dictionaries: Record<UiLanguage, Record<TranslationKey, string>> = { en, he };
+
+const CATEGORY_HE: Record<string, string> = {
+  Output: "פלט",
+  Variables: "משתנים",
+  Loops: "לולאות",
+  Functions: "פונקציות",
+  Conditionals: "תנאים",
+  Arrays: "מערכים",
+  Strings: "מחרוזות",
+  Classes: "מחלקות",
+  Advanced: "מתקדם",
+  Input: "קלט",
+  Files: "קבצים",
+  "Error Handling": "טיפול בשגיאות",
+  "Sorting & Searching": "מיון וחיפוש",
+};
+
+export interface LocalizedText {
+  en: string;
+  he: string;
+}
+
+interface I18nContextValue {
+  lang: UiLanguage;
+  dir: "ltr" | "rtl";
+  setLang: (lang: UiLanguage) => void;
+  toggleLang: () => void;
+  t: (key: TranslationKey) => string;
+  loc: (text: LocalizedText) => string;
+  categoryName: (category: string) => string;
+}
+
+const I18nContext = createContext<I18nContextValue | null>(null);
+
+export function readStoredLanguage(): UiLanguage {
+  try {
+    return window.localStorage.getItem(LANG_STORAGE_KEY) === "he" ? "he" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function applyDocumentLanguage(lang: UiLanguage) {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+}
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<UiLanguage>(() =>
+    typeof window === "undefined" ? "en" : readStoredLanguage(),
+  );
+
+  useEffect(() => {
+    applyDocumentLanguage(lang);
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {
+      // storage unavailable, language still applies for this session
+    }
+  }, [lang]);
+
+  const setLang = useCallback((next: UiLanguage) => setLangState(next), []);
+  const toggleLang = useCallback(
+    () => setLangState((prev) => (prev === "he" ? "en" : "he")),
+    [],
+  );
+  const t = useCallback((key: TranslationKey) => dictionaries[lang][key] ?? en[key], [lang]);
+  const loc = useCallback((text: LocalizedText) => text[lang] ?? text.en, [lang]);
+  const categoryName = useCallback(
+    (category: string) => (lang === "he" ? CATEGORY_HE[category] ?? category : category),
+    [lang],
+  );
+
+  return (
+    <I18nContext.Provider
+      value={{ lang, dir: lang === "he" ? "rtl" : "ltr", setLang, toggleLang, t, loc, categoryName }}
+    >
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+export function useI18n(): I18nContextValue {
+  const ctx = useContext(I18nContext);
+  if (!ctx) throw new Error("useI18n must be used within LanguageProvider");
+  return ctx;
+}
