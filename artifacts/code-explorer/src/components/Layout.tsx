@@ -1,6 +1,23 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
-import { Menu, X, Sun, Moon, Search, Brain, ChevronDown, Heart, Languages } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  Menu,
+  X,
+  Sun,
+  Moon,
+  Search,
+  Brain,
+  ChevronDown,
+  Heart,
+  Languages,
+  ArrowUp,
+  GitCompare,
+  Code2,
+  GraduationCap,
+  Terminal,
+  Workflow,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,8 +46,13 @@ export function applyTheme(theme: "light" | "dark") {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [location] = useLocation();
   const { lang, toggleLang, t } = useI18n();
+  const reduceMotion = useReducedMotion();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const previousLocationRef = useRef(location);
   const [theme, setTheme] = useState<"light" | "dark">(() =>
     typeof window === "undefined" ? "dark" : readStoredTheme(),
   );
@@ -44,44 +66,93 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }
   }, [theme]);
 
+  // Route change: close the menu and start the new page at the top.
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    if (previousLocationRef.current !== location) {
+      previousLocationRef.current = location;
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
   }, [location]);
+
+  // Header shadow once scrolled, and the floating back-to-top button.
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsScrolled(y > 8);
+      setShowBackToTop(y > 600);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Escape closes the mobile menu and returns focus to its button.
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isMobileMenuOpen]);
 
   const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));
 
   const isActive = (path: string) => location === path || location.startsWith(path + "/");
   const navLinkClass = (path: string) =>
-    `hover:text-foreground transition-colors whitespace-nowrap ${isActive(path) ? "text-foreground font-semibold" : "text-muted-foreground"}`;
+    `nav-underline whitespace-nowrap transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:text-foreground ${
+      isActive(path) ? "text-foreground font-semibold" : "text-muted-foreground"
+    }`;
   const languagesActive = location.startsWith("/languages/");
 
   const mainLinks = [
-    { href: "/compare", label: t("navCompare"), testId: "nav-compare" },
-    { href: "/programs", label: t("navPrograms"), testId: "nav-programs" },
-    { href: "/python-track", label: t("navPythonTrack"), testId: "nav-python-track" },
-    { href: "/environments", label: t("navEnvironments"), testId: "nav-environments" },
-    { href: "/favorites", label: t("navFavorites"), testId: "nav-favorites" },
-    { href: "/search", label: t("navSearch"), testId: "nav-search-link" },
+    { href: "/compare", label: t("navCompare"), testId: "nav-compare", icon: GitCompare },
+    { href: "/programs", label: t("navPrograms"), testId: "nav-programs", icon: Code2 },
+    { href: "/python-track", label: t("navPythonTrack"), testId: "nav-python-track", icon: GraduationCap },
+    { href: "/environments", label: t("navEnvironments"), testId: "nav-environments", icon: Terminal },
+    { href: "/automation", label: t("navAutomation"), testId: "nav-automation", icon: Workflow },
+    { href: "/favorites", label: t("navFavorites"), testId: "nav-favorites", icon: Heart },
+    { href: "/search", label: t("navSearch"), testId: "nav-search-link", icon: Search },
   ];
+  // On desktop the search icon button already covers /search, so the
+  // text link only appears in the mobile menu. That keeps the bar
+  // from crowding now that Automation joined the navigation.
+  const desktopLinks = mainLinks.filter((link) => link.href !== "/search");
+
+  const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-background transition-colors duration-300">
-      <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header
+        className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300 ${
+          isScrolled ? "border-border shadow-[0_4px_24px_-12px_rgba(0,0,0,0.35)]" : "border-border/40"
+        }`}
+      >
         <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <span className="text-xl font-bold font-mono tracking-tighter text-primary" dir="ltr">
+          <Link href="/" className="flex items-center gap-2 shrink-0" onClick={closeMobileMenu}>
+            <span className="text-lg xl:text-xl font-bold font-mono tracking-tighter text-primary" dir="ltr">
               <span className="text-foreground">Code</span>Explorer
             </span>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-5 text-sm font-medium">
+          <nav
+            aria-label={t("mainNav")}
+            className="hidden xl:flex items-center gap-4 2xl:gap-5 text-[13px] 2xl:text-sm font-medium min-w-0"
+          >
             <DropdownMenu>
               <DropdownMenuTrigger
-                className={`flex items-center gap-1 hover:text-foreground transition-colors outline-none ${languagesActive ? "text-foreground font-semibold" : "text-muted-foreground"}`}
+                className={`group nav-underline flex items-center gap-1 whitespace-nowrap transition-colors duration-200 hover:text-foreground outline-none focus-visible:text-foreground ${
+                  languagesActive ? "text-foreground font-semibold" : "text-muted-foreground"
+                }`}
                 data-testid="nav-languages"
+                data-active={languagesActive}
               >
                 {t("navLanguages")}
-                <ChevronDown className="h-3.5 w-3.5" />
+                <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-52">
                 {allLanguages.map((language) => (
@@ -100,19 +171,27 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            {mainLinks.map((link) => (
-              <Link key={link.href} href={link.href} className={navLinkClass(link.href)} data-testid={link.testId}>
+            {desktopLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={navLinkClass(link.href)}
+                data-testid={link.testId}
+                data-active={isActive(link.href)}
+                aria-current={isActive(link.href) ? "page" : undefined}
+              >
                 {link.label}
               </Link>
             ))}
             <Link
               href="/quiz"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full font-medium whitespace-nowrap transition-all duration-200 hover:-translate-y-px ${
                 isActive("/quiz")
                   ? "bg-primary text-primary-foreground"
                   : "bg-primary/10 text-primary hover:bg-primary/20"
               }`}
               data-testid="nav-quiz"
+              aria-current={isActive("/quiz") ? "page" : undefined}
             >
               <Brain className="h-3.5 w-3.5" />
               {t("navQuiz")}
@@ -132,7 +211,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Languages className="h-4.5 w-4.5" />
               <span className="text-xs font-semibold">{lang === "he" ? "EN" : "עב"}</span>
             </Button>
-            <Link href="/search" aria-label={t("navSearch")}>
+            <Link href="/search" aria-label={t("navSearch")} onClick={closeMobileMenu}>
               <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground" data-testid="nav-search">
                 <Search className="h-5 w-5" />
               </Button>
@@ -149,77 +228,122 @@ export function Layout({ children }: { children: React.ReactNode }) {
               {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
             <Button
+              ref={menuButtonRef}
               variant="ghost"
               size="icon"
-              className="lg:hidden text-muted-foreground"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="xl:hidden text-muted-foreground"
+              onClick={() => setIsMobileMenuOpen((open) => !open)}
               aria-label={isMobileMenuOpen ? t("closeMenu") : t("openMenu")}
               aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-menu"
               data-testid="btn-mobile-menu"
             >
-              {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={isMobileMenuOpen ? "close" : "open"}
+                  initial={reduceMotion ? false : { opacity: 0, rotate: -45, scale: 0.8 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, rotate: 45, scale: 0.8 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.15 }}
+                  className="flex"
+                >
+                  {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                </motion.span>
+              </AnimatePresence>
             </Button>
           </div>
         </div>
+
+        {/* The mobile panel lives inside the sticky header, so it always
+            opens right below the bar, wherever the page is scrolled. */}
+        <AnimatePresence initial={false}>
+          {isMobileMenuOpen && (
+            <motion.div
+              id="mobile-menu"
+              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.32, 0.72, 0, 1] }}
+              className="xl:hidden overflow-hidden border-t border-border/60"
+            >
+              <nav
+                aria-label={t("mainNav")}
+                className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain px-4 py-4 space-y-4"
+              >
+                <div>
+                  <p
+                    className={`text-xs font-semibold text-muted-foreground mb-2 ${
+                      lang === "en" ? "uppercase tracking-wider" : ""
+                    }`}
+                  >
+                    {t("navLanguages")}
+                  </p>
+                  <div className="grid grid-cols-2 gap-1">
+                    {allLanguages.map((language) => (
+                      <Link
+                        key={language.id}
+                        href={`/languages/${language.id}`}
+                        className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-200 hover:bg-muted ${
+                          isActive(`/languages/${language.id}`) ? "bg-muted text-foreground" : ""
+                        }`}
+                        onClick={closeMobileMenu}
+                        data-testid={`nav-mobile-${language.id}`}
+                        aria-current={isActive(`/languages/${language.id}`) ? "page" : undefined}
+                      >
+                        <span style={{ color: language.color }} className="flex-none">
+                          <LanguageIcon langId={language.id} icon={language.icon} className="w-4.5 h-4.5" />
+                        </span>
+                        <span dir="ltr">{language.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+                <div className="h-px bg-border w-full" />
+                <div className="space-y-1 pb-1">
+                  {mainLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-200 hover:bg-muted ${
+                        isActive(link.href) ? "bg-muted text-foreground" : ""
+                      }`}
+                      onClick={closeMobileMenu}
+                      data-testid={`nav-mobile-${link.testId.replace("nav-", "")}`}
+                      aria-current={isActive(link.href) ? "page" : undefined}
+                    >
+                      <link.icon
+                        className={`h-4 w-4 flex-none ${link.href === "/favorites" ? "text-rose-500" : "text-muted-foreground"}`}
+                      />
+                      {link.label}
+                    </Link>
+                  ))}
+                  <Link
+                    href="/quiz"
+                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-primary transition-colors duration-200 hover:bg-primary/10 ${
+                      isActive("/quiz") ? "bg-primary/10" : ""
+                    }`}
+                    onClick={closeMobileMenu}
+                    data-testid="nav-mobile-quiz"
+                    aria-current={isActive("/quiz") ? "page" : undefined}
+                  >
+                    <Brain className="h-4 w-4 flex-none" /> {t("navQuiz")}
+                  </Link>
+                </div>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
-      {isMobileMenuOpen && (
-        <div className="lg:hidden border-b border-border bg-background/95 backdrop-blur px-4 py-4 space-y-4 max-h-[calc(100vh-4rem)] overflow-y-auto">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">
-              {t("navLanguages")}
-            </p>
-            <div className="grid grid-cols-2 gap-1">
-              {allLanguages.map((language) => (
-                <Link
-                  key={language.id}
-                  href={`/languages/${language.id}`}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-muted transition-colors ${isActive(`/languages/${language.id}`) ? "bg-muted text-foreground" : ""}`}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  data-testid={`nav-mobile-${language.id}`}
-                >
-                  <span style={{ color: language.color }} className="flex-none">
-                    <LanguageIcon langId={language.id} icon={language.icon} className="w-4.5 h-4.5" />
-                  </span>
-                  <span dir="ltr">{language.name}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div className="h-px bg-border w-full" />
-          <div className="space-y-1">
-            {mainLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`block px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-muted transition-colors ${isActive(link.href) ? "bg-muted text-foreground" : ""}`}
-                onClick={() => setIsMobileMenuOpen(false)}
-                data-testid={`nav-mobile-${link.testId.replace("nav-", "")}`}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <Link
-              href="/quiz"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
-              onClick={() => setIsMobileMenuOpen(false)}
-              data-testid="nav-mobile-quiz"
-            >
-              <Brain className="h-4 w-4" /> {t("navQuiz")}
-            </Link>
-            <Link
-              href="/favorites"
-              className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <Heart className="h-4 w-4 text-rose-500" /> {t("navFavorites")}
-            </Link>
-          </div>
-        </div>
-      )}
-
       <main className="flex-1 w-full min-w-0">
-        {children}
+        <motion.div
+          key={location}
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
+        >
+          {children}
+        </motion.div>
       </main>
 
       <footer className="py-6 md:px-8 md:py-0 border-t border-border mt-auto">
@@ -227,11 +351,43 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <p className="text-center text-sm leading-loose text-muted-foreground md:text-start">
             {t("footerText")}
           </p>
-          <Link href="/quiz" className="text-sm text-primary hover:underline flex items-center gap-1">
-            <Brain className="h-3.5 w-3.5" /> {t("footerQuiz")}
-          </Link>
+          <div className="flex items-center gap-5">
+            <Link
+              href="/automation"
+              className="text-sm text-primary hover:underline flex items-center gap-1 transition-colors"
+            >
+              <Workflow className="h-3.5 w-3.5" /> {t("navAutomation")}
+            </Link>
+            <Link href="/quiz" className="text-sm text-primary hover:underline flex items-center gap-1 transition-colors">
+              <Brain className="h-3.5 w-3.5" /> {t("footerQuiz")}
+            </Link>
+          </div>
         </div>
       </footer>
+
+      <AnimatePresence>
+        {showBackToTop && (
+          <motion.button
+            type="button"
+            initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: 12, scale: 0.9 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+            whileHover={reduceMotion ? undefined : { y: -2 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.94 }}
+            onClick={() =>
+              window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" })
+            }
+            aria-label={t("backToTop")}
+            title={t("backToTop")}
+            data-testid="btn-back-to-top"
+            style={{ bottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))" }}
+            className="fixed end-4 sm:end-6 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/25 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            <ArrowUp className="h-5 w-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

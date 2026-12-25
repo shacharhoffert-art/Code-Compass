@@ -41,6 +41,14 @@ print(type(Product.price).__name__)`,
     output: `25 3
 stock must be positive
 Positive`,
+    steps: [
+      { en: "When the class Product is created, Python calls Positive.__set_name__ once for price and once for stock, so each descriptor instance learns which attribute name it guards. That is why the error message can say stock and not just value.", he: "כשהמחלקה Product נוצרת, Python קורא ל-Positive.__set_name__ פעם אחת עבור price ופעם אחת עבור stock, כך שכל מופע descriptor לומד על איזה שם מאפיין הוא שומר. לכן הודעת השגיאה יכולה לומר stock ולא סתם value." },
+      { en: "In __init__, the line self.price = price does not write into the instance directly. Because Positive defines __set__, Python routes the assignment to Positive.__set__ with the product object and the value.", he: "ב-__init__, השורה self.price = price לא כותבת ישירות למופע. מכיוון ש-Positive מגדיר __set__, Python מנתב את ההשמה ל-Positive.__set__ עם אובייקט המוצר והערך." },
+      { en: "__set__ first validates: a value of zero or less raises ValueError before anything is stored, so an invalid price can never enter the object. Validation at assignment time means every later read can trust the data.", he: "המתודה __set__ קודם מאמתת: ערך אפס או פחות זורק ValueError לפני שמשהו נשמר, כך שמחיר לא תקין לעולם לא נכנס לאובייקט. ולידציה בזמן ההשמה פירושה שכל קריאה מאוחרת יכולה לסמוך על הנתונים." },
+      { en: "The value is stored in obj.__dict__[self.name], the instance dictionary, under the attribute name. If it were stored on self (the descriptor), all products would share one price, because there is only one descriptor object per class attribute.", he: "הערך נשמר ב-obj.__dict__[self.name], המילון של המופע, תחת שם המאפיין. אילו נשמר על self (ה-descriptor), כל המוצרים היו משתפים מחיר אחד, כי יש רק אובייקט descriptor אחד לכל מאפיין מחלקה." },
+      { en: "Reading p.price calls __get__, which looks the name up in the instance __dict__ and returns it. Reading Product.price instead passes obj=None, and the code returns the descriptor itself, which is why the last line prints Positive.", he: "קריאת p.price קוראת ל-__get__, שמחפש את השם ב-__dict__ של המופע ומחזיר אותו. קריאת Product.price במקום זאת מעבירה obj=None, והקוד מחזיר את ה-descriptor עצמו, ולכן השורה האחרונה מדפיסה Positive." },
+      { en: "The try block assigns p.stock = 0, __set__ raises, and the except prints the message. Notice the old stock value survives, because the raise happened before the store.", he: "בלוק ה-try משים p.stock = 0, המתודה __set__ זורקת, וה-except מדפיס את ההודעה. שימו לב שערך ה-stock הישן שורד, כי הזריקה קרתה לפני השמירה." },
+    ],
     exercise: {
       en: "Write a descriptor NonEmptyString that rejects empty or whitespace-only values, use it for a User name and city, and prove two users do not share values.",
       he: "כתבו descriptor בשם NonEmptyString שדוחה ערכים ריקים או כאלה שמכילים רק רווחים, השתמשו בו לשם ולעיר של User, והוכיחו ששני משתמשים לא משתפים ערכים."
@@ -93,6 +101,14 @@ except TypeError as e:
 EmailPlugin
 backup done
 Broken must define run()`,
+    steps: [
+      { en: "Plugin defines __init_subclass__, a hook Python runs automatically whenever a subclass of Plugin is defined. The kind keyword in class EmailPlugin(Plugin, kind=\"email\") is passed straight into that hook.", he: "המחלקה Plugin מגדירה __init_subclass__, וו ש-Python מריץ אוטומטית בכל פעם שמוגדרת תת-מחלקה של Plugin. מילת המפתח kind בשורה class EmailPlugin(Plugin, kind=\"email\") עוברת ישירות לוו הזה." },
+      { en: "Inside the hook, cls is the new subclass itself, so Plugin.registry[kind] = cls registers the class object, not an instance. Registration happens at import time, before any code creates a plugin.", he: "בתוך הוו, cls היא תת-המחלקה החדשה עצמה, ולכן Plugin.registry[kind] = cls רושם את אובייקט המחלקה, לא מופע. הרישום קורה בזמן הייבוא, לפני ששום קוד יוצר plugin." },
+      { en: "StrictMeta inherits from type, which makes it a metaclass: the class that creates other classes. Its __new__ receives the name, base classes and namespace (the body) of every class being created with it.", he: "המחלקה StrictMeta יורשת מ-type, מה שהופך אותה ל-metaclass: המחלקה שיוצרת מחלקות אחרות. המתודה __new__ שלה מקבלת את השם, מחלקות הבסיס וה-namespace (גוף המחלקה) של כל מחלקה שנוצרת איתה." },
+      { en: "The check name != \"Service\" lets the base class itself exist without run, but every subclass must contain run in its own namespace. Checking the namespace, not inherited attributes, forces each subclass to define its own.", he: "הבדיקה name != \"Service\" מאפשרת למחלקת הבסיס עצמה להתקיים בלי run, אבל כל תת-מחלקה חייבת להכיל run ב-namespace שלה. בדיקת ה-namespace, ולא מאפיינים בירושה, מכריחה כל תת-מחלקה להגדיר משלה." },
+      { en: "Backup defines run, so class creation succeeds and Backup().run() works normally. The metaclass only intervened at definition time and adds no runtime cost to method calls.", he: "המחלקה Backup מגדירה run, אז יצירת המחלקה מצליחה ו-Backup().run() עובד רגיל. ה-metaclass התערב רק בזמן ההגדרה ולא מוסיף עלות זמן ריצה לקריאות מתודה." },
+      { en: "Defining Broken inside try triggers StrictMeta.__new__, which raises TypeError before the class object even exists. That is the power and the danger: errors appear at import, far from where the class would be used.", he: "הגדרת Broken בתוך try מפעילה את StrictMeta.__new__, שזורק TypeError עוד לפני שאובייקט המחלקה קיים. זה הכוח וגם הסכנה: שגיאות מופיעות בייבוא, רחוק מהמקום שבו המחלקה הייתה בשימוש." },
+    ],
     exercise: {
       en: "Build a Command base class that auto-registers subclasses by a name keyword, then write a small dispatcher that runs a command by name and rejects duplicates.",
       he: "בנו מחלקת בסיס Command שרושמת אוטומטית תת-מחלקות לפי מילת מפתח name, ואז כתבו dispatcher קטן שמריץ פקודה לפי שם ודוחה כפילויות."
@@ -114,7 +130,7 @@ class Storage(ABC):
     def save(self, key, value):
         ...
 
-class MemoryStorage(Storage):
+class MemoryStorage(Storage):  # implements save, so it can be instantiated
     def __init__(self):
         self.data = {}
 
@@ -134,7 +150,7 @@ class FileLike:          # no inheritance at all
 store = MemoryStorage()
 print(store.save("user", "admin"))
 print(store.data)
-print(isinstance(FileLike(), Closeable))
+print(isinstance(FileLike(), Closeable))  # shape matches, no inheritance
 try:
     Storage()
 except TypeError:
@@ -143,6 +159,14 @@ except TypeError:
 {'user': 'admin'}
 True
 Storage cannot be instantiated`,
+    steps: [
+      { en: "Storage inherits from ABC and marks save with @abstractmethod. That combination tells Python: this class is a contract, and any subclass that does not implement save cannot be instantiated either.", he: "המחלקה Storage יורשת מ-ABC ומסמנת את save עם @abstractmethod. השילוב אומר ל-Python: המחלקה הזו היא חוזה, וכל תת-מחלקה שלא מממשת את save לא יכולה להפוך למופע גם היא." },
+      { en: "MemoryStorage implements save, storing into a plain dict and returning the new size. Because it fulfills the contract, MemoryStorage() works, and store.save(\"user\", \"admin\") returns 1, the number of keys.", he: "המחלקה MemoryStorage מממשת את save, שומרת במילון רגיל ומחזירה את הגודל החדש. מכיוון שהיא מקיימת את החוזה, MemoryStorage() עובד, ו-store.save(\"user\", \"admin\") מחזיר 1, מספר המפתחות." },
+      { en: "Closeable is a Protocol: it only describes a shape, a close method returning str. The @runtime_checkable decorator allows isinstance checks against it, which protocols normally forbid.", he: "המחלקה Closeable היא Protocol: היא רק מתארת צורה, מתודת close שמחזירה str. הדקורטור @runtime_checkable מאפשר בדיקות isinstance מולה, מה שפרוטוקולים בדרך כלל אוסרים." },
+      { en: "FileLike inherits from nothing, yet isinstance(FileLike(), Closeable) is True because it has a close method. That is structural typing: what matters is the shape, not the family tree.", he: "המחלקה FileLike לא יורשת מכלום, ובכל זאת isinstance(FileLike(), Closeable) הוא True כי יש לה מתודת close. זה טיפוס מבני: מה שחשוב הוא הצורה, לא עץ המשפחה." },
+      { en: "The runtime check only verifies that close exists, not that it takes no arguments or returns str. A type checker like mypy verifies the full signature statically, which is where protocols earn their keep.", he: "בדיקת זמן הריצה מאמתת רק ש-close קיימת, לא שהיא לא מקבלת ארגומנטים או מחזירה str. בודק טיפוסים כמו mypy מאמת את החתימה המלאה באופן סטטי, ושם הפרוטוקולים מרוויחים את לחמם." },
+      { en: "Finally, Storage() raises TypeError because abstract methods remain unimplemented. The error happens at construction, catching the mistake immediately instead of later when save is called.", he: "לבסוף, Storage() זורק TypeError כי נשארו מתודות מופשטות לא ממומשות. השגיאה קורית בבנייה, ותופסת את הטעות מיד במקום מאוחר יותר כשקוראים ל-save." },
+    ],
     exercise: {
       en: "Define a Protocol Drawable with a draw() method, pass three unrelated classes that satisfy it into one render_all function, and annotate it so a type checker would catch a missing draw.",
       he: "הגדירו פרוטוקול Drawable עם מתודת draw(), העבירו שלוש מחלקות לא קשורות שמקיימות אותו לפונקציית render_all אחת, וסמנו טיפוסים כך שבודק טיפוסים יתפוס draw חסר."
@@ -161,7 +185,7 @@ from typing import Generic, Literal, Protocol, TypedDict, TypeVar, overload
 
 T = TypeVar("T")
 
-class Box(Generic[T]):
+class Box(Generic[T]):  # Box[int] and Box[str] stay distinct for checkers
     def __init__(self, value: T):
         self.value = value
 
@@ -175,7 +199,7 @@ class Named(Protocol):
 def greet(item: Named) -> str:
     return f"hello {item.name}"
 
-@overload
+@overload  # checker-only declarations, never run
 def parse(value: str) -> int: ...
 @overload
 def parse(value: int) -> str: ...
@@ -191,6 +215,14 @@ print(greet(SimpleNamespace(name="Noa")))`,
 42 py
 7 7 str
 hello Noa`,
+    steps: [
+      { en: "T = TypeVar(\"T\") declares a placeholder type. Box(Generic[T]) means a Box remembers what it holds: Box(42) is a Box[int] and Box(\"py\") is a Box[str], so a checker knows .value is int in one and str in the other.", he: "השורה T = TypeVar(\"T\") מצהירה על טיפוס מציין מקום. הביטוי Box(Generic[T]) אומר ש-Box זוכר מה הוא מחזיק: Box(42) הוא Box[int] ו-Box(\"py\") הוא Box[str], כך שבודק יודע ש-.value הוא int באחד ו-str בשני." },
+      { en: "User is a TypedDict, so the dict must have exactly a name of type str and a role that is one of the two Literal values. Writing role: \"superuser\" would be flagged by a checker even though Python runs it happily.", he: "המחלקה User היא TypedDict, אז למילון חייבים להיות בדיוק name מטיפוס str ו-role שהוא אחד משני ערכי ה-Literal. כתיבת role: \"superuser\" תסומן על ידי בודק למרות ש-Python מריץ את זה בשמחה." },
+      { en: "Named is a Protocol requiring a name attribute. greet accepts anything with a name, including SimpleNamespace(name=\"Noa\"), which was never designed to inherit from anything.", he: "המחלקה Named היא Protocol שדורש מאפיין name. הפונקציה greet מקבלת כל דבר עם name, כולל SimpleNamespace(name=\"Noa\"), שמעולם לא תוכנן לרשת ממשהו." },
+      { en: "The two @overload lines are declarations for the type checker only; they have no bodies and never run. They say: str in gives int out, int in gives str out, so callers get precise return types.", he: "שתי שורות ה-@overload הן הצהרות לבודק הטיפוסים בלבד; אין להן גוף והן לעולם לא רצות. הן אומרות: str נכנס נותן int יוצא, int נכנס נותן str יוצא, כך שקוראים מקבלים טיפוסי החזרה מדויקים." },
+      { en: "The real parse below the overloads is the only implementation that runs. isinstance decides the direction at runtime, converting \"7\" to 7 and 7 to \"7\", which the print confirms with type(parse(7)).__name__.", he: "הפונקציה parse האמיתית מתחת ל-overloads היא המימוש היחיד שרץ. הבדיקה isinstance מחליטה את הכיוון בזמן ריצה, ממירה \"7\" ל-7 ו-7 ל-\"7\", מה שההדפסה מאשרת עם type(parse(7)).__name__." },
+      { en: "Nothing here validates data at runtime: annotations are erased in practice. If user came from JSON over the network, you would still need real checks, or a library like pydantic that turns annotations into validation.", he: "שום דבר כאן לא מאמת נתונים בזמן ריצה: הערות הטיפוס נמחקות בפועל. אם user הגיע מ-JSON ברשת, עדיין הייתם צריכים בדיקות אמיתיות, או ספרייה כמו pydantic שהופכת הערות טיפוס לוולידציה." },
+    ],
     exercise: {
       en: "Model an API response as a TypedDict with a Literal status, write a Generic first_or_none function, and add an overload so get_setting returns str or int depending on the key type.",
       he: "מדלו תגובת API כ-TypedDict עם status מסוג Literal, כתבו פונקציית first_or_none גנרית, והוסיפו overload כך ש-get_setting מחזירה str או int לפי טיפוס המפתח."
@@ -235,6 +267,14 @@ print([n for n in dir(c) if not n.startswith("_")])`,
 {'_data': {'host': 'localhost', 'port': 8000, 'debug': True}}
 False
 ['debug', 'host', 'port']`,
+    steps: [
+      { en: "__init__ stores the real data in a dict called _data, using super().__setattr__ to bypass the class's own __setattr__. Without that bypass, even creating _data would try to write into _data, which does not exist yet.", he: "המתודה __init__ שומרת את הנתונים האמיתיים במילון בשם _data, בעזרת super().__setattr__ כדי לעקוף את __setattr__ של המחלקה עצמה. בלי העקיפה, אפילו יצירת _data הייתה מנסה לכתוב לתוך _data, שעדיין לא קיים." },
+      { en: "__getattribute__ runs on every single attribute access, including c.host and even c._data. Here it intercepts only the name version and returns a virtual value that is stored nowhere; everything else delegates to super().", he: "המתודה __getattribute__ רצה בכל גישה למאפיין, כולל c.host ואפילו c._data. כאן היא מיירטת רק את השם version ומחזירה ערך וירטואלי שלא שמור בשום מקום; כל השאר מואצל ל-super()." },
+      { en: "When normal lookup fails, for example c.host is not a real attribute, Python falls back to __getattr__. It looks the name up in _data, turning dict keys into attribute access.", he: "כשחיפוש רגיל נכשל, למשל c.host אינו מאפיין אמיתי, Python נופל חזרה ל-__getattr__. היא מחפשת את השם ב-_data, והופכת מפתחות מילון לגישה כמאפיין." },
+      { en: "If the key is missing too, __getattr__ raises AttributeError, which is the signal Python expects. That is why hasattr(c, \"missing\") cleanly returns False instead of crashing with KeyError.", he: "אם גם המפתח חסר, __getattr__ זורקת AttributeError, האות ש-Python מצפה לו. לכן hasattr(c, \"missing\") מחזיר False בצורה נקייה במקום לקרוס עם KeyError." },
+      { en: "__setattr__ redirects every assignment like c.debug = True into the _data dict. That is why vars(c), which shows the real __dict__, contains only _data with debug inside it.", he: "המתודה __setattr__ מנתבת כל השמה כמו c.debug = True לתוך מילון _data. לכן vars(c), שמראה את ה-__dict__ האמיתי, מכיל רק את _data עם debug בתוכו." },
+      { en: "__dir__ merges the normal attribute names with the dict keys, so tab completion and dir(c) reveal host, port and debug even though they are not real attributes. Discoverability is part of a good dynamic API.", he: "המתודה __dir__ ממזגת את שמות המאפיינים הרגילים עם מפתחות המילון, כך שהשלמה אוטומטית ו-dir(c) חושפים את host, port ו-debug למרות שאינם מאפיינים אמיתיים. יכולת גילוי היא חלק מ-API דינמי טוב." },
+    ],
     exercise: {
       en: "Write a LazyProxy that loads its real object on first attribute access via __getattr__, forwards calls, and prints a message exactly once when loading happens.",
       he: "כתבו LazyProxy שטוען את האובייקט האמיתי שלו בגישה הראשונה למאפיין דרך __getattr__, מעביר קריאות הלאה, ומדפיס הודעה בדיוק פעם אחת כשהטעינה קורית."
@@ -287,6 +327,14 @@ slots reject new attributes
 refcount delta: 1
 cycle alive before gc: True
 cycle alive after gc: False`,
+    steps: [
+      { en: "__slots__ = (\"name\", \"next\", \"__weakref__\") tells Python to reserve fixed slots instead of a per-instance __dict__. That saves memory per object, and as a side effect a.extra = 1 raises AttributeError because there is nowhere to put it.", he: "השורה __slots__ = (\"name\", \"next\", \"__weakref__\") אומרת ל-Python לשמור מקומות קבועים במקום __dict__ לכל מופע. זה חוסך זיכרון לכל אובייקט, ותופעת לוואי היא ש-a.extra = 1 זורק AttributeError כי אין איפה לשים אותו." },
+      { en: "The __weakref__ entry in slots is what allows weakref.ref(a) to work at all. A weak reference observes the object without increasing its reference count, so it never keeps the object alive by itself.", he: "הרשומה __weakref__ ב-slots היא מה שמאפשר ל-weakref.ref(a) לעבוד בכלל. הפניה חלשה צופה באובייקט בלי להגדיל את ספירת ההפניות שלו, אז היא לעולם לא מחזיקה את האובייקט בחיים בעצמה." },
+      { en: "a.next = b and b.next = a create a cycle: each node references the other. Reference counting alone can never free them, because each count stays above zero even after you delete your variables.", he: "השורות a.next = b ו-b.next = a יוצרות מעגל: כל צומת מפנה לשני. ספירת הפניות לבדה לעולם לא יכולה לשחרר אותם, כי כל ספירה נשארת מעל אפס גם אחרי שמוחקים את המשתנים שלכם." },
+      { en: "sys.getrefcount(data) shows the count including the temporary reference from the call itself. Assigning alias = data adds exactly one reference, so the delta printed is 1. Deleting alias would drop it back.", he: "הפונקציה sys.getrefcount(data) מראה את הספירה כולל ההפניה הזמנית מהקריאה עצמה. ההשמה alias = data מוסיפה בדיוק הפניה אחת, ולכן ההפרש המודפס הוא 1. מחיקת alias הייתה מורידה אותו חזרה." },
+      { en: "With gc.disable() and del a, b, the cycle is still alive: ref() returns the object. This proves refcounting did not free it and nothing else ran to clean up.", he: "עם gc.disable() ו-del a, b, המעגל עדיין חי: ref() מחזיר את האובייקט. זה מוכיח שספירת ההפניות לא שחררה אותו ושום דבר אחר לא רץ כדי לנקות." },
+      { en: "gc.collect() runs the cyclic collector, which finds objects reachable only from each other and frees them. After it, ref() returns None. In normal code the collector runs automatically; disabling it is only for this demonstration.", he: "הפונקציה gc.collect() מריצה את האוסף המחזורי, שמוצא אובייקטים שנגישים רק זה מזה ומשחרר אותם. אחריה, ref() מחזיר None. בקוד רגיל האוסף רץ אוטומטית; ביטולו הוא רק להדגמה הזו." },
+    ],
     exercise: {
       en: "Build a cache that stores values through weakref so entries vanish when the object dies, then compare memory of 100000 slotted objects against regular ones with tracemalloc or sys.getsizeof.",
       he: "בנו מטמון ששומר ערכים דרך weakref כך שרשומות נעלמות כשהאובייקט מת, ואז השוו זיכרון של 100000 אובייקטים עם slots מול אובייקטים רגילים בעזרת tracemalloc או sys.getsizeof."
@@ -325,6 +373,14 @@ if __name__ == "__main__":
     output: `threads:   [0, 10, 20, 30]
 processes: [0, 1, 4, 9]
 asyncio:   [0, 10, 20, 30]`,
+    steps: [
+      { en: "fetch and afetch both multiply by 10, but they model different work: fetch stands for blocking IO in a thread, afetch waits with await so the event loop can switch to another task meanwhile.", he: "הפונקציות fetch ו-afetch שתיהן מכפילות ב-10, אבל הן מדמות עבודה שונה: fetch מייצגת קלט ופלט חוסם ב-thread, ו-afetch ממתינה עם await כדי שלולאת האירועים תוכל לעבור למשימה אחרת בינתיים." },
+      { en: "ThreadPoolExecutor.map runs fetch across 4 threads and returns results in input order, not completion order. Threads help here because IO waits release the GIL, letting other threads progress.", he: "המתודה ThreadPoolExecutor.map מריצה את fetch על פני 4 threads ומחזירה תוצאות בסדר הקלט, לא בסדר הסיום. Threads עוזרים כאן כי המתנה לקלט ופלט משחררת את ה-GIL ומאפשרת ל-threads אחרים להתקדם." },
+      { en: "ProcessPoolExecutor starts separate Python processes, each with its own GIL, so square truly runs in parallel on multiple cores. The cost: arguments and results must be pickled and sent between processes.", he: "המחלקה ProcessPoolExecutor מפעילה תהליכי Python נפרדים, כל אחד עם GIL משלו, כך ש-square באמת רץ במקביל על כמה ליבות. המחיר: ארגומנטים ותוצאות חייבים לעבור pickling ולהישלח בין תהליכים." },
+      { en: "That pickling is why square is defined at module top level: worker processes import it by name. A lambda or a nested function would fail to pickle and raise an error.", he: "ה-pickling הזה הוא הסיבה ש-square מוגדרת ברמת המודול העליונה: תהליכי העבודה מייבאים אותה לפי שם. פונקציית lambda או פונקציה מקוננת הייתה נכשלת ב-pickling וזורקת שגיאה." },
+      { en: "The if __name__ == \"__main__\" guard matters with processes: on some platforms workers re-import the module, and without the guard they would start pools of their own, recursively.", he: "השומר if __name__ == \"__main__\" חשוב עם processes: בחלק מהפלטפורמות העובדים מייבאים מחדש את המודול, ובלי השומר הם היו מפעילים מאגרים משלהם, באופן רקורסיבי." },
+      { en: "In main, asyncio.gather schedules all four afetch coroutines and awaits them together on one thread. asyncio.run creates the event loop, runs main to completion, and closes the loop.", he: "ב-main, הפונקציה asyncio.gather מתזמנת את ארבע קורוטינות ה-afetch וממתינה להן יחד על thread אחד. הפונקציה asyncio.run יוצרת את לולאת האירועים, מריצה את main עד הסוף, וסוגרת את הלולאה." },
+    ],
     exercise: {
       en: "Time a CPU-bound loop and a sleep-based IO simulation under threads, processes and asyncio, then explain each result in one sentence using the GIL.",
       he: "מדדו זמן של לולאה כבדה ב-CPU ושל הדמיית קלט ופלט מבוססת sleep תחת threads, processes ו-asyncio, והסבירו כל תוצאה במשפט אחד בעזרת ה-GIL."
@@ -376,6 +432,14 @@ asyncio.run(main())`,
     output: `['w1:a', 'w2:b']
 slow task cancelled, cleaning up
 timed out`,
+    steps: [
+      { en: "The queue is prefilled with two jobs and two None sentinels. A sentinel is a signal value: when a worker receives None it knows there is no more work and returns, instead of waiting forever.", he: "התור ממולא מראש בשתי משימות ובשני ערכי None כזקיפים. זקיף הוא ערך איתות: כשעובד מקבל None הוא יודע שאין עוד עבודה וחוזר, במקום לחכות לנצח." },
+      { en: "Each worker loops on await queue.get(), which suspends that worker without blocking the thread until an item arrives. queue.task_done() reports completion, which queue.join() could wait on.", he: "כל עובד מסתובב על await queue.get(), שמשהה את העובד הזה בלי לחסום את ה-thread עד שפריט מגיע. הפונקציה queue.task_done() מדווחת על סיום, שעליו queue.join() יכול לחכות." },
+      { en: "await asyncio.sleep(0) inside the worker yields control to the event loop for one tick. Without it, the first worker could grab both jobs; with it, w1 takes a and w2 takes b, as the output shows.", he: "השורה await asyncio.sleep(0) בתוך העובד מוותרת על השליטה ללולאת האירועים לתקתוק אחד. בלעדיה, העובד הראשון היה יכול לתפוס את שתי המשימות; איתה, w1 לוקח את a ו-w2 את b, כפי שהפלט מראה." },
+      { en: "async with asyncio.TaskGroup() starts both workers as tasks and waits for all of them at the end of the block. If one raised, the group would cancel the other and re-raise, so no task is ever left running unnoticed.", he: "הבלוק async with asyncio.TaskGroup() מפעיל את שני העובדים כמשימות ומחכה לכולן בסוף הבלוק. אם אחת הייתה זורקת, הקבוצה הייתה מבטלת את השנייה וזורקת מחדש, כך ששום משימה לא נשארת רצה בלי שישימו לב." },
+      { en: "asyncio.timeout(0.01) sets a deadline of 10 milliseconds around slow(), which sleeps 10 seconds. When the deadline passes, the loop cancels the task, injecting CancelledError at the await point.", he: "הפונקציה asyncio.timeout(0.01) קובעת דדליין של 10 מילישניות סביב slow(), שישנה 10 שניות. כשהדדליין עובר, הלולאה מבטלת את המשימה ומזריקה CancelledError בנקודת ה-await." },
+      { en: "slow catches CancelledError only to print a cleanup message, then re-raises with a bare raise. Swallowing it would break the timeout, because timeout converts the cancellation into TimeoutError only if it propagates.", he: "הפונקציה slow תופסת CancelledError רק כדי להדפיס הודעת ניקוי, ואז זורקת מחדש עם raise חשוף. בליעתה הייתה שוברת את ה-timeout, כי timeout ממיר את הביטול ל-TimeoutError רק אם הוא מתפשט הלאה." },
+    ],
     exercise: {
       en: "Build a producer that enqueues 10 jobs and three workers under a TaskGroup, add a per-job timeout, and make one job fail so you can observe sibling cancellation.",
       he: "בנו יצרן שמכניס 10 משימות לתור ושלושה עובדים תחת TaskGroup, הוסיפו timeout לכל משימה, וגרמו למשימה אחת להיכשל כדי לצפות בביטול האחיות."
@@ -419,6 +483,15 @@ finally:
     server.server_close()`,
     output: `200
 {'status': 'ok', 'path': '/health'}`,
+    steps: [
+      { en: "Handler subclasses BaseHTTPRequestHandler and defines do_GET, so the server calls it for every GET request. self.path holds the requested path, here /health, and it is echoed back in the JSON.", he: "המחלקה Handler יורשת מ-BaseHTTPRequestHandler ומגדירה do_GET, אז השרת קורא לה על כל בקשת GET. המאפיין self.path מחזיק את הנתיב המבוקש, כאן /health, והוא מוחזר ב-JSON." },
+      { en: "The response is built by hand: send_response(200) writes the status line, send_header adds Content-Type and Content-Length, end_headers finishes the header block, and wfile.write sends the body bytes.", he: "התגובה נבנית ביד: send_response(200) כותב את שורת הסטטוס, send_header מוסיף Content-Type ו-Content-Length, הפונקציה end_headers מסיימת את בלוק הכותרות, ו-wfile.write שולח את בייטי הגוף." },
+      { en: "Content-Length matters because HTTP needs to know where the body ends on a stream connection. json.dumps(...).encode() turns the dict into a JSON string and then into bytes, the only thing a socket can send.", he: "הכותרת Content-Length חשובה כי HTTP צריך לדעת איפה הגוף מסתיים על חיבור זרם. הביטוי json.dumps(...).encode() הופך את המילון למחרוזת JSON ואז לבייטים, הדבר היחיד ש-socket יכול לשלוח." },
+      { en: "HTTPServer((\"127.0.0.1\", 0), Handler) binds to localhost with port 0, meaning the operating system picks any free port. server.server_port then reveals the chosen port, avoiding clashes with other programs.", he: "הקריאה HTTPServer((\"127.0.0.1\", 0), Handler) נקשרת ל-localhost עם פורט 0, כלומר מערכת ההפעלה בוחרת כל פורט פנוי. אחר כך server.server_port חושף את הפורט שנבחר, ומונע התנגשויות עם תוכניות אחרות." },
+      { en: "serve_forever runs in a daemon thread because it blocks: it loops accepting connections. daemon=True means the thread will not keep the process alive when the main code finishes.", he: "המתודה serve_forever רצה ב-thread מסוג daemon כי היא חוסמת: היא מסתובבת ומקבלת חיבורים. הערך daemon=True אומר שה-thread לא יחזיק את התהליך בחיים כשהקוד הראשי מסתיים." },
+      { en: "urllib.request.urlopen performs a real HTTP request with an explicit timeout of 5 seconds, so a hung server cannot freeze the program forever. The with block closes the response, and json.loads parses the bytes back into a dict.", he: "הפונקציה urllib.request.urlopen מבצעת בקשת HTTP אמיתית עם timeout מפורש של 5 שניות, כך ששרת תקוע לא יכול להקפיא את התוכנית לנצח. בלוק ה-with סוגר את התגובה, ו-json.loads מפענח את הבייטים חזרה למילון." },
+      { en: "The finally block always runs server.shutdown() and server_close(), even if the request fails. shutdown stops the serve_forever loop from another thread, which is exactly why the server had to run in its own thread.", he: "בלוק ה-finally תמיד מריץ server.shutdown() ו-server_close(), גם אם הבקשה נכשלת. המתודה shutdown עוצרת את לולאת serve_forever מ-thread אחר, וזו בדיוק הסיבה שהשרת היה חייב לרוץ ב-thread משלו." },
+    ],
     exercise: {
       en: "Extend the server with a POST /echo endpoint that returns the JSON it received, then call it with urllib and with a raw socket, framing the request by hand.",
       he: "הרחיבו את השרת עם נקודת POST /echo שמחזירה את ה-JSON שקיבלה, ואז קראו לה עם urllib ועם socket גולמי, עם מסגור הבקשה ביד."
@@ -467,6 +540,14 @@ print("peak traced bytes > 0:", peak > 0, "items:", len(data))`,
 profiled calls: 1
 timeit measured seconds > 0: True
 peak traced bytes > 0: True items: 10000`,
+    steps: [
+      { en: "total_squares uses a generator expression inside sum, so values are produced one at a time and never stored. total_squares_loop does the same work with an explicit loop; both print the same result, which proves correctness before speed is discussed.", he: "הפונקציה total_squares משתמשת בביטוי גנרטור בתוך sum, כך שערכים נוצרים אחד אחד ולעולם לא נשמרים. הפונקציה total_squares_loop עושה את אותה עבודה בלולאה מפורשת; שתיהן מדפיסות את אותה תוצאה, מה שמוכיח נכונות לפני שמדברים על מהירות." },
+      { en: "cProfile.Profile records every function call between enable() and disable(). getstats returns entries per function; the dict comprehension extracts call counts by function name, showing total_squares ran exactly once.", he: "המחלקה cProfile.Profile מתעדת כל קריאת פונקציה בין enable() ל-disable(). המתודה getstats מחזירה רשומות לכל פונקציה; ה-comprehension של המילון מחלץ ספירות קריאות לפי שם פונקציה, ומראה ש-total_squares רצה בדיוק פעם אחת." },
+      { en: "In a real profile you would sort by cumulative time to find the hot spot, the function where total time concentrates. Optimizing anything else first is guessing, and usually wasted effort.", he: "בפרופיל אמיתי הייתם ממיינים לפי זמן מצטבר כדי למצוא את הנקודה החמה, הפונקציה שבה הזמן הכולל מתרכז. מיטוב של כל דבר אחר קודם הוא ניחוש, ובדרך כלל מאמץ מבוזבז." },
+      { en: "timeit.repeat runs the lambda 100 times per repeat, 3 repeats, and returns the total seconds for each. Taking min is deliberate: the fastest run is the one least disturbed by other programs on the machine.", he: "הפונקציה timeit.repeat מריצה את ה-lambda מאה פעמים בכל חזרה, 3 חזרות, ומחזירה את סך השניות של כל אחת. לקיחת min היא מכוונת: ההרצה המהירה ביותר היא זו שהכי פחות הופרעה על ידי תוכניות אחרות במחשב." },
+      { en: "The code prints only whether the measured time is above zero, not the number itself, because timings differ on every machine. Printing raw seconds would make the lesson output unstable and unverifiable.", he: "הקוד מדפיס רק אם הזמן הנמדד מעל אפס, לא את המספר עצמו, כי זמנים שונים בכל מחשב. הדפסת שניות גולמיות הייתה הופכת את פלט השיעור ללא יציב ולבלתי ניתן לאימות." },
+      { en: "tracemalloc.start begins tracking allocations; get_traced_memory returns current and peak bytes. Building a list of 10000 squares allocates real memory, unlike the generator version, and peak captures the highest point.", he: "הפונקציה tracemalloc.start מתחילה לעקוב אחרי הקצאות; get_traced_memory מחזירה בייטים נוכחיים ושיא. בניית רשימה של 10000 ריבועים מקצה זיכרון אמיתי, בניגוד לגרסת הגנרטור, והשיא תופס את הנקודה הגבוהה ביותר." },
+    ],
     exercise: {
       en: "Profile a function that builds a big string with += in a loop versus join, use timeit to compare them at three sizes, and report which one wins and why.",
       he: "עשו פרופיילינג לפונקציה שבונה מחרוזת גדולה עם += בלולאה מול join, השתמשו ב-timeit להשוואה בשלושה גדלים, ודווחו מי מנצח ולמה."
@@ -517,6 +598,14 @@ fixture user: Noa
 {'id': 1, 'name': 'Noa'}
 mock call verified
 property checks passed: 200`,
+    steps: [
+      { en: "user_db is a context manager built with @contextmanager: code before yield is setup, the yielded dict is the fixture value, and code after yield is teardown. pytest fixtures work the same way, with the test receiving the yielded value as an argument.", he: "הפונקציה user_db היא מנהל הקשר שנבנה עם @contextmanager: קוד לפני yield הוא הכנה, המילון שנמסר הוא ערך ה-fixture, וקוד אחרי yield הוא ניקוי. Fixtures של pytest עובדים באותו אופן, כשהבדיקה מקבלת את הערך שנמסר כארגומנט." },
+      { en: "The cases list mirrors parametrize: one assertion logic, several input and expected pairs, including zero and a negative. In pytest each pair becomes its own test, so a failure names the exact case.", he: "רשימת cases משקפת את parametrize: לוגיקת טענה אחת, כמה זוגות קלט וציפייה, כולל אפס ושלילי. ב-pytest כל זוג הופך לבדיקה משלו, כך שכישלון מציין את המקרה המדויק." },
+      { en: "with user_db() as db gives the test its data, and leaving the block clears the dict even if an assertion fails inside. Isolation means one test can never pollute the next through shared state.", he: "השורה with user_db() as db נותנת לבדיקה את הנתונים שלה, והיציאה מהבלוק מנקה את המילון גם אם טענה נכשלת בפנים. בידוד אומר שבדיקה אחת לעולם לא יכולה לזהם את הבאה דרך מצב משותף." },
+      { en: "Mock() creates a fake api object where any attribute access returns another mock. Setting api.fetch_user.return_value programs the answer, so the test runs without network, database or waiting.", he: "הקריאה Mock() יוצרת אובייקט api מזויף שבו כל גישה למאפיין מחזירה mock נוסף. הגדרת api.fetch_user.return_value מתכנתת את התשובה, כך שהבדיקה רצה בלי רשת, מסד נתונים או המתנה." },
+      { en: "assert_called_once_with(1) verifies the interaction, not just the result: the code under test must call fetch_user exactly once with that argument. Overusing this style is the trap; it locks tests to implementation details.", he: "הקריאה assert_called_once_with(1) מאמתת את האינטראקציה, לא רק את התוצאה: הקוד הנבדק חייב לקרוא ל-fetch_user בדיוק פעם אחת עם הארגומנט הזה. שימוש יתר בסגנון הזה הוא המלכודת; הוא נועל בדיקות לפרטי מימוש." },
+      { en: "The property check generates 200 random lists with a fixed seed, so failures are reproducible. Instead of expected values, it asserts invariants: sorting twice equals sorting once, and sorting never changes the length.", he: "בדיקת התכונות מייצרת 200 רשימות אקראיות עם זרע קבוע, כך שכישלונות ניתנים לשחזור. במקום ערכים צפויים, היא טוענת אינווריאנטים: מיון פעמיים שווה למיון פעם אחת, ומיון לעולם לא משנה את האורך." },
+    ],
     exercise: {
       en: "Write pytest tests for a discount function using a fixture and parametrize, mock its payment gateway, and add a hypothesis property that the final price is never negative and never above the original.",
       he: "כתבו בדיקות pytest לפונקציית הנחה בעזרת fixture ו-parametrize, עשו mock לשער התשלום שלה, והוסיפו תכונת hypothesis שהמחיר הסופי לעולם לא שלילי ולעולם לא מעל המקורי."
@@ -571,6 +660,14 @@ digest bytes: 32
 password verifies: True
 code-compass 1.0.0
 {'compass': 'compass.cli:main'}`,
+    steps: [
+      { en: "clean_username normalizes first with strip and lower, then validates: alphanumeric only, length between 3 and 20. Normalizing before validating means \"  Noa42 \" and \"noa42\" are the same user, and spaces or symbols are rejected outright.", he: "הפונקציה clean_username מנרמלת קודם עם strip ו-lower, ואז מאמתת: אלפאנומרי בלבד, אורך בין 3 ל-20. נרמול לפני ולידציה אומר ש-\"  Noa42 \" ו-\"noa42\" הם אותו משתמש, ורווחים או סמלים נדחים מיד." },
+      { en: "hashlib.sha256 of a fixed input always gives the same digest, shown truncated to 16 hex characters. That determinism is fine for checksums and fingerprints, but exactly wrong for passwords, where identical passwords must not look identical.", he: "הפונקציה hashlib.sha256 על קלט קבוע תמיד נותנת את אותו תקציר, המוצג חתוך ל-16 תווי hex. הדטרמיניזם הזה בסדר לסכומי ביקורת ולטביעות אצבע, אבל בדיוק לא נכון לסיסמאות, שם סיסמאות זהות אסור שייראו זהות." },
+      { en: "secrets.token_urlsafe(32) draws 32 random bytes from the operating system cryptographic source and encodes them URL-safely, giving a 43 character token. The random module is predictable and must never be used for tokens or passwords.", he: "הפונקציה secrets.token_urlsafe(32) שואבת 32 בייטים אקראיים ממקור ההצפנה של מערכת ההפעלה ומקודדת אותם בבטחה ל-URL, ונותנת טוקן של 43 תווים. המודול random צפוי ואסור להשתמש בו לטוקנים או סיסמאות." },
+      { en: "For the password, secrets.token_bytes(16) creates a unique salt, and pbkdf2_hmac runs 100000 iterations of HMAC-SHA256. The salt defeats rainbow tables, and the iteration count makes each guess deliberately expensive for an attacker.", he: "לסיסמה, secrets.token_bytes(16) יוצר מלח ייחודי, ו-pbkdf2_hmac מריץ 100000 איטרציות של HMAC-SHA256. המלח מביס טבלאות rainbow, ומספר האיטרציות הופך כל ניחוש ליקר במכוון עבור תוקף." },
+      { en: "Verification recomputes the digest from the candidate password and the stored salt, then compares with hmac.compare_digest. That comparison takes constant time, so an attacker cannot learn how many leading bytes matched from response timing.", he: "האימות מחשב מחדש את התקציר מהסיסמה המועמדת ומהמלח השמור, ואז משווה עם hmac.compare_digest. ההשוואה הזו לוקחת זמן קבוע, כך שתוקף לא יכול ללמוד מכמה בייטים מובילים התאימו לפי זמן התגובה." },
+      { en: "tomllib.loads parses the pyproject text into nested dicts, the same structure build tools read. The [project.scripts] entry maps the command name compass to the function compass.cli:main, which becomes a real executable after pip install.", he: "הפונקציה tomllib.loads מפענחת את טקסט ה-pyproject למילונים מקוננים, אותו מבנה שכלי בנייה קוראים. הרשומה [project.scripts] ממפה את שם הפקודה compass לפונקציה compass.cli:main, שהופכת לקובץ הרצה אמיתי אחרי pip install." },
+    ],
     exercise: {
       en: "Write a pyproject.toml for a small CLI with an entry point, build and install it into a fresh virtualenv, and add input validation plus a secrets-based token check to its main command.",
       he: "כתבו pyproject.toml לכלי CLI קטן עם נקודת כניסה, בנו והתקינו אותו לתוך virtualenv חדש, והוסיפו ולידציית קלט ובדיקת טוקן מבוססת secrets לפקודה הראשית שלו."

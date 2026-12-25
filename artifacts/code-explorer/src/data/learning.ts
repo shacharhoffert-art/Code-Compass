@@ -2,7 +2,7 @@ export interface Localized { en: string; he: string }
 export interface UniqueFeature { langId: string; title: Localized; description: Localized; code: string; output?: string }
 export interface CrossProgram { id: string; title: Localized; description: Localized; implementations: { langId: string; code: string; note: Localized }[] }
 export interface SyntaxDiff { topic: Localized; rows: { langId: string; syntax: string; note: Localized }[] }
-export interface PythonLesson { id: string; title: Localized; level: "intermediate" | "advanced" | "expert"; description: Localized; code: string; output?: string; exercise: Localized }
+export interface PythonLesson { id: string; title: Localized; level: "intermediate" | "advanced" | "expert"; description: Localized; code: string; output?: string; steps?: Localized[]; exercise: Localized }
 export interface GettingStarted { langId: string; install: Localized[]; firstProgram: string; runCommand: string; notes: Localized[] }
 
 export const uniqueFeatures: UniqueFeature[] = [
@@ -1561,22 +1561,29 @@ export const pythonTrack: PythonLesson[] = [
       he: "מעבר לבסיס: comprehensions מקוננים, אופרטור walrus כדי לא לחשב פעמיים, ביטויי תנאי בפנים, ושיטוח רשימות. כלל אצבע: אם comprehension צריך הערה כדי להסביר אותו, כתבו לולאה במקום."
     },
     code: `matrix = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
-flat = [n for row in matrix for n in row]
+flat = [n for row in matrix for n in row]  # nested loops, flattened
 print(flat)
 
 words = ["hi", "python", "code", "compass", "go"]
-long_words = [w for w in words if (n := len(w)) > 3]
+long_words = [w for w in words if (n := len(w)) > 3]  # walrus stores len in n
 print(long_words)
 
-labels = [w.upper() if len(w) > 3 else w for w in words]
+labels = [w.upper() if len(w) > 3 else w for w in words]  # transform, no filter
 print(labels)
 
-pairs = {w: len(w) for w in words}
+pairs = {w: len(w) for w in words}  # dict comprehension
 print(pairs)`,
     output: `[1, 2, 3, 4, 5, 6, 7, 8, 9]
 ['python', 'code', 'compass']
 ['hi', 'PYTHON', 'CODE', 'COMPASS', 'go']
 {'hi': 2, 'python': 6, 'code': 4, 'compass': 7, 'go': 2}`,
+    steps: [
+      { en: "flat = [n for row in matrix for n in row] reads like nested loops in order: outer for row in matrix, inner for n in row, collecting n. The result is the matrix flattened row by row into one list of 1 to 9.", he: "השורה flat = [n for row in matrix for n in row] נקראת כמו לולאות מקוננות לפי הסדר: החיצונית for row in matrix, הפנימית for n in row, ואוספת את n. התוצאה היא המטריצה משוטחת שורה אחר שורה לרשימה אחת של 1 עד 9." },
+      { en: "In long_words, the walrus operator (n := len(w)) computes the length, stores it in n, and the comparison > 3 uses that stored value. Without it you would call len(w) twice or restructure the code; here it also documents intent.", he: "ב-long_words, אופרטור ה-walrus בצורה (n := len(w)) מחשב את האורך, שומר אותו ב-n, וההשוואה > 3 משתמשת בערך השמור. בלעדיו הייתם קוראים ל-len(w) פעמיים או בונים את הקוד מחדש; כאן הוא גם מתעד כוונה." },
+      { en: "The if at the end of a comprehension filters: only words longer than 3 enter the list. Position matters, because a filter if comes after the for, while a conditional expression comes before it.", he: "ה-if בסוף comprehension מסנן: רק מילים ארוכות מ-3 נכנסות לרשימה. המיקום חשוב, כי if מסנן בא אחרי ה-for, בעוד ביטוי תנאי בא לפניו." },
+      { en: "labels uses that conditional expression: w.upper() if len(w) > 3 else w. Every word appears in the output, transformed or not, which is why labels has five items while long_words has three.", he: "הרשימה labels משתמשת בביטוי התנאי הזה: w.upper() if len(w) > 3 else w. כל מילה מופיעה בפלט, מומרת או לא, ולכן ל-labels יש חמישה פריטים בעוד ל-long_words יש שלושה." },
+      { en: "pairs = {w: len(w) for w in words} is a dict comprehension: key w, value its length. If a word repeated, the later entry would overwrite the earlier one, since dict keys are unique.", he: "השורה pairs = {w: len(w) for w in words} היא comprehension של מילון: מפתח w, ערך האורך שלו. אם מילה הייתה חוזרת, הרשומה המאוחרת הייתה דורסת את המוקדמת, כי מפתחות מילון ייחודיים." },
+    ],
     exercise: {
       en: "Given a list of sentences, build a set of all unique words longer than 4 letters, lowercased, using one comprehension.",
       he: "בהינתן רשימת משפטים, בנו קבוצה של כל המילים הייחודיות הארוכות מ-4 אותיות, באותיות קטנות, בעזרת comprehension אחד."
@@ -1608,6 +1615,14 @@ print(list(islice(fib(), 10)))
 print(list(only_long(read_chunks([" Hi ", "Python", "Code", "go"]))))`,
     output: `[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
 ['python', 'code']`,
+    steps: [
+      { en: "read_chunks contains yield, so calling it returns a generator object without running any of its body. Each next() runs the loop until the next yield, hands out the cleaned line, and pauses with all local state preserved.", he: "הפונקציה read_chunks מכילה yield, אז קריאה לה מחזירה אובייקט גנרטור בלי להריץ שום חלק מגופה. כל next() מריץ את הלולאה עד ה-yield הבא, מוסר את השורה הנקייה, ועוצר עם כל המצב המקומי שמור." },
+      { en: "line.strip().lower() removes surrounding whitespace and lowercases, so \" Hi \" becomes \"hi\". Cleaning at the source means every later stage can assume normalized input.", he: "הביטוי line.strip().lower() מסיר רווחים מסביב ומוריד לאותיות קטנות, כך ש-\" Hi \" הופך ל-\"hi\". ניקוי במקור אומר שכל שלב מאוחר יכול להניח קלט מנורמל." },
+      { en: "only_long uses yield from to delegate to a generator expression that filters by length. yield from forwards each value, and also handles closing and exceptions correctly, which a manual for loop with yield mostly does but less completely.", he: "הפונקציה only_long משתמשת ב-yield from כדי להאציל לביטוי גנרטור שמסנן לפי אורך. הביטוי yield from מעביר כל ערך, וגם מטפל בסגירה ובחריגות נכון, מה שלולאת for ידנית עם yield עושה לרוב אבל פחות בשלמות." },
+      { en: "fib loops forever, yet it is safe because it is lazy: values exist only when requested. a, b = b, a + b updates the pair in one step, using the old values on the right side before either assignment happens.", he: "הפונקציה fib מסתובבת לנצח, ובכל זאת היא בטוחה כי היא עצלה: ערכים קיימים רק כשמבקשים. השורה a, b = b, a + b מעדכנת את הזוג בצעד אחד, בעזרת הערכים הישנים בצד ימין לפני שכל השמה קורית." },
+      { en: "islice(fib(), 10) takes the first 10 values from the infinite generator, and list() collects them. Without islice, list(fib()) would run forever and consume all memory.", he: "הקריאה islice(fib(), 10) לוקחת את 10 הערכים הראשונים מהגנרטור האינסופי, ו-list() אוסף אותם. בלי islice, הקריאה list(fib()) הייתה רצה לנצח וצורכת את כל הזיכרון." },
+      { en: "The last line composes a pipeline: read_chunks cleans, only_long filters, list collects. Data flows one item at a time through both stages, so the same code would handle a million lines in constant memory.", he: "השורה האחרונה מרכיבה צינור: read_chunks מנקה, only_long מסנן, list אוסף. נתונים זורמים פריט אחד בכל פעם דרך שני השלבים, כך שאותו קוד היה מטפל במיליון שורות בזיכרון קבוע." },
+    ],
     exercise: {
       en: "Write a generator batches(iterable, size) that yields lists of the given size, then use it to process range(10) in batches of 3.",
       he: "כתבו גנרטור batches(iterable, size) שמחזיר רשימות בגודל נתון, והשתמשו בו לעיבוד range(10) בקבוצות של 3."
@@ -1653,6 +1668,13 @@ print(flaky.__name__)  # preserved by @wraps`,
 attempt 2 failed: server busy
 ok
 flaky`,
+    steps: [
+      { en: "retry(times=3) is called first and returns decorator; decorator then receives the original flaky function and returns wrapper. That extra layer is the price of accepting arguments: @retry without parentheses would be a different, simpler decorator.", he: "הקריאה retry(times=3) נקראת קודם ומחזירה את decorator; אז decorator מקבל את פונקציית flaky המקורית ומחזיר את wrapper. השכבה הנוספת הזו היא מחיר קבלת ארגומנטים: @retry בלי סוגריים היה דקורטור אחר ופשוט יותר." },
+      { en: "wrapper accepts *args and **kwargs so it can stand in for any function signature, and forwards them unchanged to fn. Returning fn(...) result immediately on success is what makes the decorator transparent to callers.", he: "הפונקציה wrapper מקבלת *args ו-**kwargs כדי שתוכל לעמוד במקום כל חתימת פונקציה, ומעבירה אותם ללא שינוי ל-fn. החזרת תוצאת fn(...) מיד בהצלחה היא מה שהופך את הדקורטור לשקוף לקוראים." },
+      { en: "Each failure is caught, remembered in last, and reported with its attempt number. If all attempts fail, raise last re-raises the final exception, so the caller sees the real error instead of a generic one.", he: "כל כישלון נתפס, נזכר ב-last, ומדווח עם מספר הניסיון שלו. אם כל הניסיונות נכשלים, raise last זורק מחדש את החריגה האחרונה, כך שהקורא רואה את השגיאה האמיתית במקום גנרית." },
+      { en: "@wraps(fn) copies the name, docstring and other metadata from flaky onto wrapper. That is why flaky.__name__ prints flaky and not wrapper, which matters for help(), logging and debugging tools.", he: "הדקורטור @wraps(fn) מעתיק את השם, התיעוד ומטא-נתונים אחרים מ-flaky ל-wrapper. לכן flaky.__name__ מדפיס flaky ולא wrapper, מה שחשוב ל-help(), ללוגים ולכלי דיבוג." },
+      { en: "flaky uses a global counter to fail twice and succeed on the third call, simulating a busy server. The output shows two failure lines, then ok, proving the retry loop ran the function three times in total.", he: "הפונקציה flaky משתמשת במונה גלובלי כדי להיכשל פעמיים ולהצליח בקריאה השלישית, ומדמה שרת עסוק. הפלט מראה שתי שורות כישלון, ואז ok, ומוכיח שלולאת הניסיון החוזר הריצה את הפונקציה שלוש פעמים בסך הכול." },
+    ],
     exercise: {
       en: "Write a @cache_result decorator that memoizes based on positional arguments, then test it on a slow recursive fib.",
       he: "כתבו דקורטור @cache_result ששומר תוצאות לפי ארגומנטים מיקומיים, ובדקו אותו על fib רקורסיבי איטי."
@@ -1687,6 +1709,13 @@ print("still running")`,
     output: `sum: 0.0123s
 499999500000
 still running`,
+    steps: [
+      { en: "@contextmanager turns the generator function timer into a context manager: code before yield runs on entering the with block, and the yield is where the block body executes.", he: "הדקורטור @contextmanager הופך את פונקציית הגנרטור timer למנהל הקשר: קוד לפני yield רץ בכניסה לבלוק ה-with, וה-yield הוא המקום שבו גוף הבלוק מתבצע." },
+      { en: "time.perf_counter() is a high-resolution monotonic clock, the right tool for measuring durations; unlike time.time it never jumps backwards when the system clock is adjusted.", he: "הפונקציה time.perf_counter() היא שעון מונוטוני ברזולוציה גבוהה, הכלי הנכון למדידת משכים; בניגוד ל-time.time הוא לעולם לא קופץ אחורה כששעון המערכת מתכוונן." },
+      { en: "The try/finally around yield guarantees the elapsed time prints even if the block raises. That guarantee is the whole point of with: cleanup code that cannot be skipped by an exception or a return.", he: "המבנה try/finally סביב yield מבטיח שהזמן שחלף יודפס גם אם הבלוק זורק. ההבטחה הזו היא כל העניין של with: קוד ניקוי שלא יכול להיות מדולג על ידי חריגה או return." },
+      { en: "sum(range(1_000_000)) computes the total without building a list; the underscores in the number literal are only visual separators. The printed total confirms the block really ran.", he: "הביטוי sum(range(1_000_000)) מחשב את הסכום בלי לבנות רשימה; הקווים התחתונים במספר הם רק מפרידים חזותיים. הסכום המודפס מאשר שהבלוק באמת רץ." },
+      { en: "suppress(FileNotFoundError) is a ready-made context manager that swallows exactly that exception type. The missing file error disappears, but any other error inside would still propagate, and still running prints.", he: "הקריאה suppress(FileNotFoundError) היא מנהל הקשר מוכן שבולע בדיוק את סוג החריגה הזה. שגיאת הקובץ החסר נעלמת, אבל כל שגיאה אחרת בפנים עדיין הייתה מתפשטת, ו-still running מודפס." },
+    ],
     exercise: {
       en: "Write a context manager that temporarily changes the working directory and always restores it, even if the block raises.",
       he: "כתבו מנהל הקשר שמשנה זמנית את תיקיית העבודה ותמיד משחזר אותה, גם אם הבלוק זורק חריגה."
@@ -1702,7 +1731,7 @@ still running`,
     },
     code: `from dataclasses import dataclass, field
 
-@dataclass(frozen=True)
+@dataclass(frozen=True)  # immutable + hashable, eq/repr generated
 class Point:
     x: float
     y: float
@@ -1712,7 +1741,7 @@ class Point:
 @dataclass
 class Team:
     name: str
-    members: list[str] = field(default_factory=list)
+    members: list[str] = field(default_factory=list)  # fresh list per Team
     def add(self, member: str) -> None:
         self.members.append(member)
 
@@ -1726,6 +1755,13 @@ print(a.members, b.members)  # independent lists`,
     output: `Point(x=3, y=4) 5.0
 True
 ['Dana'] []`,
+    steps: [
+      { en: "@dataclass(frozen=True) generates __init__, __repr__ and __eq__ from the x and y field declarations. frozen makes instances immutable: assigning p.x = 5 would raise FrozenInstanceError, and instances become hashable for use in sets and dict keys.", he: "הדקורטור @dataclass(frozen=True) מייצר __init__, __repr__ ו-__eq__ מהצהרות השדות x ו-y. הערך frozen הופך מופעים לבלתי משתנים: השמה p.x = 5 הייתה זורקת FrozenInstanceError, ומופעים הופכים לניתנים לגיבוב לשימוש בקבוצות ובמפתחות מילון." },
+      { en: "distance is a regular method you write yourself; the dataclass only generates the boilerplate around your fields. (x**2 + y**2) ** 0.5 is the Pythagorean length, giving 5.0 for the 3-4-5 triangle.", he: "המתודה distance היא מתודה רגילה שכותבים בעצמכם; ה-dataclass מייצר רק את התבנית סביב השדות שלכם. הביטוי (x**2 + y**2) ** 0.5 הוא האורך הפיתגורי, ונותן 5.0 למשולש 3-4-5." },
+      { en: "print(p) uses the generated __repr__, Point(x=3, y=4), instead of a useless memory address. p == Point(3, 4) is True because generated __eq__ compares field values, not object identity.", he: "הקריאה print(p) משתמשת ב-__repr__ המיוצר, Point(x=3, y=4), במקום כתובת זיכרון חסרת תועלת. הביטוי p == Point(3, 4) הוא True כי __eq__ המיוצר משווה ערכי שדות, לא זהות אובייקט." },
+      { en: "Team uses field(default_factory=list): each new Team calls list() to get its own empty list. A plain = [] default would be shared by all teams, the classic mutable default trap, and dataclasses refuse it outright.", he: "המחלקה Team משתמשת ב-field(default_factory=list): כל Team חדש קורא ל-list() כדי לקבל רשימה ריקה משלו. ברירת מחדל רגילה = [] הייתה משותפת לכל הקבוצות, מלכודת ברירת המחדל המשתנה הקלאסית, ו-dataclasses מסרבים לה מיד." },
+      { en: "Adding Dana to team a leaves team b empty, as the output shows. That independence is exactly what default_factory buys, and it is worth testing whenever you add a mutable field.", he: "הוספת Dana לקבוצה a משאירה את קבוצה b ריקה, כפי שהפלט מראה. העצמאות הזו היא בדיוק מה ש-default_factory קונה, ושווה לבדוק אותה בכל פעם שמוסיפים שדה משתנה." },
+    ],
     exercise: {
       en: "Model a Book dataclass (title, author, pages, tags) with a frozen option, and sort a list of books by pages using the order=True option or a key function.",
       he: "מדלו dataclass של ספר (כותרת, מחבר, עמודים, תגיות) עם אפשרות frozen, ומיינו רשימת ספרים לפי עמודים בעזרת order=True או פונקציית key."
@@ -1750,7 +1786,7 @@ class Drawable(Protocol):
 
 T = TypeVar("T")
 
-def first(items: list[T]) -> T | None:
+def first(items: list[T]) -> T | None:  # generic: return type follows input
     return items[0] if items else None
 
 def render(shape: Drawable) -> str:
@@ -1765,6 +1801,13 @@ print(user["name"], first([10, 20]), first([]))
 print(render(Circle()))  # no inheritance needed, Protocol matches shape`,
     output: `Dana 10 None
 drawing a circle`,
+    steps: [
+      { en: "User is a TypedDict: a dict with a known shape, name as str and age as int. A checker flags user[\"age\"] + \"x\" or a missing key, even though at runtime user is just an ordinary dict.", he: "המחלקה User היא TypedDict: מילון עם צורה ידועה, name כ-str ו-age כ-int. בודק מסמן user[\"age\"] + \"x\" או מפתח חסר, למרות שבזמן ריצה user הוא פשוט מילון רגיל." },
+      { en: "Drawable is a Protocol with one method, draw. render accepts any object with a matching draw, so Circle qualifies without inheriting from Drawable; the checker verifies the shape, the runtime does not care.", he: "המחלקה Drawable היא Protocol עם מתודה אחת, draw. הפונקציה render מקבלת כל אובייקט עם draw מתאים, אז Circle מתאים בלי לרשת מ-Drawable; הבודק מאמת את הצורה, זמן הריצה לא מתעניין." },
+      { en: "T = TypeVar(\"T\") makes first generic: first([10, 20]) returns int, first([\"a\"]) returns str, and the checker tracks that relationship. Without TypeVar you would annotate the return as object and lose all useful checking.", he: "השורה T = TypeVar(\"T\") הופכת את first לגנרית: first([10, 20]) מחזיר int, first([\"a\"]) מחזיר str, והבודק עוקב אחרי הקשר הזה. בלי TypeVar הייתם מסמנים את ההחזרה כ-object ומאבדים כל בדיקה שימושית." },
+      { en: "The return annotation T | None admits the empty case honestly: first([]) returns None. Callers are then forced by the checker to handle None before using the value, preventing a whole class of crashes.", he: "הערת ההחזרה T | None מודה במקרה הריק בכנות: first([]) מחזיר None. קוראים אז מוכרחים על ידי הבודק לטפל ב-None לפני השימוש בערך, ומונעים מחלקה שלמה של קריסות." },
+      { en: "None of these annotations change runtime behavior or validate data. Their value appears when mypy or pyright runs in your editor and CI, catching mismatches before the code ever executes.", he: "אף אחת מהערות הטיפוס האלה לא משנה התנהגות זמן ריצה או מאמתת נתונים. הערך שלהן מופיע כש-mypy או pyright רצים בעורך וב-CI שלכם, ותופסים אי-התאמות לפני שהקוד בכלל מתבצע." },
+    ],
     exercise: {
       en: "Add full type hints to a small module of yours and run mypy on it. Fix every error without using Any.",
       he: "הוסיפו רמזי טיפוס מלאים למודול קטן שלכם והריצו עליו mypy. תקנו כל שגיאה בלי להשתמש ב-Any."
@@ -1782,9 +1825,9 @@ drawing a circle`,
 import heapq
 
 words = "the quick brown fox jumps over the lazy dog the".split()
-print(Counter(words).most_common(2))
+print(Counter(words).most_common(2))  # two most frequent words
 
-groups = defaultdict(list)
+groups = defaultdict(list)  # missing key auto-creates an empty list
 for w in words:
     groups[len(w)].append(w)
 print(dict(groups))
@@ -1801,6 +1844,13 @@ print([heapq.heappop(heap) for _ in range(len(heap))])`,
 {3: ['the', 'fox', 'the', 'dog', 'the'], 5: ['quick', 'brown', 'jumps'], 4: ['over', 'lazy']}
 start ['a', 'b', 'end']
 [1, 3, 5, 8]`,
+    steps: [
+      { en: "Counter(words) counts occurrences in one pass and returns a dict-like object. most_common(2) sorts by count descending, giving the with 3 first; ties keep the order first seen, which is why quick appears second.", he: "הקריאה Counter(words) סופרת מופעים במעבר אחד ומחזירה אובייקט דמוי מילון. המתודה most_common(2) ממיינת לפי ספירה יורדת, ונותנת the עם 3 ראשון; שוויונות שומרים על סדר ההופעה הראשונה, ולכן quick מופיע שני." },
+      { en: "defaultdict(list) creates a missing value by calling list() automatically, so groups[len(w)].append(w) works without an if key not in groups check. The factory runs only on first access per key.", he: "הקריאה defaultdict(list) יוצרת ערך חסר בקריאה אוטומטית ל-list(), כך ש-groups[len(w)].append(w) עובד בלי בדיקת if key not in groups. המפעל רץ רק בגישה הראשונה לכל מפתח." },
+      { en: "Converting with dict(groups) for printing drops the defaultdict behavior, which is good practice before handing data to other code, so later lookups do not silently create keys.", he: "ההמרה עם dict(groups) להדפסה משילה את התנהגות ה-defaultdict, וזו פרקטיקה טובה לפני מסירת נתונים לקוד אחר, כך שחיפושים מאוחרים לא יוצרים מפתחות בשקט." },
+      { en: "deque supports appendleft and popleft in O(1), while list.pop(0) shifts every element and costs O(n). That is why deque is the right queue, and the output shows start leaving first while end stays last.", he: "המחלקה deque תומכת ב-appendleft וב-popleft בזמן O(1), בעוד list.pop(0) מזיז כל אלמנט ועולה O(n). לכן deque הוא התור הנכון, והפלט מראה את start יוצא ראשון בעוד end נשאר אחרון." },
+      { en: "heapq.heapify rearranges the list in place into a heap, where the smallest element is always at index 0. Repeated heappop then extracts values in sorted order, each in O(log n), which is how priority queues are built.", he: "הפונקציה heapq.heapify מסדרת מחדש את הרשימה במקום לערימה, שבה האלמנט הקטן ביותר תמיד באינדקס 0. חזרה על heappop אז מחלצת ערכים בסדר ממוין, כל אחד ב-O(log n), וכך בונים תורי עדיפות." },
+    ],
     exercise: {
       en: "Given a list of (student, subject) pairs, group subjects by student with defaultdict, then find the student with the most subjects.",
       he: "בהינתן רשימת זוגות (תלמיד, מקצוע), קבצו מקצועות לפי תלמיד עם defaultdict, ומצאו את התלמיד עם הכי הרבה מקצועות."
@@ -1838,6 +1888,14 @@ fruit ['apple', 'mango']
 veg ['carrot']
 12586269025
 1024`,
+    steps: [
+      { en: "accumulate([1, 2, 3, 4]) yields running totals: 1, 1+2, 1+2+3, 1+2+3+4. It is lazy like other itertools tools, so list() is needed to see all values at once.", he: "הקריאה accumulate([1, 2, 3, 4]) מניבה סכומים רצים: 1, 1+2, 1+2+3, 1+2+3+4. היא עצלה כמו כלי itertools אחרים, אז list() נחוץ כדי לראות את כל הערכים בבת אחת." },
+      { en: "combinations(\"ABC\", 2) yields every unordered pair exactly once, in input order: AB, AC, BC. Its sibling permutations would also yield BA, CA and CB, because there order matters.", he: "הקריאה combinations(\"ABC\", 2) מניבה כל זוג לא מסודר בדיוק פעם אחת, בסדר הקלט: AB, AC, BC. האחות שלה permutations הייתה מניבה גם BA, CA ו-CB, כי שם הסדר חשוב." },
+      { en: "groupby groups consecutive items with equal keys, which is why the data must be sorted by the key first. Unsorted input would produce the same key in several separate groups, a classic silent bug.", he: "הפונקציה groupby מקבצת פריטים רצופים עם מפתחות שווים, ולכן הנתונים חייבים להיות ממוינים לפי המפתח קודם. קלט לא ממוין היה מייצר את אותו מפתח בכמה קבוצות נפרדות, באג שקט קלאסי." },
+      { en: "The group iterator must be consumed before moving to the next key, which the list comprehension inside the loop does. Storing group objects for later would find them empty, because they share the underlying iterator.", he: "האיטרטור של הקבוצה חייב להיצרך לפני מעבר למפתח הבא, מה שה-comprehension בתוך הלולאה עושה. שמירת אובייקטי קבוצה לאחר כך הייתה מוצאת אותם ריקים, כי הם חולקים את האיטרטור שמתחת." },
+      { en: "@lru_cache memoizes fib by argument, turning exponential recursion into 51 computations, so fib(50) returns instantly. maxsize=None means the cache never evicts; with a limit, least recently used entries drop out.", he: "הדקורטור @lru_cache שומר את fib בזיכרון לפי ארגומנט, והופך רקורסיה מעריכית ל-51 חישובים, כך ש-fib(50) חוזר מיד. הערך maxsize=None אומר שהמטמון לעולם לא מפנה; עם גבול, רשומות שנעשה בהן הכי פחות שימוש לאחרונה נופלות." },
+      { en: "partial(pow, 2) fixes the first argument of pow, creating a new one-argument function power_of_two. power_of_two(10) is pow(2, 10), which prints 1024; partial shines when an API expects a callback with fewer arguments.", he: "הקריאה partial(pow, 2) מקבעת את הארגומנט הראשון של pow, ויוצרת פונקציה חדשה עם ארגומנט אחד power_of_two. הביטוי power_of_two(10) הוא pow(2, 10), שמדפיס 1024; partial זורח כש-API מצפה ל-callback עם פחות ארגומנטים." },
+    ],
     exercise: {
       en: "Use itertools.product to generate all 3-letter codes from 'AB' and groupby to group a sorted list of names by first letter.",
       he: "השתמשו ב-itertools.product כדי לייצר את כל הקודים בני 3 האותיות מ-'AB', וב-groupby כדי לקבץ רשימת שמות ממוינת לפי אות ראשונה."
@@ -1871,6 +1929,14 @@ async def main() -> None:
 asyncio.run(main())`,
     output: `['a done', 'b done', 'c done']
 elapsed 0.30s, not 0.60s`,
+    steps: [
+      { en: "async def fetch defines a coroutine function: calling fetch(\"a\", 0.3) creates a coroutine object but runs nothing until it is awaited or scheduled. That laziness surprises beginners coming from regular functions.", he: "ההגדרה async def fetch מגדירה פונקציית קורוטינה: קריאה ל-fetch(\"a\", 0.3) יוצרת אובייקט קורוטינה אבל לא מריצה כלום עד שממתינים לה או מתזמנים אותה. העצלות הזו מפתיעה מתחילים שבאים מפונקציות רגילות." },
+      { en: "await asyncio.sleep(delay) suspends this coroutine and returns control to the event loop, which runs other ready tasks. It simulates network IO: waiting without holding the thread.", he: "השורה await asyncio.sleep(delay) משהה את הקורוטינה הזו ומחזירה שליטה ללולאת האירועים, שמריצה משימות מוכנות אחרות. היא מדמה קלט ופלט רשת: המתנה בלי להחזיק את ה-thread." },
+      { en: "asyncio.gather schedules all three fetches concurrently and returns their results in argument order, a, b, c, even though c finishes first. Completion order and result order are deliberately different things.", he: "הפונקציה asyncio.gather מתזמנת את שלוש השליפות במקביל ומחזירה את התוצאות שלהן בסדר הארגומנטים, a, b, c, למרות ש-c מסיים ראשון. סדר סיום וסדר תוצאות הם בכוונה דברים שונים." },
+      { en: "Total elapsed time is about 0.30s, the longest single delay, not the 0.60s sum. The waits overlapped on one thread; no parallelism happened, just efficient switching at await points.", he: "הזמן הכולל שחלף הוא בערך 0.30 שניות, ההשהיה הבודדת הארוכה ביותר, לא הסכום 0.60. ההמתנות חפפו על thread אחד; לא קרתה מקביליות, רק החלפה יעילה בנקודות await." },
+      { en: "asyncio.run(main()) creates the event loop, runs main until it completes, then closes the loop and cleans up. It is the standard entry point, called once from synchronous code.", he: "הקריאה asyncio.run(main()) יוצרת את לולאת האירועים, מריצה את main עד שהיא מסתיימת, ואז סוגרת את הלולאה ומנקה. זו נקודת הכניסה הסטנדרטית, שנקראת פעם אחת מקוד סינכרוני." },
+      { en: "time.sleep inside a coroutine would block the whole loop, freezing every task, because the thread cannot switch while sleeping synchronously. Blocking calls belong in run_in_executor or a thread.", he: "הקריאה time.sleep בתוך קורוטינה הייתה חוסמת את כל הלולאה, ומקפיאה כל משימה, כי ה-thread לא יכול להחליף בזמן שינה סינכרונית. קריאות חוסמות שייכות ל-run_in_executor או ל-thread." },
+    ],
     exercise: {
       en: "Fetch three URLs concurrently with an async HTTP client (httpx or aiohttp) and a 5 second timeout per request, collecting successes and failures separately.",
       he: "שלפו שלוש כתובות במקביל עם לקוח HTTP אסינכרוני (httpx או aiohttp) ופסק זמן של 5 שניות לבקשה, ואספו הצלחות וכישלונות בנפרד."
@@ -1909,6 +1975,14 @@ def test_cases(text, expected):
     assert count_words(text) == expected`,
     output: `....                                     [100%]
 4 passed in 0.02s`,
+    steps: [
+      { en: "count_words lowercases and splits the text, then counts with counts.get(word, 0) + 1, which returns 0 for a new word instead of raising KeyError. The function is pure: same input, same output, no side effects, which makes it trivial to test.", he: "הפונקציה count_words מורידה לאותיות קטנות ומפצלת את הטקסט, ואז סופרת עם counts.get(word, 0) + 1, שמחזיר 0 למילה חדשה במקום לזרוק KeyError. הפונקציה טהורה: אותו קלט, אותו פלט, בלי תופעות לוואי, מה שהופך אותה לטריוויאלית לבדיקה." },
+      { en: "pytest discovers functions whose names start with test_ in files named test_*.py. No registration or base class is needed; plain functions with plain assert are the whole framework surface here.", he: "הכלי pytest מגלה פונקציות ששמן מתחיל ב-test_ בקבצים בשם test_*.py. לא צריך רישום או מחלקת בסיס; פונקציות רגילות עם assert רגיל הן כל ממשק הפריימוורק כאן." },
+      { en: "test_counts_repeats checks the core behavior, and test_empty_text checks the edge case. Empty input is where off-by-one and crash bugs hide, so it earns its own test even though it looks trivial.", he: "הבדיקה test_counts_repeats בודקת את ההתנהגות המרכזית, ו-test_empty_text בודקת את מקרה הקצה. קלט ריק הוא המקום שבו באגי off-by-one וקריסות מסתתרים, אז הוא מרוויח בדיקה משלו למרות שהוא נראה טריוויאלי." },
+      { en: "@pytest.mark.parametrize runs test_cases once per tuple, injecting text and expected as arguments. Two tuples plus the two standalone tests make the four dots in the output: 4 passed.", he: "הדקורטור @pytest.mark.parametrize מריץ את test_cases פעם אחת לכל טאפל, ומזריק text ו-expected כארגומנטים. שני טאפלים ועוד שתי הבדיקות העצמאיות עושים את ארבע הנקודות בפלט: 4 עברו." },
+      { en: "The parametrize case \"Hello hello\" expecting {\"hello\": 2} verifies case-insensitivity, a behavior a reader might otherwise break while refactoring. Tests like this are executable documentation of intent.", he: "מקרה ה-parametrize של \"Hello hello\" עם ציפייה {\"hello\": 2} מאמת אי-רגישות לאותיות, התנהגות שקורא עלול אחרת לשבור בזמן שכתוב. בדיקות כאלה הן תיעוד ניתן להרצה של כוונה." },
+      { en: "When an assert fails, pytest rewrites it to show both sides of the comparison, so you see the actual dict next to the expected one. That rich output is why plain assert beats unittest-style assertEqual here.", he: "כש-assert נכשל, pytest משכתב אותו כדי להראות את שני צדי ההשוואה, כך שרואים את המילון בפועל ליד הצפוי. הפלט העשיר הזה הוא הסיבה ש-assert רגיל מנצח assertEqual בסגנון unittest כאן." },
+    ],
     exercise: {
       en: "Write tests for a password validator: too short, no digit, no uppercase, and a valid password. Use parametrize for the invalid cases.",
       he: "כתבו בדיקות למאמת סיסמה: קצרה מדי, בלי ספרה, בלי אות גדולה, וסיסמה תקינה. השתמשו ב-parametrize למקרים הלא תקינים."
@@ -1937,6 +2011,14 @@ print("join:", round(timeit.timeit(lambda: " ".join(words), number=1000), 4), "s
     output: `list lookup: 0.0210 s
 set lookup:  0.0021 s
 join: 0.0035 s`,
+    steps: [
+      { en: "setup builds a list of 10000 numbers and 100 targets once, outside the timed code. timeit runs setup separately so preparation time never pollutes the measurement.", he: "המחרוזת setup בונה רשימה של 10000 מספרים ו-100 יעדים פעם אחת, מחוץ לקוד הנמדד. הפונקציה timeit מריצה את setup בנפרד כך שזמן הכנה לעולם לא מזהם את המדידה." },
+      { en: "t in data on a list scans element by element, O(n) per lookup, so 100 targets scan up to a million comparisons per run. The comprehension itself is fine; the data structure is the problem.", he: "הביטוי t in data על רשימה סורק אלמנט אחר אלמנט, O(n) לכל חיפוש, אז 100 יעדים סורקים עד מיליון השוואות בכל הרצה. ה-comprehension עצמו בסדר; מבנה הנתונים הוא הבעיה." },
+      { en: "Converting to set(data) costs one O(n) pass, then each membership test is O(1) average via hashing. The measured gap, roughly ten times faster here, grows with data size.", he: "ההמרה ל-set(data) עולה מעבר O(n) אחד, ואז כל בדיקת חברות היא O(1) בממוצע דרך גיבוב. הפער הנמדד, בערך פי עשרה מהיר יותר כאן, גדל עם גודל הנתונים." },
+      { en: "timeit.timeit(slow, setup, number=50) runs the snippet 50 times and returns total seconds; round(..., 4) keeps the print readable. Repeating many times averages out timer noise and one-off hiccups.", he: "הקריאה timeit.timeit(slow, setup, number=50) מריצה את הקטע 50 פעמים ומחזירה סך שניות; round(..., 4) שומר על הדפסה קריאה. חזרה פעמים רבות ממצעת רעש טיימר ותקלות חד-פעמיות." },
+      { en: "The lambda passed to timeit for join shows the other calling style: a callable instead of code strings. \" \".join(words) builds the string in one allocation, while += in a loop can copy the growing string repeatedly.", he: "ה-lambda שמועברת ל-timeit עבור join מראה את סגנון הקריאה השני: callable במקום מחרוזות קוד. הביטוי \" \".join(words) בונה את המחרוזת בהקצאה אחת, בעוד += בלולאה עלול להעתיק את המחרוזת הגדלה שוב ושוב." },
+      { en: "Exact seconds differ per machine, so compare ratios, not absolutes, and re-measure after every change. A change that does not move the number was not an optimization, whatever it felt like.", he: "שניות מדויקות שונות בכל מחשב, אז השוו יחסים, לא ערכים מוחלטים, ומדדו מחדש אחרי כל שינוי. שינוי שלא מזיז את המספר לא היה מיטוב, לא משנה איך הוא הרגיש." },
+    ],
     exercise: {
       en: "Profile a slow script of yours with python -m cProfile -s cumulative, find the top function, and make it at least twice as fast. Verify with timeit.",
       he: "עשו פרופיילינג לסקריפט איטי שלכם עם python -m cProfile -s cumulative, מצאו את הפונקציה העליונה, והפכו אותה למהירה לפחות פי שניים. אמתו עם timeit."
@@ -1983,6 +2065,15 @@ join: 0.0035 s`,
 # python -m venv .venv
 # pip install -e ".[dev]"
 # pytest && mypy src && ruff check .`,
+    steps: [
+      { en: "The layout separates src/mypackage (importable code) from tests and configuration. The src layout prevents accidental imports of the local folder, so tests run against the installed package, catching packaging mistakes early.", he: "המבנה מפריד את src/mypackage (קוד ניתן לייבוא) מבדיקות והגדרות. מבנה src מונע ייבוא מקרי של התיקייה המקומית, כך שבדיקות רצות מול החבילה המותקנת, ותופסות טעויות אריזה מוקדם." },
+      { en: "__init__.py marks the folder as a package and can expose a public API. __main__.py is what runs for python -m mypackage, giving the package a command-line face without a separate script file.", he: "הקובץ __init__.py מסמן את התיקייה כחבילה ויכול לחשוף API ציבורי. הקובץ __main__.py הוא מה שרץ עבור python -m mypackage, ונותן לחבילה פנים של שורת פקודה בלי קובץ סקריפט נפרד." },
+      { en: "[build-system] tells pip which backend builds the package, here hatchling. Without it pip guesses, and guesses break; declaring it makes builds reproducible on any machine.", he: "הסעיף [build-system] אומר ל-pip איזה backend בונה את החבילה, כאן hatchling. בלעדיו pip מנחש, וניחושים נשברים; הצהרה עליו הופכת בנייות לניתנות לשחזור בכל מחשב." },
+      { en: "[project] holds name, version, requires-python and runtime dependencies with version floors like httpx>=0.27. This metadata is what PyPI displays and what pip resolves when someone installs your package.", he: "הסעיף [project] מחזיק שם, גרסה, requires-python ותלויות זמן ריצה עם רצפות גרסה כמו httpx>=0.27. המטא-נתונים האלה הם מה ש-PyPI מציג ומה ש-pip פותר כשמישהו מתקין את החבילה שלכם." },
+      { en: "Optional dev dependencies keep pytest, mypy and ruff out of end-user installs while one command, pip install -e \".[dev]\", sets up a contributor. The -e editable flag links the install to your source, so edits apply without reinstalling.", he: "תלויות dev אופציונליות שומרות את pytest, mypy ו-ruff מחוץ להתקנות משתמשי קצה, בעוד פקודה אחת, pip install -e \".[dev]\", מכינה תורם. הדגל -e editable מקשר את ההתקנה למקור שלכם, כך שעריכות חלות בלי התקנה מחדש." },
+      { en: "[project.scripts] maps the command mypackage to the function mypackage.core:main. After installation that command exists on PATH like any system tool, which is how CLIs are shipped in Python.", he: "הסעיף [project.scripts] ממפה את הפקודה mypackage לפונקציה mypackage.core:main. אחרי התקנה הפקודה הזו קיימת ב-PATH כמו כל כלי מערכת, וכך כלי CLI נשלחים ב-Python." },
+      { en: "The daily loop at the bottom, venv, editable install, then pytest and mypy and ruff, is the quality gate. Running all three before committing catches behavior, type and style problems while they are cheap.", he: "לולאת היומיום בתחתית, venv, התקנה editable, ואז pytest ו-mypy ו-ruff, היא שער האיכות. הרצת שלושתם לפני commit תופסת בעיות התנהגות, טיפוסים וסגנון בזמן שהן זולות." },
+    ],
     exercise: {
       en: "Turn one of your scripts into a package: src layout, pyproject.toml, a console entry point, and at least three tests. Install it editable and run it from another directory.",
       he: "הפכו אחד מהסקריפטים שלכם לחבילה: מבנה src, קובץ pyproject.toml, נקודת כניסה לקונסול, ולפחות שלוש בדיקות. התקינו במצב editable והריצו מתיקייה אחרת."

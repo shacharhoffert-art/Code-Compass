@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap, Terminal } from "lucide-react";
+import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap, Terminal, Bot } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { uniqueFeatures, crossPrograms, syntaxDiffs, pythonTrack } from "@/data/
 import { pythonAdvancedLessons } from "@/data/python-advanced";
 import { advancedFeatures } from "@/data/advanced-languages";
 import { linuxTrack } from "@/data/environments";
+import { automationTrack } from "@/data/automation";
 import { useI18n } from "@/lib/i18n";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
 
@@ -42,7 +43,7 @@ export default function SearchPage() {
     document.title = "Search | Code Explorer";
   }, []);
 
-  const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits } = useMemo(() => {
+  const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits } = useMemo(() => {
     const terms = expandQuery(query);
     const empty = {
       operationHits: [] as OperationHit[],
@@ -51,6 +52,7 @@ export default function SearchPage() {
       syntaxHits: [] as LearningHit[],
       pythonHits: [] as LearningHit[],
       envHits: [] as LearningHit[],
+      automationHits: [] as LearningHit[],
     };
     if (terms.length === 0) return empty;
 
@@ -163,11 +165,26 @@ export default function SearchPage() {
         badge: t("navEnvironments"),
       }));
 
-    return { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits };
+    const automationHits: LearningHit[] = automationTrack
+      .filter((lesson) =>
+        matchesQuery(
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
+          terms,
+        ),
+      )
+      .map((lesson) => ({
+        key: `automation-${lesson.id}`,
+        title: loc(lesson.title),
+        description: loc(lesson.description),
+        href: `/automation#lesson-${lesson.id}`,
+        badge: t("navAutomation"),
+      }));
+
+    return { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits };
   }, [query, loc, t]);
 
   const totalResults =
-    operationHits.length + uniqueHits.length + programHits.length + syntaxHits.length + pythonHits.length + envHits.length;
+    operationHits.length + uniqueHits.length + programHits.length + syntaxHits.length + pythonHits.length + envHits.length + automationHits.length;
 
   const groupedResults = operationHits.reduce((acc, curr) => {
     if (!acc[curr.langId]) {
@@ -183,6 +200,7 @@ export default function SearchPage() {
     { title: t("resultsSyntax"), icon: Hash, hits: syntaxHits },
     { title: t("resultsPython"), icon: GraduationCap, hits: pythonHits },
     { title: t("resultsEnvironments"), icon: Terminal, hits: envHits },
+    { title: t("resultsAutomation"), icon: Bot, hits: automationHits },
   ];
 
   return (

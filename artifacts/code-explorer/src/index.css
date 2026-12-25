@@ -94,8 +94,9 @@
   --sidebar-accent-foreground: 222 47% 11%;
   --sidebar-ring: 221 83% 53%;
 
-  --app-font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --app-font-mono: "Fira Code", monospace;
+  /* Inter for Latin text, Heebo takes over for Hebrew glyphs. */
+  --app-font-sans: "Inter", "Heebo", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --app-font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 .dark {
@@ -143,19 +144,83 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
   html,
   body {
     overflow-x: clip;
     max-width: 100%;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+  }
+  /* Hebrew reads best in Heebo, with a roomier line height and no
+     letter-spacing (tracking breaks Hebrew letterforms). LTR islands
+     such as code blocks and language names keep their own styling. */
+  html[lang="he"] {
+    --app-font-sans: "Heebo", "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  html[lang="he"] body {
+    line-height: 1.7;
+  }
+  html[lang="he"] :not([dir="ltr"]):not([dir="ltr"] *) {
+    letter-spacing: normal;
+  }
+  html[lang="he"] h1,
+  html[lang="he"] h2,
+  html[lang="he"] h3,
+  html[lang="he"] h4 {
+    line-height: 1.3;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.28);
   }
   /* Code is always left-to-right, even in the Hebrew (RTL) interface. */
   pre,
   code {
     direction: ltr;
     text-align: left;
+    unicode-bidi: isolate;
+  }
+}
+
+/* Animated underline for header navigation links. Logical insets keep
+   it correct in both LTR and RTL. */
+.nav-underline {
+  position: relative;
+}
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -4px;
+  height: 2px;
+  border-radius: 999px;
+  background: hsl(var(--primary));
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.2s ease;
+}
+.nav-underline:hover::after,
+.nav-underline:focus-visible::after,
+.nav-underline[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

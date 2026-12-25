@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { Check, Copy, Terminal, Eye, ChevronDown, ChevronUp } from "lucide-react";
+import { useId, useState } from "react";
+import { Check, Copy, Terminal, Eye, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 interface CodeWithOutputProps {
   code: string;
@@ -19,8 +19,12 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
   const [showSteps, setShowSteps] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const reduceMotion = useReducedMotion();
+  const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const stepsId = `steps-${instanceId}`;
   const hasOutput = !!(output || htmlPreview);
+  const view = showOutput && hasOutput ? (htmlPreview ? "preview" : "output") : "code";
 
   const handleCopy = async () => {
     if (await copyText(code)) {
@@ -32,30 +36,60 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
     }
   };
 
+  const tabClass = (active: boolean) =>
+    `relative px-2.5 py-1 text-xs flex items-center gap-1 rounded-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#89b4fa] ${
+      active ? "text-white" : "text-[#6c7086] hover:text-white"
+    }`;
+
+  const tabPill = (active: boolean) =>
+    active ? (
+      <motion.span
+        layoutId={`code-tab-${instanceId}`}
+        className="absolute inset-0 rounded-[5px] bg-[#313244]"
+        transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+      />
+    ) : null;
+
   return (
     <div className="rounded-xl overflow-hidden border border-border/50 bg-[#1e1e2e]">
-      <div dir="ltr" className="flex items-center justify-between px-4 py-2 bg-[#181825] border-b border-[#313244] text-xs text-[#a6adc8]">
+      <div dir="ltr" className="flex items-center justify-between gap-2 px-4 py-2 bg-[#181825] border-b border-[#313244] text-xs text-[#a6adc8]">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-mono uppercase tracking-wider">{language}</span>
           {hasOutput && (
-            <div className="flex rounded-md overflow-hidden border border-[#313244]">
+            <div
+              role="tablist"
+              aria-label={t("codeLabel")}
+              className="flex rounded-md border border-[#313244] p-0.5"
+            >
               <button
+                role="tab"
+                aria-selected={view === "code"}
                 onClick={() => setShowOutput(false)}
-                className={`px-2 py-0.5 text-xs flex items-center gap-1 transition-colors ${
-                  !showOutput ? "bg-[#313244] text-white" : "text-[#6c7086] hover:text-white"
-                }`}
+                className={tabClass(view === "code")}
                 data-testid="btn-show-code"
               >
-                {t("codeLabel")}
+                {tabPill(view === "code")}
+                <span className="relative z-10">{t("codeLabel")}</span>
               </button>
               <button
+                role="tab"
+                aria-selected={view !== "code"}
                 onClick={() => setShowOutput(true)}
-                className={`px-2 py-0.5 text-xs flex items-center gap-1 transition-colors ${
-                  showOutput ? "bg-[#313244] text-white" : "text-[#6c7086] hover:text-white"
-                }`}
+                className={tabClass(view !== "code")}
                 data-testid="btn-show-output"
               >
-                {htmlPreview ? <><Eye className="h-3 w-3" /> {t("previewLabel")}</> : <><Terminal className="h-3 w-3" /> {t("outputLabel")}</>}
+                {tabPill(view !== "code")}
+                <span className="relative z-10 flex items-center gap-1">
+                  {htmlPreview ? (
+                    <>
+                      <Eye className="h-3 w-3" /> {t("previewLabel")}
+                    </>
+                  ) : (
+                    <>
+                      <Terminal className="h-3 w-3" /> {t("outputLabel")}
+                    </>
+                  )}
+                </span>
               </button>
             </div>
           )}
@@ -69,72 +103,112 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
           title={t("copyCode")}
           data-testid="button-copy-code"
         >
-          {isCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span
+              key={isCopied ? "copied" : "copy"}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={reduceMotion ? undefined : { opacity: 0, scale: 0.7 }}
+              transition={{ duration: reduceMotion ? 0 : 0.15 }}
+              className="flex"
+            >
+              {isCopied ? <Check className="h-3.5 w-3.5 text-[#a6e3a1]" /> : <Copy className="h-3.5 w-3.5" />}
+            </motion.span>
+          </AnimatePresence>
         </Button>
       </div>
 
       <div className="relative">
-        {!showOutput || !hasOutput ? (
-          <div dir="ltr" className="p-4 overflow-x-auto text-sm font-mono leading-relaxed text-left">
-            <HighlightedCode code={code} language={language} />
-          </div>
-        ) : htmlPreview ? (
-          <div className="w-full bg-white" style={{ minHeight: 160 }}>
-            <iframe
-              srcDoc={htmlPreview}
-              title="HTML Preview"
-              className="w-full border-0"
-              style={{ minHeight: 160, height: "auto" }}
-              onLoad={(e) => {
-                const frame = e.currentTarget;
-                try {
-                  const body = frame.contentDocument?.body;
-                  if (body) {
-                    frame.style.height = Math.max(body.scrollHeight + 16, 160) + "px";
-                  }
-                } catch {}
-              }}
-              sandbox="allow-same-origin"
-            />
-          </div>
-        ) : output ? (
-          <div dir="ltr" className="p-4 font-mono text-sm leading-relaxed bg-[#181825] text-[#a6e3a1] text-left overflow-x-auto">
-            <div className="flex items-center gap-2 mb-2 text-[#6c7086] text-xs">
-              <Terminal className="h-3 w-3" />
-              <span>{t("outputLabel")}</span>
-            </div>
-            <pre className="whitespace-pre-wrap">{output}</pre>
-          </div>
-        ) : null}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={view}
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+          >
+            {view === "code" ? (
+              <div dir="ltr" className="p-4 overflow-x-auto text-sm font-mono leading-relaxed text-left [unicode-bidi:isolate]">
+                <HighlightedCode code={code} language={language} />
+              </div>
+            ) : view === "preview" ? (
+              <div className="w-full bg-white" style={{ minHeight: 160 }}>
+                <iframe
+                  srcDoc={htmlPreview}
+                  title="HTML Preview"
+                  className="w-full border-0"
+                  style={{ minHeight: 160, height: "auto" }}
+                  onLoad={(e) => {
+                    const frame = e.currentTarget;
+                    try {
+                      const body = frame.contentDocument?.body;
+                      if (body) {
+                        frame.style.height = Math.max(body.scrollHeight + 16, 160) + "px";
+                      }
+                    } catch {}
+                  }}
+                  sandbox="allow-same-origin"
+                />
+              </div>
+            ) : (
+              <div dir="ltr" className="p-4 font-mono text-sm leading-relaxed bg-[#181825] text-[#a6e3a1] text-left overflow-x-auto [unicode-bidi:isolate]">
+                <div className="flex items-center gap-2 mb-2 text-[#6c7086] text-xs">
+                  <Terminal className="h-3 w-3" />
+                  <span>{t("outputLabel")}</span>
+                </div>
+                <pre className="whitespace-pre-wrap">{output}</pre>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {steps && steps.length > 0 && (
         <div className="border-t border-[#313244]">
           <button
-            onClick={() => setShowSteps(s => !s)}
-            className="w-full px-4 py-2 flex items-center justify-between text-xs text-[#6c7086] hover:text-[#cdd6f4] hover:bg-[#313244]/30 transition-colors"
+            onClick={() => setShowSteps((s) => !s)}
+            aria-expanded={showSteps}
+            aria-controls={stepsId}
+            className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#6c7086] hover:text-[#cdd6f4] hover:bg-[#313244]/30 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#89b4fa]"
             data-testid="btn-toggle-steps"
           >
-            <span className="font-semibold tracking-wide uppercase">{t("stepsLabel")}</span>
-            {showSteps ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            <span className={`font-semibold ${lang === "en" ? "tracking-wide uppercase" : ""}`}>
+              {t("stepsLabel")}
+            </span>
+            <ChevronDown
+              className={`h-3.5 w-3.5 flex-none transition-transform duration-200 ${showSteps ? "rotate-180" : ""}`}
+            />
           </button>
-          <AnimatePresence>
+          <AnimatePresence initial={false}>
             {showSteps && (
               <motion.div
-                initial={{ height: 0, opacity: 0 }}
+                id={stepsId}
+                initial={reduceMotion ? false : { height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.32, 0.72, 0, 1] }}
                 className="overflow-hidden"
               >
-                <ol className="px-4 pb-4 space-y-2">
+                <ol className="px-4 pb-4 pt-1 space-y-2.5">
                   {steps.map((step, i) => (
-                    <li key={i} className="flex gap-3 text-sm text-[#cdd6f4]">
-                      <span className="flex-none w-5 h-5 rounded-full bg-[#313244] text-[#cba6f7] flex items-center justify-center text-xs font-bold">
+                    <motion.li
+                      key={i}
+                      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.2,
+                        delay: reduceMotion ? 0 : Math.min(i, 8) * 0.04,
+                        ease: "easeOut",
+                      }}
+                      className="flex gap-3 text-sm leading-relaxed text-[#cdd6f4]"
+                    >
+                      <span className="flex-none w-5 h-5 mt-0.5 rounded-full bg-[#313244] text-[#cba6f7] flex items-center justify-center text-xs font-bold">
                         {i + 1}
                       </span>
-                      <span dir="auto" className="min-w-0">{step}</span>
-                    </li>
+                      <span dir="auto" className="min-w-0 text-start">
+                        {step}
+                      </span>
+                    </motion.li>
                   ))}
                 </ol>
               </motion.div>

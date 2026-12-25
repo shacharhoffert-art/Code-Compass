@@ -73,7 +73,7 @@ export default function PythonTrackPage() {
               {loc(lesson.description)}
             </p>
 
-            <CodeWithOutput code={lesson.code} language="Python" output={lesson.output} />
+            <CodeWithOutput code={lesson.code} language="Python" output={lesson.output} steps={lesson.steps?.map(loc)} />
 
             <div className="mt-5 flex gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5">
               <Dumbbell className="h-5 w-5 shrink-0 mt-0.5 text-primary" />

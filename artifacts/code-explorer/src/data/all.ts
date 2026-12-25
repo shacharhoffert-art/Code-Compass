@@ -1,5 +1,6 @@
 import { languagesData, CATEGORIES, type Language, type Operation } from "./languages";
 import { extraLanguages, extraOperationsByLanguage } from "./extra-languages";
+import { advancedOperationsByLanguage } from "./advanced-operations";
 
 export type { Language, Operation };
 
@@ -28,15 +29,20 @@ function mergeOperations(base: Operation[], extra: Operation[] | undefined): Ope
   return [...base, ...extra.filter((op) => !seen.has(op.id))];
 }
 
+function withExtraAndAdvanced(lang: Language): Language {
+  // Advanced topics share one id across languages, so they line up in the
+  // comparison matrix and also appear on each language page and in search.
+  // mergeOperations drops any id that already exists, so no duplicates.
+  const withExtra = mergeOperations(lang.operations, extraOperationsByLanguage[lang.id]);
+  return {
+    ...lang,
+    operations: mergeOperations(withExtra, advancedOperationsByLanguage[lang.id]),
+  };
+}
+
 const merged: Language[] = [
-  ...languagesData.map((lang) => ({
-    ...lang,
-    operations: mergeOperations(lang.operations, extraOperationsByLanguage[lang.id]),
-  })),
-  ...extraLanguages.map((lang) => ({
-    ...lang,
-    operations: mergeOperations(lang.operations, extraOperationsByLanguage[lang.id]),
-  })),
+  ...languagesData.map(withExtraAndAdvanced),
+  ...extraLanguages.map(withExtraAndAdvanced),
 ];
 
 export const allLanguages: Language[] = [...merged].sort((a, b) => {
