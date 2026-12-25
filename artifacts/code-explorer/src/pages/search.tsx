@@ -1,12 +1,15 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap } from "lucide-react";
+import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap, Terminal } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { allLanguages, categoryAnchor, getLanguage } from "@/data/all";
 import { uniqueFeatures, crossPrograms, syntaxDiffs, pythonTrack } from "@/data/learning";
+import { pythonAdvancedLessons } from "@/data/python-advanced";
+import { advancedFeatures } from "@/data/advanced-languages";
+import { linuxTrack } from "@/data/environments";
 import { useI18n } from "@/lib/i18n";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
 
@@ -39,7 +42,7 @@ export default function SearchPage() {
     document.title = "Search | Code Explorer";
   }, []);
 
-  const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits } = useMemo(() => {
+  const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits } = useMemo(() => {
     const terms = expandQuery(query);
     const empty = {
       operationHits: [] as OperationHit[],
@@ -47,6 +50,7 @@ export default function SearchPage() {
       programHits: [] as LearningHit[],
       syntaxHits: [] as LearningHit[],
       pythonHits: [] as LearningHit[],
+      envHits: [] as LearningHit[],
     };
     if (terms.length === 0) return empty;
 
@@ -76,7 +80,7 @@ export default function SearchPage() {
       });
     });
 
-    const uniqueHits: LearningHit[] = uniqueFeatures
+    const uniqueHits: LearningHit[] = [...uniqueFeatures, ...advancedFeatures]
       .filter((f) =>
         matchesQuery(
           `${f.title.en} ${f.title.he} ${f.description.en} ${f.description.he} ${f.code}`,
@@ -129,7 +133,7 @@ export default function SearchPage() {
         badge: t("syntaxDiffsTitle"),
       }));
 
-    const pythonHits: LearningHit[] = pythonTrack
+    const pythonHits: LearningHit[] = [...pythonTrack, ...pythonAdvancedLessons]
       .filter((lesson) =>
         matchesQuery(
           `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he}`,
@@ -144,11 +148,26 @@ export default function SearchPage() {
         badge: t("navPythonTrack"),
       }));
 
-    return { operationHits, uniqueHits, programHits, syntaxHits, pythonHits };
+    const envHits: LearningHit[] = linuxTrack
+      .filter((lesson) =>
+        matchesQuery(
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he}`,
+          terms,
+        ),
+      )
+      .map((lesson) => ({
+        key: `env-${lesson.id}`,
+        title: loc(lesson.title),
+        description: loc(lesson.description),
+        href: `/environments#lesson-${lesson.id}`,
+        badge: t("navEnvironments"),
+      }));
+
+    return { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits };
   }, [query, loc, t]);
 
   const totalResults =
-    operationHits.length + uniqueHits.length + programHits.length + syntaxHits.length + pythonHits.length;
+    operationHits.length + uniqueHits.length + programHits.length + syntaxHits.length + pythonHits.length + envHits.length;
 
   const groupedResults = operationHits.reduce((acc, curr) => {
     if (!acc[curr.langId]) {
@@ -163,6 +182,7 @@ export default function SearchPage() {
     { title: t("resultsPrograms"), icon: Layers, hits: programHits },
     { title: t("resultsSyntax"), icon: Hash, hits: syntaxHits },
     { title: t("resultsPython"), icon: GraduationCap, hits: pythonHits },
+    { title: t("resultsEnvironments"), icon: Terminal, hits: envHits },
   ];
 
   return (

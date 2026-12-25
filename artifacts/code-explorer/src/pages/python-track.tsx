@@ -3,7 +3,10 @@ import { motion } from "framer-motion";
 import { GraduationCap, Dumbbell } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
-import { pythonTrack, type PythonLesson } from "@/data/learning";
+import { pythonTrack as baseTrack, type PythonLesson } from "@/data/learning";
+import { pythonAdvancedLessons } from "@/data/python-advanced";
+
+const pythonTrack: PythonLesson[] = [...baseTrack, ...pythonAdvancedLessons];
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 
 const LEVEL_LABELS: Record<PythonLesson["level"], TranslationKey> = {

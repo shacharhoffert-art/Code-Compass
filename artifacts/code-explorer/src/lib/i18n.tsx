@@ -11,6 +11,7 @@ const en = {
   navCompare: "Compare",
   navPrograms: "Programs",
   navPythonTrack: "Python Track",
+  navEnvironments: "Linux & Tools",
   navQuiz: "Quiz",
   navFavorites: "Favorites",
   navSearch: "Search",
@@ -50,6 +51,7 @@ const en = {
   takeQuiz: "Take the Quiz",
   explorePrograms: "Explore Programs",
   startPythonTrack: "Start the Python Track",
+  startEnvironments: "Linux & Work Environments",
 
   // Language page
   backHome: "Back to Home",
@@ -153,6 +155,10 @@ const en = {
   pythonTrackTitle: "Python Track",
   pythonTrackSubtitle:
     "A path from intermediate to expert: read the lesson, run the code in your head, then solve the exercise.",
+  environmentsTitle: "Linux & Work Environments",
+  environmentsSubtitle:
+    "Master the terminal and the tools around your code: Linux, Git, virtual environments and SSH, lesson by lesson.",
+  resultsEnvironments: "Linux & Environments",
   levelIntermediate: "Intermediate",
   levelAdvanced: "Advanced",
   levelExpert: "Expert",
@@ -191,6 +197,7 @@ const he: Record<TranslationKey, string> = {
   navCompare: "השוואה",
   navPrograms: "תוכניות",
   navPythonTrack: "מסלול פייתון",
+  navEnvironments: "לינוקס וכלים",
   navQuiz: "חידון",
   navFavorites: "מועדפים",
   navSearch: "חיפוש",
@@ -227,6 +234,7 @@ const he: Record<TranslationKey, string> = {
   takeQuiz: "לחידון",
   explorePrograms: "לתוכניות",
   startPythonTrack: "למסלול הפייתון",
+  startEnvironments: "ללינוקס וסביבות עבודה",
 
   backHome: "חזרה לדף הבית",
   contents: "תוכן העניינים",
@@ -322,6 +330,10 @@ const he: Record<TranslationKey, string> = {
   pythonTrackTitle: "מסלול פייתון",
   pythonTrackSubtitle:
     "מסלול מרמת ביניים ועד מומחה: קוראים את השיעור, מריצים את הקוד בראש, ואז פותרים את התרגיל.",
+  environmentsTitle: "לינוקס וסביבות עבודה",
+  environmentsSubtitle:
+    "שולטים בטרמינל ובכלים שסביב הקוד: לינוקס, Git, סביבות וירטואליות ו-SSH, שיעור אחרי שיעור.",
+  resultsEnvironments: "לינוקס וסביבות עבודה",
   levelIntermediate: "ביניים",
   levelAdvanced: "מתקדם",
   levelExpert: "מומחה",

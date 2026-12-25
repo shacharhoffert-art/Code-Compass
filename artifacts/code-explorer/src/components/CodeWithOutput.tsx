@@ -15,7 +15,7 @@ interface CodeWithOutputProps {
 }
 
 export function CodeWithOutput({ code, language, output, htmlPreview, steps }: CodeWithOutputProps) {
-  const [showOutput, setShowOutput] = useState(true);
+  const [showOutput, setShowOutput] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();

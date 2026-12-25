@@ -59,6 +59,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { href: "/compare", label: t("navCompare"), testId: "nav-compare" },
     { href: "/programs", label: t("navPrograms"), testId: "nav-programs" },
     { href: "/python-track", label: t("navPythonTrack"), testId: "nav-python-track" },
+    { href: "/environments", label: t("navEnvironments"), testId: "nav-environments" },
     { href: "/favorites", label: t("navFavorites"), testId: "nav-favorites" },
     { href: "/search", label: t("navSearch"), testId: "nav-search-link" },
   ];

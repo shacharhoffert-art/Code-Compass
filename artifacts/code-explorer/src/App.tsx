@@ -16,6 +16,7 @@ const SearchPage = lazy(() => import("@/pages/search"));
 const QuizPage = lazy(() => import("@/pages/quiz"));
 const ProgramsPage = lazy(() => import("@/pages/programs"));
 const PythonTrackPage = lazy(() => import("@/pages/python-track"));
+const EnvironmentsPage = lazy(() => import("@/pages/environments"));
 const FavoritesPage = lazy(() => import("@/pages/favorites"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
@@ -41,6 +42,7 @@ function Router() {
           <Route path="/compare" component={ComparePage} />
           <Route path="/programs" component={ProgramsPage} />
           <Route path="/python-track" component={PythonTrackPage} />
+          <Route path="/environments" component={EnvironmentsPage} />
           <Route path="/favorites" component={FavoritesPage} />
           <Route path="/search" component={SearchPage} />
           <Route path="/quiz" component={QuizPage} />

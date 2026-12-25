@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowLeft, Code2, Search, LayoutGrid, Brain, Layers, GraduationCap } from "lucide-react";
+import { ArrowRight, ArrowLeft, Code2, Search, LayoutGrid, Brain, Layers, GraduationCap, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { allLanguages } from "@/data/all";
@@ -138,6 +138,11 @@ export default function Home() {
             <Link href="/python-track">
               <Button variant="outline" size="lg" className="h-12 px-8 w-full sm:w-auto" data-testid="link-hero-python-track">
                 {t("startPythonTrack")} <GraduationCap className="ms-2 w-4 h-4" />
+              </Button>
+            </Link>
+            <Link href="/environments">
+              <Button variant="outline" size="lg" className="h-12 px-8 w-full sm:w-auto" data-testid="link-hero-environments">
+                {t("startEnvironments")} <Terminal className="ms-2 w-4 h-4" />
               </Button>
             </Link>
           </div>

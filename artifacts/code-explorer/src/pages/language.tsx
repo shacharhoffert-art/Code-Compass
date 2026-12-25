@@ -8,6 +8,7 @@ import { CodeWithOutput } from "@/components/CodeWithOutput";
 import { LanguageIcon } from "@/components/LanguageIcon";
 import { allLanguages, ALL_CATEGORIES, categoryAnchor } from "@/data/all";
 import { gettingStarted, uniqueFeatures } from "@/data/learning";
+import { advancedFeatures } from "@/data/advanced-languages";
 import { FavoriteButton } from "@/lib/favorites";
 import { useI18n } from "@/lib/i18n";
 import NotFound from "@/pages/not-found";
@@ -50,7 +51,7 @@ export default function LanguagePage() {
   }, {} as Record<string, typeof language.operations>);
 
   const start = gettingStarted.find((g) => g.langId === language.id);
-  const uniques = uniqueFeatures.filter((f) => f.langId === language.id);
+  const uniques = [...uniqueFeatures, ...advancedFeatures].filter((f) => f.langId === language.id);
 
   const tocItems: { id: string; label: string }[] = [
     ...(start ? [{ id: "getting-started", label: t("gettingStarted") }] : []),
