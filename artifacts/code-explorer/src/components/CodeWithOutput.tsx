@@ -37,7 +37,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
   };
 
   const tabClass = (active: boolean) =>
-    `relative px-2.5 py-1 text-xs flex items-center gap-1 rounded-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#89b4fa] ${
+    `relative px-3 py-2 min-h-9 text-xs flex items-center gap-1 rounded-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#89b4fa] ${
       active ? "text-white" : "text-[#6c7086] hover:text-white"
     }`;
 
@@ -97,7 +97,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 shrink-0 text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]"
+          className="h-9 w-9 shrink-0 text-[#a6adc8] hover:text-[#cdd6f4] hover:bg-[#313244]"
           onClick={handleCopy}
           aria-label={t("copyCode")}
           title={t("copyCode")}

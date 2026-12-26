@@ -7,10 +7,24 @@ export type { Language, Operation };
 
 export const NEW_CATEGORIES = ["Input", "Files", "Error Handling", "Sorting & Searching"];
 
+// Learning order, foundations first with no gaps: output and variables,
+// then decisions and repetition, data, functions, classes, and only then
+// input, files, errors, sorting and the advanced topics.
 export const ALL_CATEGORIES: string[] = [
-  ...CATEGORIES,
-  ...NEW_CATEGORIES.filter((cat) => !CATEGORIES.includes(cat)),
-];
+  "Output",
+  "Variables",
+  "Conditionals",
+  "Loops",
+  "Strings",
+  "Arrays",
+  "Functions",
+  "Classes",
+  "Input",
+  "Files",
+  "Error Handling",
+  "Sorting & Searching",
+  "Advanced",
+].filter((cat) => CATEGORIES.includes(cat) || NEW_CATEGORIES.includes(cat));
 
 /** Canonical display order for the 8 supported languages. */
 export const LANGUAGE_ORDER = [

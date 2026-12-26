@@ -29,6 +29,7 @@ interface Stage {
   color: string;
   titleKey: TranslationKey;
   why: Localized;
+  prerequisite: Localized;
   meta?: Localized;
 }
 
@@ -40,10 +41,14 @@ const STAGES: Stage[] = [
     color: "hsl(199, 89%, 48%)",
     titleKey: "navPythonTrack",
     why: {
-      en: "Start here. Python is your home language: go from intermediate to expert, decorators to async to packaging.",
-      he: "מתחילים כאן. Python היא שפת הבית שלכם: מרמת ביניים ועד מומחה, מדקורטורים ועד async ואריזה.",
+      en: "Start here, from zero. Python is your home language: foundations first, then intermediate, advanced and expert, with no gaps.",
+      he: "מתחילים כאן, מאפס. Python היא שפת הבית שלכם: קודם יסודות, אחר כך בינוני, מתקדם ומומחה, בלי חוסרים.",
     },
-    meta: { en: "24 lessons", he: "24 שיעורים" },
+    prerequisite: {
+      en: "Nothing. This stage starts from zero.",
+      he: "כלום. השלב הזה מתחיל מאפס.",
+    },
+    meta: { en: "39 lessons", he: "39 שיעורים" },
   },
   {
     id: "linux",
@@ -54,6 +59,10 @@ const STAGES: Stage[] = [
     why: {
       en: "The terminal is where real work happens. Linux, permissions, processes, Git and SSH make every other skill faster.",
       he: "הטרמינל הוא המקום שבו העבודה האמיתית קורית. לינוקס, הרשאות, תהליכים, Git ו־SSH הופכים כל כישור אחר למהיר יותר.",
+    },
+    prerequisite: {
+      en: "Python foundations: running a program, files and functions.",
+      he: "יסודות Python: הרצת תוכנית, קבצים ופונקציות.",
     },
     meta: { en: "12 lessons", he: "12 שיעורים" },
   },
@@ -67,6 +76,10 @@ const STAGES: Stage[] = [
       en: "Data structures and Big O are the difference between code that works and code that scales. Also the heart of every interview.",
       he: "מבני נתונים ו־Big O הם ההבדל בין קוד שעובד לקוד שמחזיק מעמד. וגם הלב של כל ריאיון עבודה.",
     },
+    prerequisite: {
+      en: "Python lists, dicts, functions and loops.",
+      he: "רשימות, מילונים, פונקציות ולולאות ב-Python.",
+    },
     meta: { en: "12 lessons", he: "12 שיעורים" },
   },
   {
@@ -78,6 +91,10 @@ const STAGES: Stage[] = [
     why: {
       en: "Almost every real program stores data. SQL, JOINs, indexes and transactions are daily tools, not theory.",
       he: "כמעט כל תוכנית אמיתית שומרת נתונים. SQL, JOIN, אינדקסים וטרנזקציות הם כלים יומיומיים, לא תיאוריה.",
+    },
+    prerequisite: {
+      en: "Python basics and how data is organized in lists and dicts.",
+      he: "יסודות Python ואיך נתונים מאורגנים ברשימות ובמילונים.",
     },
     meta: { en: "10 lessons", he: "10 שיעורים" },
   },
@@ -91,6 +108,10 @@ const STAGES: Stage[] = [
       en: "Your code talks to the world over HTTP. Understand DNS, TCP, REST and HTTPS and APIs stop being magic.",
       he: "הקוד שלכם מדבר עם העולם דרך HTTP. מבינים DNS, TCP, REST ו־HTTPS, וממשקי API מפסיקים להיות קסם.",
     },
+    prerequisite: {
+      en: "Python functions, files and basic error handling.",
+      he: "פונקציות, קבצים וטיפול בסיסי בחריגות ב-Python.",
+    },
     meta: { en: "10 lessons", he: "10 שיעורים" },
   },
   {
@@ -102,6 +123,10 @@ const STAGES: Stage[] = [
     why: {
       en: "Now combine Python, Linux and APIs into scripts that do repetitive work for you, safely and on schedule.",
       he: "עכשיו משלבים Python, לינוקס ו־API לסקריפטים שעושים את העבודה החוזרת בשבילכם, בבטחה ובתזמון.",
+    },
+    prerequisite: {
+      en: "Python, Linux basics, and what an API is from the networks stage.",
+      he: "Python, יסודות לינוקס, ומה זה API משלב הרשתות.",
     },
     meta: { en: "14 lessons", he: "14 שיעורים" },
   },
@@ -115,6 +140,10 @@ const STAGES: Stage[] = [
       en: "Clean code, SOLID, patterns, Git in depth, security and debugging: the craft that turns a coder into a developer.",
       he: "קוד נקי, SOLID, תבניות, Git לעומק, אבטחה ודיבוג: האומנות שהופכת מקודד למפתח.",
     },
+    prerequisite: {
+      en: "Comfort writing Python or Java, and basic Git from the Linux stage.",
+      he: "נוחות בכתיבת Python או Java, ו-Git בסיסי משלב הלינוקס.",
+    },
     meta: { en: "12 lessons", he: "12 שיעורים" },
   },
   {
@@ -127,6 +156,10 @@ const STAGES: Stage[] = [
       en: "Broaden out: the same operation in Java, C++, C, C# and JavaScript, side by side with the Python you know.",
       he: "מרחיבים: אותה פעולה ב־Java, C++, C, C# ו־JavaScript, זה לצד זה עם ה־Python שאתם מכירים.",
     },
+    prerequisite: {
+      en: "One language well, ideally Python from stage 1.",
+      he: "שפה אחת היטב, עדיף Python משלב 1.",
+    },
     meta: { en: "6 languages side by side", he: "6 שפות זה לצד זה" },
   },
   {
@@ -138,6 +171,10 @@ const STAGES: Stage[] = [
     why: {
       en: "Test yourself regularly. Predicting output before running code is how understanding becomes instinct.",
       he: "בוחנים את עצמכם באופן קבוע. ניבוי הפלט לפני הרצת הקוד הוא הדרך שבה הבנה הופכת לאינסטינקט.",
+    },
+    prerequisite: {
+      en: "Any stage you have finished. Best after each stage, not only at the end.",
+      he: "כל שלב שסיימתם. הכי טוב אחרי כל שלב, לא רק בסוף.",
     },
     meta: { en: "Predict the output", he: "מנבאים את הפלט" },
   },
@@ -276,6 +313,10 @@ export default function LearningPathPage() {
                 </Link>
                 <p className="text-sm text-muted-foreground leading-relaxed mt-1" dir="auto">
                   {loc(stage.why)}
+                </p>
+                <p className="text-sm leading-relaxed mt-2" dir="auto">
+                  <span className="font-semibold text-primary">{t("prerequisiteLabel")}: </span>
+                  <span className="text-muted-foreground">{loc(stage.prerequisite)}</span>
                 </p>
                 <Link href={stage.href} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
                   {t("openStage")}: {t(stage.titleKey)}

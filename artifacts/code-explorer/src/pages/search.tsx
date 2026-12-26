@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { allLanguages, categoryAnchor, getLanguage } from "@/data/all";
 import { uniqueFeatures, crossPrograms, syntaxDiffs, pythonTrack } from "@/data/learning";
 import { pythonAdvancedLessons } from "@/data/python-advanced";
+import { pythonBasicsLessons } from "@/data/python-basics";
 import { advancedFeatures } from "@/data/advanced-languages";
 import { linuxTrack } from "@/data/environments";
 import { automationTrack } from "@/data/automation";
@@ -141,7 +142,7 @@ export default function SearchPage() {
         badge: t("syntaxDiffsTitle"),
       }));
 
-    const pythonHits: LearningHit[] = [...pythonTrack, ...pythonAdvancedLessons]
+    const pythonHits: LearningHit[] = [...pythonBasicsLessons, ...pythonTrack, ...pythonAdvancedLessons]
       .filter((lesson) =>
         matchesQuery(
           `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,

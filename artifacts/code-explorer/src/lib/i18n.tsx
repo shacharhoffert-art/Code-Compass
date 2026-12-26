@@ -44,7 +44,7 @@ const en = {
   searchHint: "Search loops, functions, print, def…",
   quickStartTitle: "Start here",
   quickStartSubtitle: "Paths into the site. Pick the one that fits what you need right now, or follow the learning path in order.",
-  quickPythonDesc: "Intermediate to expert Python lessons with exercises.",
+  quickPythonDesc: "Python from zero to expert, foundations first, with exercises.",
   quickEnvironmentsDesc: "Linux, Git, SSH and the tools around your code.",
   quickAutomationDesc: "Scripts that do the repetitive work for you.",
   quickCompareDesc: "The same operation in every language, side by side.",
@@ -66,7 +66,7 @@ const en = {
   featureProgramsTitle: "Cross-Language Programs",
   featureProgramsDesc: "The same complete program written in every language, with notes on what makes each version unique.",
   featurePythonTitle: "Python Track",
-  featurePythonDesc: "Go beyond the basics with intermediate to expert Python lessons and exercises.",
+  featurePythonDesc: "Python from zero to expert, foundations first, with lessons and exercises at every level.",
   featureAutomationTitle: "Automation",
   featureAutomationDesc:
     "Practical recipes that save time: rename files, pull data from pages, send reports and schedule tasks.",
@@ -91,7 +91,7 @@ const en = {
   // Compare
   compareTitle: "Cross-Language Comparison",
   compareSubtitle:
-    "See how different languages solve the same problems. Toggle view modes to compare or focus on one language at a time.",
+    "Pick two or three programming languages and one topic. HTML and CSS are not here: they describe structure and appearance, not programs, so there is nothing fair to compare.",
   searchOperations: "Search operations...",
   languagesFilter: "Languages:",
   sideBySide: "Side by side",
@@ -108,6 +108,13 @@ const en = {
   notAvailableGeneric:
     "This language handles the idea differently, so there is no one-to-one example here. Check its unique features on the language page.",
   scrollHint: "Scroll sideways to see all languages",
+  comparePickLanguages: "Languages to compare",
+  compareAddThird: "Add a third language",
+  compareRemoveThird: "Remove third language",
+  compareSwap: "Swap languages",
+  comparePickTopic: "Pick a topic",
+  compareTopicSearch: "Search a topic...",
+  compareLanguageSlot: "Language",
 
   // Search
   searchTitle: "Search Operations",
@@ -178,7 +185,7 @@ const en = {
   // Python track
   pythonTrackTitle: "Python Track",
   pythonTrackSubtitle:
-    "A path from intermediate to expert: read the lesson, run the code in your head, then solve the exercise.",
+    "From zero to expert, with no gaps: foundations first, then intermediate, advanced and expert. Read the lesson, run the code in your head, then solve the exercise.",
   environmentsTitle: "Linux & Work Environments",
   environmentsSubtitle:
     "Master the terminal and the tools around your code: Linux, Git, virtual environments and SSH, lesson by lesson.",
@@ -212,6 +219,7 @@ const en = {
   learningPathDone: "stages done",
   learningPathReset: "Reset progress",
   stageLabel: "Stage",
+  levelBeginner: "Beginner",
   levelIntermediate: "Intermediate",
   levelAdvanced: "Advanced",
   levelExpert: "Expert",
@@ -221,6 +229,8 @@ const en = {
   prevLesson: "Previous lesson",
   nextLesson: "Next lesson",
   backToLearningPath: "Back to the learning path",
+  prerequisiteLabel: "Before this stage",
+  levelSectionLessons: "lessons",
   trackContents: "Lessons in this track",
   startFirstLesson: "Start with lesson 1",
   lessonsInTrack: "lessons",
@@ -293,7 +303,7 @@ const he: Record<TranslationKey, string> = {
   searchHint: "חיפוש: לולאות, פונקציות, print, def…",
   quickStartTitle: "מתחילים מכאן",
   quickStartSubtitle: "מסלולים לתוך האתר. בחרו את מה שמתאים למה שאתם צריכים עכשיו, או עקבו אחרי מסלול הלמידה לפי הסדר.",
-  quickPythonDesc: "שיעורי פייתון מרמת ביניים ועד מומחה, עם תרגילים.",
+  quickPythonDesc: "Python מאפס ועד מומחה, יסודות קודם, עם תרגילים.",
   quickEnvironmentsDesc: "לינוקס, Git, SSH והכלים שסביב הקוד.",
   quickAutomationDesc: "סקריפטים שעושים בשבילכם את העבודה החוזרת.",
   quickCompareDesc: "אותה פעולה בכל שפה, זה לצד זה.",
@@ -313,7 +323,7 @@ const he: Record<TranslationKey, string> = {
   featureProgramsTitle: "תוכניות בין שפות",
   featureProgramsDesc: "אותה תוכנית שלמה, כתובה בכל שפה, עם הערות על הייחוד של כל גרסה.",
   featurePythonTitle: "מסלול פייתון",
-  featurePythonDesc: "מתקדמים מעבר ליסודות עם שיעורי פייתון מרמת ביניים ועד מומחה, כולל תרגילים.",
+  featurePythonDesc: "Python מאפס ועד מומחה, קודם יסודות, עם שיעורים ותרגילים בכל רמה.",
   featureAutomationTitle: "אוטומציות",
   featureAutomationDesc:
     "מתכונים מעשיים שחוסכים זמן: שינוי שמות קבצים, שליפת מידע מדפים, שליחת דוחות ותזמון משימות.",
@@ -336,7 +346,7 @@ const he: Record<TranslationKey, string> = {
 
   compareTitle: "השוואה בין שפות",
   compareSubtitle:
-    "רואים איך שפות שונות פותרות את אותן בעיות. אפשר להחליף מצב תצוגה: להשוות בין כולן, או להתמקד בשפה אחת.",
+    "בוחרים שתי שפות תכנות או שלוש, ונושא אחד. HTML ו-CSS לא כאן: הן מתארות מבנה ומראה, לא תוכניות, אז אין מה להשוות בהן בצורה הוגנת.",
   searchOperations: "חיפוש פעולות…",
   languagesFilter: "שפות:",
   sideBySide: "זה לצד זה",
@@ -353,6 +363,13 @@ const he: Record<TranslationKey, string> = {
   notAvailableGeneric:
     "השפה הזו מטפלת ברעיון בצורה אחרת, ולכן אין כאן דוגמה אחת לאחת. בדקו את הפונקציות הייחודיות שלה בעמוד השפה.",
   scrollHint: "גללו הצידה כדי לראות את כל השפות",
+  comparePickLanguages: "שפות להשוואה",
+  compareAddThird: "הוספת שפה שלישית",
+  compareRemoveThird: "הסרת השפה השלישית",
+  compareSwap: "החלפת שפות",
+  comparePickTopic: "בחירת נושא",
+  compareTopicSearch: "חיפוש נושא…",
+  compareLanguageSlot: "שפה",
 
   searchTitle: "חיפוש פעולות",
   searchPlaceholder: "חיפוש תחביר, פונקציות ותיאורים…",
@@ -417,7 +434,7 @@ const he: Record<TranslationKey, string> = {
 
   pythonTrackTitle: "מסלול פייתון",
   pythonTrackSubtitle:
-    "מסלול מרמת ביניים ועד מומחה: קוראים את השיעור, מריצים את הקוד בראש, ואז פותרים את התרגיל.",
+    "מאפס ועד מומחה, בלי חוסרים: קודם יסודות, אחר כך בינוני, מתקדם ומומחה. קוראים את השיעור, מריצים את הקוד בראש, ואז פותרים את התרגיל.",
   environmentsTitle: "לינוקס וסביבות עבודה",
   environmentsSubtitle:
     "שולטים בטרמינל ובכלים שסביב הקוד: לינוקס, Git, סביבות וירטואליות ו־SSH, שיעור אחרי שיעור.",
@@ -449,7 +466,8 @@ const he: Record<TranslationKey, string> = {
   learningPathDone: "שלבים הושלמו",
   learningPathReset: "איפוס התקדמות",
   stageLabel: "שלב",
-  levelIntermediate: "ביניים",
+  levelBeginner: "מתחילים",
+  levelIntermediate: "בינוני",
   levelAdvanced: "מתקדם",
   levelExpert: "מומחה",
   lessonLabel: "שיעור",
@@ -458,6 +476,8 @@ const he: Record<TranslationKey, string> = {
   prevLesson: "השיעור הקודם",
   nextLesson: "השיעור הבא",
   backToLearningPath: "חזרה למסלול הלמידה",
+  prerequisiteLabel: "לפני השלב הזה",
+  levelSectionLessons: "שיעורים",
   trackContents: "השיעורים במסלול",
   startFirstLesson: "מתחילים בשיעור 1",
   lessonsInTrack: "שיעורים",
