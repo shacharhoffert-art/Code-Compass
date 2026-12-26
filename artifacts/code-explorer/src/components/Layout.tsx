@@ -149,8 +149,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
       >
         <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center gap-2 shrink-0" onClick={closeMobileMenu}>
+            <img
+              src={`${import.meta.env.BASE_URL}favicon.svg`}
+              alt=""
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 rounded-[8px]"
+            />
             <span className="text-lg xl:text-xl font-bold font-mono tracking-tighter text-primary" dir="ltr">
-              <span className="text-foreground">Code</span>Explorer
+              <span className="text-foreground">Code</span>Compass
             </span>
           </Link>
 

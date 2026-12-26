@@ -280,11 +280,11 @@ int main(void) {
 x is now: 100
 1 4 9 16`,
         steps: [
-          "int *ptr = &x stores the memory address of x in ptr",
-          "*ptr dereferences the pointer, reading or writing the value at that address",
-          "malloc(n * sizeof(int)) reserves heap memory for n integers at runtime",
-          "Always check malloc for NULL, which means the allocation failed",
-          "free(arr) returns the memory; forgetting it leaks memory for the life of the program"
+          "Line 6: int *ptr = &x stores the memory address of x in ptr",
+          "Lines 7-8: *ptr dereferences the pointer, reading or writing the value at that address",
+          "Line 13: malloc(n * sizeof(int)) reserves heap memory for n integers at runtime",
+          "Line 14: Always check malloc for NULL, which means the allocation failed",
+          "Line 20: free(arr) returns the memory; forgetting it leaks memory for the life of the program"
         ]
       },
       {
@@ -678,11 +678,11 @@ Even=False: 5 numbers
 Even=True: 3 numbers
 Max: 9`,
         steps: [
-          "Where(n => n > 3) keeps only elements matching the lambda predicate",
-          "Sum() aggregates the filtered sequence into a single value",
-          "ToList() runs the query and materializes the results into a List",
-          "group n by ... into g splits the sequence into groups by a key",
-          "LINQ works the same over arrays, lists, databases, and XML"
+          "Line 4: Where(n => n > 3) keeps only elements matching the lambda predicate",
+          "Line 4: Sum() aggregates the filtered sequence into a single value",
+          "Line 7: ToList() runs the query and materializes the results into a List",
+          "Line 12: group n by ... into g splits the sequence into groups by a key",
+          "Lines 1-20: LINQ works the same over arrays, lists, databases, and XML"
         ]
       },
       {
@@ -1088,11 +1088,11 @@ form:has(input:invalid) button[type="submit"] {
 }`,
         htmlPreview: `<!DOCTYPE html><html><head><style>body{font-family:sans-serif;padding:20px}.card{border:2px solid #1572b6;border-radius:12px;padding:16px;max-width:320px}.card:has(img){padding:0;overflow:hidden}.card p{padding:0 16px 12px}img{display:block;width:100%}</style></head><body><div class="card"><img src="https://picsum.photos/320/120" alt="Random"><p>This card lost its padding because it contains an image.</p></div></body></html>`,
         steps: [
-          ".card:has(img) matches a card only when an img exists inside it",
-          "form:has(input:invalid) disables submit while any field is invalid",
-          "container-type: inline-size turns .sidebar into a query container",
-          "@container applies styles based on the container width, not the window",
-          "Together they let components adapt to context without JavaScript"
+          "Line 2: .card:has(img) matches a card only when an img exists inside it",
+          "Lines 7-10: form:has(input:invalid) disables submit while any field is invalid",
+          "Line 14: container-type: inline-size turns .sidebar into a query container",
+          "Lines 22-27: @container applies styles based on the container width, not the window",
+          "Lines 1-27: Together they let components adapt to context without JavaScript"
         ]
       },
       {

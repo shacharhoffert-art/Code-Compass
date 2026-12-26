@@ -25,7 +25,7 @@ export default function LanguagePage() {
 
   useEffect(() => {
     if (language) {
-      document.title = `${language.name} | Code Explorer`;
+      document.title = `${language.name} | Code Compass`;
     }
   }, [language]);
 

@@ -33,7 +33,7 @@ export default function Home() {
   const displayTracking = lang === "en" ? "tracking-tight" : "";
 
   useEffect(() => {
-    document.title = "Code Explorer | Cross-Language Reference";
+    document.title = "Code Compass | Cross-Language Reference";
   }, []);
 
   const container: Variants = {

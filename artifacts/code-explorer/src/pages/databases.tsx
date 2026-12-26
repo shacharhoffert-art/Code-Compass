@@ -21,7 +21,7 @@ export default function DatabasesPage() {
     <TrackPage
       titleKey="databasesTitle"
       subtitleKey="databasesSubtitle"
-      documentTitle="Databases & SQL | Code Explorer"
+      documentTitle="Databases & SQL | Code Compass"
       icon={Database}
       color="hsl(160, 84%, 39%)"
       lessons={lessons}

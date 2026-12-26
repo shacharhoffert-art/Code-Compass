@@ -29,11 +29,11 @@ undone: type B
 undone: type A
 empty: True`,
       steps: [
-        "append pushes onto the top and pop removes from that same end, both O(1)",
-        "undo[-1] peeks at the top without removing it",
-        "Last in, first out: 'type B' went in last, so it is undone first",
-        "Check len(stack) == 0 (or just 'not stack') before popping; empty pop raises IndexError",
-        "Real uses: undo history, bracket matching, depth-first search and backtracking",
+        "Lines 3-4 and 7: append pushes onto the top and pop removes from that same end, both O(1)",
+        "Line 5: undo[-1] peeks at the top without removing it",
+        "Lines 4 and 7: Last in, first out: 'type B' went in last, so it is undone first",
+        "Lines 9-10: Check len(stack) == 0 (or just 'not stack') before popping; empty pop raises IndexError",
+        "Lines 1-10: Real uses: undo history, bracket matching, depth-first search and backtracking",
       ],
     },
     {
@@ -58,11 +58,11 @@ done: email
 done: report
 waiting: 1 backup`,
       steps: [
-        "append enqueues at the back, popleft dequeues from the front, both O(1)",
-        "tasks[0] peeks at the front item without removing it",
-        "First in, first out: 'email' arrived first, so it is processed first",
-        "Never use list.pop(0) as a queue; it shifts everything and is O(n) per call",
-        "Real uses: task queues, job schedulers and breadth-first search",
+        "Lines 5 and 10: append enqueues at the back, popleft dequeues from the front, both O(1)",
+        "Line 9: tasks[0] peeks at the front item without removing it",
+        "Lines 5 and 10: First in, first out: 'email' arrived first, so it is processed first",
+        "Line 3: Never use list.pop(0) as a queue; it shifts everything and is O(n) per call",
+        "Lines 1-12: Real uses: task queues, job schedulers and breadth-first search",
       ],
     },
     {
@@ -93,11 +93,11 @@ print("built-in:", bisect.bisect_left(numbers, 23))`,
 10 not found (-1)
 built-in: 5`,
       steps: [
-        "The list must be sorted first; binary search on unsorted data returns nonsense",
-        "Each step checks the middle and discards half the range, giving O(log n)",
-        "lo and hi are the inclusive bounds of the range still worth checking",
-        "When lo passes hi the value is absent, reported here as -1",
-        "In real code use the bisect module: bisect_left gives the insertion point",
+        "Line 15: The list must be sorted first; binary search on unsorted data returns nonsense",
+        "Lines 5-12: Each step checks the middle and discards half the range, giving O(log n)",
+        "Lines 4-5: lo and hi are the inclusive bounds of the range still worth checking",
+        "Line 13: When lo passes hi the value is absent, reported here as -1",
+        "Lines 18-19: In real code use the bisect module: bisect_left gives the insertion point",
       ],
     },
     {
@@ -125,11 +125,11 @@ print("fib(10) =", fib(10))
       output: `5! = 120
 fib(10) = 55`,
       steps: [
-        "Every recursive function needs a base case that returns without calling itself",
-        "Each call must move toward the base case, here by shrinking n",
-        "Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
-        "Memoization with lru_cache turns exponential fib into linear time",
-        "Depth is limited (about 1000 frames by default); use a loop for very deep input",
+        "Lines 4-5 and 10-11: Every recursive function needs a base case that returns without calling itself",
+        "Lines 6 and 12: Each call must move toward the base case, here by shrinking n",
+        "Lines 3-6: Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
+        "Lines 8-12: Memoization with lru_cache turns exponential fib into linear time",
+        "Lines 16-17: Depth is limited (about 1000 frames by default); use a loop for very deep input",
       ],
     },
   ],
@@ -154,11 +154,11 @@ undone: type B
 undone: type A
 empty: true`,
       steps: [
-        "push adds to the top and pop removes from that same end, both O(1)",
-        "undo[undo.length - 1] or undo.at(-1) peeks at the top without removing it",
-        "Last in, first out: 'type B' went in last, so it is undone first",
-        "Check undo.length === 0 before popping; empty pop silently returns undefined",
-        "Real uses: undo history, bracket matching, depth-first search and backtracking",
+        "Lines 3 and 7: push adds to the top and pop removes from that same end, both O(1)",
+        "Line 5: undo[undo.length - 1] or undo.at(-1) peeks at the top without removing it",
+        "Lines 4 and 7: Last in, first out: 'type B' went in last, so it is undone first",
+        "Lines 9-10: Check undo.length === 0 before popping; empty pop silently returns undefined",
+        "Lines 1-10: Real uses: undo history, bracket matching, depth-first search and backtracking",
       ],
     },
     {
@@ -183,11 +183,11 @@ done: email
 done: report
 waiting: 1 backup`,
       steps: [
-        "push enqueues at the back, shift dequeues from the front",
-        "tasks[0] peeks at the front item without removing it",
-        "First in, first out: 'email' arrived first, so it is processed first",
-        "shift() is O(n) because every element moves; use a head index for big queues",
-        "Real uses: task queues, job schedulers and breadth-first search",
+        "Lines 3 and 8: push enqueues at the back, shift dequeues from the front",
+        "Line 7: tasks[0] peeks at the front item without removing it",
+        "Lines 3 and 8: First in, first out: 'email' arrived first, so it is processed first",
+        "Lines 11-12: shift() is O(n) because every element moves; use a head index for big queues",
+        "Lines 1-12: Real uses: task queues, job schedulers and breadth-first search",
       ],
     },
     {
@@ -215,11 +215,11 @@ console.log("10 not found (" + binarySearch(numbers, 10) + ")");
       output: `23 at index 5
 10 not found (-1)`,
       steps: [
-        "The array must be sorted first; binary search on unsorted data returns nonsense",
-        "Each step checks the middle and discards half the range, giving O(log n)",
-        "lo and hi are the inclusive bounds of the range still worth checking",
-        "When lo passes hi the value is absent, reported here as -1",
-        "There is no built-in binary search; includes and indexOf are linear scans",
+        "Line 13: The array must be sorted first; binary search on unsorted data returns nonsense",
+        "Lines 4-8: Each step checks the middle and discards half the range, giving O(log n)",
+        "Lines 2-4: lo and hi are the inclusive bounds of the range still worth checking",
+        "Line 10: When lo passes hi the value is absent, reported here as -1",
+        "Lines 16-17: There is no built-in binary search; includes and indexOf are linear scans",
       ],
     },
     {
@@ -249,11 +249,11 @@ console.log("fib(10) =", fib(10));
       output: `5! = 120
 fib(10) = 55`,
       steps: [
-        "Every recursive function needs a base case that returns without calling itself",
-        "Each call must move toward the base case, here by shrinking n",
-        "Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
-        "Memoization with a Map turns exponential fib into linear time",
-        "Very deep recursion overflows the stack (RangeError); use a loop instead",
+        "Lines 2 and 9: Every recursive function needs a base case that returns without calling itself",
+        "Lines 3 and 11: Each call must move toward the base case, here by shrinking n",
+        "Lines 1-4: Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
+        "Lines 6-13: Memoization with a Map turns exponential fib into linear time",
+        "Lines 18-19: Very deep recursion overflows the stack (RangeError); use a loop instead",
       ],
     },
   ],
@@ -284,11 +284,11 @@ undone: type B
 undone: type A
 empty: true`,
       steps: [
-        "push adds to the top, pop removes it, peek reads it, all O(1)",
-        "Prefer ArrayDeque over the legacy Stack class, as the docs recommend",
-        "Last in, first out: 'type B' went in last, so it is undone first",
-        "Check isEmpty() before popping; empty pop throws NoSuchElementException",
-        "Real uses: undo history, bracket matching, depth-first search and backtracking",
+        "Lines 7-11: push adds to the top, pop removes it, peek reads it, all O(1)",
+        "Lines 5-6: Prefer ArrayDeque over the legacy Stack class, as the docs recommend",
+        "Lines 8 and 11: Last in, first out: 'type B' went in last, so it is undone first",
+        "Lines 13-14: Check isEmpty() before popping; empty pop throws NoSuchElementException",
+        "Lines 1-16: Real uses: undo history, bracket matching, depth-first search and backtracking",
       ],
     },
     {
@@ -318,11 +318,11 @@ done: email
 done: report
 waiting: 1 backup`,
       steps: [
-        "offer enqueues at the back, poll dequeues from the front, both O(1)",
-        "peek reads the front item without removing it",
-        "First in, first out: 'email' arrived first, so it is processed first",
-        "poll and peek return null on an empty queue; remove and element throw instead",
-        "Real uses: task queues, job schedulers and breadth-first search",
+        "Lines 7 and 12: offer enqueues at the back, poll dequeues from the front, both O(1)",
+        "Line 11: peek reads the front item without removing it",
+        "Lines 7 and 12: First in, first out: 'email' arrived first, so it is processed first",
+        "Line 15: poll and peek return null on an empty queue; remove and element throw instead",
+        "Lines 1-17: Real uses: task queues, job schedulers and breadth-first search",
       ],
     },
     {
@@ -356,11 +356,11 @@ public class Main {
 10 not found (-1)
 built-in: 5`,
       steps: [
-        "The array must be sorted first; binary search on unsorted data returns nonsense",
-        "Each step checks the middle and discards half the range, giving O(log n)",
-        "lo + (hi - lo) / 2 avoids the int overflow that (lo + hi) / 2 can hit",
-        "When lo passes hi the value is absent, reported here as -1",
-        "In real code use Arrays.binarySearch; a negative result means absent",
+        "Line 16: The array must be sorted first; binary search on unsorted data returns nonsense",
+        "Lines 6-10: Each step checks the middle and discards half the range, giving O(log n)",
+        "Line 7: lo + (hi - lo) / 2 avoids the int overflow that (lo + hi) / 2 can hit",
+        "Line 12: When lo passes hi the value is absent, reported here as -1",
+        "Lines 19-20: In real code use Arrays.binarySearch; a negative result means absent",
       ],
     },
     {
@@ -394,11 +394,11 @@ public class Main {
       output: `5! = 120
 fib(10) = 55`,
       steps: [
-        "Every recursive method needs a base case that returns without calling itself",
-        "Each call must move toward the base case, here by shrinking n",
-        "Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
-        "Memoization with a HashMap turns exponential fib into linear time",
-        "No tail-call optimization: deep recursion throws StackOverflowError",
+        "Lines 5 and 10: Every recursive method needs a base case that returns without calling itself",
+        "Lines 6 and 12: Each call must move toward the base case, here by shrinking n",
+        "Lines 4-7: Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
+        "Lines 9-14: Memoization with a HashMap turns exponential fib into linear time",
+        "Lines 20-21: No tail-call optimization: deep recursion throws StackOverflowError",
       ],
     },
   ],
@@ -432,11 +432,11 @@ undone: type B
 undone: type A
 empty: true`,
       steps: [
-        "push adds to the top, top peeks at it, pop removes it, all O(1)",
-        "pop returns void, so read top() first and only then pop",
-        "Last in, first out: 'type B' went in last, so it is undone first",
-        "top or pop on an empty stack is undefined behavior; check empty() first",
-        "Real uses: undo history, bracket matching, depth-first search and backtracking",
+        "Lines 8-13: push adds to the top, top peeks at it, pop removes it, all O(1)",
+        "Lines 12-13: pop returns void, so read top() first and only then pop",
+        "Lines 9 and 12-13: Last in, first out: 'type B' went in last, so it is undone first",
+        "Lines 16-17: top or pop on an empty stack is undefined behavior; check empty() first",
+        "Lines 1-19: Real uses: undo history, bracket matching, depth-first search and backtracking",
       ],
     },
     {
@@ -468,11 +468,11 @@ done: email
 done: report
 waiting: 1 backup`,
       steps: [
-        "push enqueues at the back, front peeks, pop dequeues, all O(1)",
-        "pop returns void, so read front() first and only then pop",
-        "First in, first out: 'email' arrived first, so it is processed first",
-        "front or pop on an empty queue is undefined behavior; check empty() first",
-        "Real uses: task queues, job schedulers and breadth-first search",
+        "Lines 8 and 12-14: push enqueues at the back, front peeks, pop dequeues, all O(1)",
+        "Lines 13-14: pop returns void, so read front() first and only then pop",
+        "Lines 8 and 13-14: First in, first out: 'email' arrived first, so it is processed first",
+        "Lines 12-14: front or pop on an empty queue is undefined behavior; check empty() first",
+        "Lines 1-19: Real uses: task queues, job schedulers and breadth-first search",
       ],
     },
     {
@@ -509,11 +509,11 @@ int main() {
 10 not found (-1)
 built-in: 5`,
       steps: [
-        "The container must be sorted first; binary search on unsorted data returns nonsense",
-        "Each step checks the middle and discards half the range, giving O(log n)",
-        "lo + (hi - lo) / 2 avoids the overflow that (lo + hi) / 2 can hit",
-        "When lo passes hi the value is absent, reported here as -1",
-        "In real code use std::lower_bound or std::binary_search from <algorithm>",
+        "Line 18: The container must be sorted first; binary search on unsorted data returns nonsense",
+        "Lines 8-12: Each step checks the middle and discards half the range, giving O(log n)",
+        "Line 9: lo + (hi - lo) / 2 avoids the overflow that (lo + hi) / 2 can hit",
+        "Line 14: When lo passes hi the value is absent, reported here as -1",
+        "Lines 1 and 21-22: In real code use std::lower_bound or std::binary_search from <algorithm>",
       ],
     },
     {
@@ -547,11 +547,11 @@ int main() {
       output: `5! = 120
 fib(10) = 55`,
       steps: [
-        "Every recursive function needs a base case that returns without calling itself",
-        "Each call must move toward the base case, here by shrinking n",
-        "Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
-        "Memoization in a vector turns exponential fib into linear time",
-        "Deep recursion overflows the stack and crashes; use a loop when depth is unbounded",
+        "Lines 6 and 11: Every recursive function needs a base case that returns without calling itself",
+        "Lines 7 and 13: Each call must move toward the base case, here by shrinking n",
+        "Lines 5-8: Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
+        "Lines 10-13 and 18: Memoization in a vector turns exponential fib into linear time",
+        "Lines 20-21: Deep recursion overflows the stack and crashes; use a loop when depth is unbounded",
       ],
     },
   ],
@@ -597,11 +597,11 @@ undone: type B
 undone: type A
 empty: 1`,
       steps: [
-        "top is both the count and the next free slot; the top element is items[top - 1]",
-        "push and pop only move the index, so both are O(1)",
-        "Last in, first out: 'type B' went in last, so it is undone first",
-        "Bounds are manual: push refuses when full, pop returns NULL when empty",
-        "Real uses: undo history, bracket matching, depth-first search and backtracking",
+        "Lines 7-10 and 26: top is both the count and the next free slot; the top element is items[top - 1]",
+        "Lines 12-20: push and pop only move the index, so both are O(1)",
+        "Lines 25 and 27: Last in, first out: 'type B' went in last, so it is undone first",
+        "Lines 13 and 19: Bounds are manual: push refuses when full, pop returns NULL when empty",
+        "Lines 1-31: Real uses: undo history, bracket matching, depth-first search and backtracking",
       ],
     },
     {
@@ -650,11 +650,11 @@ done: email
 done: report
 waiting: 1 backup`,
       steps: [
-        "The back slot is (head + count) % CAPACITY, so indices wrap around the array",
-        "dequeue only advances head; nothing shifts, so both operations are O(1)",
-        "First in, first out: 'email' arrived first, so it is processed first",
-        "count separates full from empty; enqueue refuses when full, dequeue returns NULL when empty",
-        "Real uses: task queues, ring buffers for audio and network data, breadth-first search",
+        "Line 14: The back slot is (head + count) % CAPACITY, so indices wrap around the array",
+        "Lines 19-23: dequeue only advances head; nothing shifts, so both operations are O(1)",
+        "Lines 28 and 32: First in, first out: 'email' arrived first, so it is processed first",
+        "Lines 13 and 20: count separates full from empty; enqueue refuses when full, dequeue returns NULL when empty",
+        "Lines 1-36: Real uses: task queues, ring buffers for audio and network data, breadth-first search",
       ],
     },
     {
@@ -695,11 +695,11 @@ int main(void) {
 10 not found (-1)
 built-in: 5`,
       steps: [
-        "The array must be sorted first; binary search on unsorted data returns nonsense",
-        "Each step checks the middle and discards half the range, giving O(log n)",
-        "lo + (hi - lo) / 2 avoids the overflow that (lo + hi) / 2 can hit",
-        "When lo passes hi the value is absent, reported here as -1",
-        "In real code use bsearch from <stdlib.h>; it returns a pointer or NULL",
+        "Line 20: The array must be sorted first; binary search on unsorted data returns nonsense",
+        "Lines 6-10: Each step checks the middle and discards half the range, giving O(log n)",
+        "Line 7: lo + (hi - lo) / 2 avoids the overflow that (lo + hi) / 2 can hit",
+        "Line 12: When lo passes hi the value is absent, reported here as -1",
+        "Lines 24-26: In real code use bsearch from <stdlib.h>; it returns a pointer or NULL",
       ],
     },
     {
@@ -734,11 +734,11 @@ int main(void) {
       output: `5! = 120
 fib(10) = 55`,
       steps: [
-        "Every recursive function needs a base case that returns without calling itself",
-        "Each call must move toward the base case, here by shrinking n",
-        "Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
-        "A memo table turns exponential fib into linear time",
-        "Deep recursion crashes with no exception to catch; bound the depth or use a loop",
+        "Lines 4 and 12: Every recursive function needs a base case that returns without calling itself",
+        "Lines 5 and 14: Each call must move toward the base case, here by shrinking n",
+        "Lines 3-6: Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
+        "Lines 8-14: A memo table turns exponential fib into linear time",
+        "Lines 21-22: Deep recursion crashes with no exception to catch; bound the depth or use a loop",
       ],
     },
   ],
@@ -773,11 +773,11 @@ undone: type B
 undone: type A
 empty: True`,
       steps: [
-        "Push adds to the top, Pop removes it, Peek reads it, all O(1)",
-        "Count tells you how many items are on the stack",
-        "Last in, first out: 'type B' went in last, so it is undone first",
-        "Pop on empty throws InvalidOperationException; TryPop returns false instead",
-        "Real uses: undo history, bracket matching, depth-first search and backtracking",
+        "Lines 10-14: Push adds to the top, Pop removes it, Peek reads it, all O(1)",
+        "Line 16: Count tells you how many items are on the stack",
+        "Lines 11 and 14: Last in, first out: 'type B' went in last, so it is undone first",
+        "Lines 17-18: Pop on empty throws InvalidOperationException; TryPop returns false instead",
+        "Lines 1-20: Real uses: undo history, bracket matching, depth-first search and backtracking",
       ],
     },
     {
@@ -810,11 +810,11 @@ done: email
 done: report
 waiting: 1 backup`,
       steps: [
-        "Enqueue adds at the back, Dequeue removes from the front, both O(1) amortized",
-        "Peek reads the front item without removing it",
-        "First in, first out: 'email' arrived first, so it is processed first",
-        "Dequeue on empty throws InvalidOperationException; TryDequeue returns false",
-        "Real uses: task queues, job schedulers and breadth-first search",
+        "Lines 10 and 15: Enqueue adds at the back, Dequeue removes from the front, both O(1) amortized",
+        "Line 14: Peek reads the front item without removing it",
+        "Lines 10 and 15: First in, first out: 'email' arrived first, so it is processed first",
+        "Line 18: Dequeue on empty throws InvalidOperationException; TryDequeue returns false",
+        "Lines 1-20: Real uses: task queues, job schedulers and breadth-first search",
       ],
     },
     {
@@ -852,11 +852,11 @@ class Program
 10 not found (-1)
 built-in: 5`,
       steps: [
-        "The array must be sorted first; binary search on unsorted data returns nonsense",
-        "Each step checks the middle and discards half the range, giving O(log n)",
-        "lo + (hi - lo) / 2 avoids the overflow that (lo + hi) / 2 can hit",
-        "When lo passes hi the value is absent, reported here as -1",
-        "In real code use Array.BinarySearch; a negative result means absent",
+        "Line 20: The array must be sorted first; binary search on unsorted data returns nonsense",
+        "Lines 8-13: Each step checks the middle and discards half the range, giving O(log n)",
+        "Line 10: lo + (hi - lo) / 2 avoids the overflow that (lo + hi) / 2 can hit",
+        "Line 15: When lo passes hi the value is absent, reported here as -1",
+        "Lines 23-24: In real code use Array.BinarySearch; a negative result means absent",
       ],
     },
     {
@@ -895,11 +895,11 @@ class Program
       output: `5! = 120
 fib(10) = 55`,
       steps: [
-        "Every recursive method needs a base case that returns without calling itself",
-        "Each call must move toward the base case, here by shrinking n",
-        "Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
-        "Memoization with a Dictionary turns exponential fib into linear time",
-        "StackOverflowException cannot be caught; use a loop when depth is unbounded",
+        "Lines 8 and 14: Every recursive method needs a base case that returns without calling itself",
+        "Lines 9 and 16: Each call must move toward the base case, here by shrinking n",
+        "Lines 6-10: Calls pile onto the call stack and unwind in reverse, multiplying on the way back",
+        "Lines 12-17: Memoization with a Dictionary turns exponential fib into linear time",
+        "Lines 25-26: StackOverflowException cannot be caught; use a loop when depth is unbounded",
       ],
     },
   ],

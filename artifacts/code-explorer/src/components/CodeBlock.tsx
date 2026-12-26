@@ -269,20 +269,37 @@ function tokenize(code: string, lang: string): Token[][] {
   });
 }
 
-/** Syntax-highlighted code body, shared by CodeBlock and CodeWithOutput. Always LTR. */
+/**
+ * Syntax-highlighted code body, shared by CodeBlock and CodeWithOutput.
+ * Always LTR, with small dimmed line numbers so the step-by-step
+ * explanations below can point at exact lines. The numbers are
+ * aria-hidden and not selectable, and copying uses the raw code string,
+ * so they never leak into copied code.
+ */
 export function HighlightedCode({ code, language }: CodeBlockProps) {
   const lang = normalizeLang(language);
   const lines = tokenize(code, lang);
+  const gutterWidth = `${String(lines.length).length}ch`;
   return (
-    <pre dir="ltr" className="text-left">
+    <pre dir="ltr" className="text-left w-max min-w-full">
       <code>
         {lines.map((tokens, i) => (
-          <span key={i} className="block min-h-[1.5em]">
-            {tokens.length === 0
-              ? " "
-              : tokens.map((tok, j) => (
-                  <span key={j} className={getTokenClass(tok.type)}>{tok.text}</span>
-                ))}
+          <span key={i} className="flex min-h-[1.5em]">
+            <span
+              aria-hidden="true"
+              data-line-number={i + 1}
+              className="sticky left-0 z-10 shrink-0 select-none bg-[#1e1e2e] pr-2.5 mr-2.5 border-r border-[#313244] text-right text-[10px] leading-[2.275] text-[#585b70]"
+              style={{ width: `calc(${gutterWidth} + 0.625rem)` }}
+            >
+              {i + 1}
+            </span>
+            <span className="whitespace-pre">
+              {tokens.length === 0
+                ? "\u00a0"
+                : tokens.map((tok, j) => (
+                    <span key={j} className={getTokenClass(tok.type)}>{tok.text}</span>
+                  ))}
+            </span>
           </span>
         ))}
       </code>

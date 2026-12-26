@@ -206,7 +206,18 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
                         {i + 1}
                       </span>
                       <span dir="auto" className="min-w-0 text-start">
-                        {step}
+                        {(() => {
+                          const m = step.match(
+                            /^((?:Line|Lines) [^:]{1,30}:|Before the code:|שור(?:ה|ות) [^:]{1,30}:|לפני הקוד:)\s*/,
+                          );
+                          if (!m) return step;
+                          return (
+                            <>
+                              <strong className="font-semibold text-[#89b4fa]">{m[1]}</strong>{" "}
+                              {step.slice(m[0].length)}
+                            </>
+                          );
+                        })()}
                       </span>
                     </motion.li>
                   ))}

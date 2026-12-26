@@ -56,7 +56,7 @@ export default function ComparePage() {
   const [mobileTab, setMobileTab] = useState<string>(initial.langs[0]);
 
   useEffect(() => {
-    document.title = "Compare | Code Explorer";
+    document.title = "Compare | Code Compass";
   }, []);
 
   useEffect(() => {

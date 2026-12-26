@@ -1,0 +1,15 @@
+{
+  "name": "Code Compass - Learn Programming Languages",
+  "short_name": "Code Compass",
+  "description": "Learn and compare programming languages side by side, in Hebrew and English.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#1E3A8A",
+  "theme_color": "#1E3A8A",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

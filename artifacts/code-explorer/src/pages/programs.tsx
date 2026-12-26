@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { Layers, Table2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { CodeBlock } from "@/components/CodeBlock";
+import { CodeBlock, HighlightedCode } from "@/components/CodeBlock";
 import { getLanguage, LANGUAGE_ORDER } from "@/data/all";
 import { crossPrograms, syntaxDiffs, type CrossProgram } from "@/data/learning";
 import { useI18n } from "@/lib/i18n";
@@ -98,7 +98,7 @@ export default function ProgramsPage() {
   const { t, loc } = useI18n();
 
   useEffect(() => {
-    document.title = "Programs | Code Explorer";
+    document.title = "Programs | Code Compass";
     const hash = window.location.hash.slice(1);
     if (!hash) return;
     const timer = window.setTimeout(() => {
@@ -176,12 +176,12 @@ export default function ProgramsPage() {
                             </span>
                           </td>
                           <td className="px-4 py-3">
-                            <code
+                            <div
                               dir="ltr"
-                              className="block text-left font-mono text-[13px] leading-relaxed whitespace-pre-wrap break-words rounded-md bg-[#1e1e2e] text-[#cdd6f4] px-3 py-2"
+                              className="overflow-x-auto text-left font-mono text-[13px] leading-relaxed rounded-md bg-[#1e1e2e] text-[#cdd6f4] px-3 py-2"
                             >
-                              {row.syntax}
-                            </code>
+                              <HighlightedCode code={row.syntax} language={lang?.name ?? row.langId} />
+                            </div>
                           </td>
                           <td className="px-4 py-3 text-muted-foreground" dir="auto">
                             {loc(row.note)}

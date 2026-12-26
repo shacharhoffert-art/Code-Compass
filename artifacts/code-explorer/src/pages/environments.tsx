@@ -26,7 +26,7 @@ export default function EnvironmentsPage() {
     <TrackPage
       titleKey="environmentsTitle"
       subtitleKey="environmentsSubtitle"
-      documentTitle="Linux & Work Environments | Code Explorer"
+      documentTitle="Linux & Work Environments | Code Compass"
       icon={Terminal}
       color="hsl(32, 95%, 44%)"
       lessons={lessons}

@@ -15,7 +15,7 @@ export default function AlgorithmsPage() {
     <TrackPage
       titleKey="algorithmsTitle"
       subtitleKey="algorithmsSubtitle"
-      documentTitle="Data Structures & Algorithms | Code Explorer"
+      documentTitle="Data Structures & Algorithms | Code Compass"
       icon={Network}
       color="hsl(199, 89%, 48%)"
       lessons={lessons}

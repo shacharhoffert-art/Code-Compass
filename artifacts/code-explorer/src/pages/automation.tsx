@@ -18,7 +18,7 @@ export default function AutomationPage() {
     <TrackPage
       titleKey="automationTitle"
       subtitleKey="automationSubtitle"
-      documentTitle="Automations & Scripts | Code Explorer"
+      documentTitle="Automations & Scripts | Code Compass"
       icon={Bot}
       color="hsl(262, 83%, 58%)"
       lessons={lessons}

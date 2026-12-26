@@ -19,7 +19,7 @@ export default function CraftPage() {
     <TrackPage
       titleKey="craftTitle"
       subtitleKey="craftSubtitle"
-      documentTitle="Software Craft | Code Explorer"
+      documentTitle="Software Craft | Code Compass"
       icon={Hammer}
       color="hsl(340, 82%, 52%)"
       lessons={lessons}

@@ -46,11 +46,11 @@ True
 10 20
 True`,
       steps: [
-        "Assignment copies the reference (the label), never the object itself",
-        "Mutating through one name is visible through every other name for that object",
-        "list(a), a[:] or copy.copy make a real, separate copy when you need one",
-        "Immutable values (int, str, tuple) feel like copies because they cannot change in place",
-        "Test for None with 'is None', not equality, because None is a single shared object",
+        "Line 3: Assignment copies the reference (the label), never the object itself",
+        "Lines 4-5: Mutating through one name is visible through every other name for that object",
+        "Line 8: list(a), a[:] or copy.copy make a real, separate copy when you need one",
+        "Lines 12-15: Immutable values (int, str, tuple) feel like copies because they cannot change in place",
+        "Lines 17-18: Test for None with 'is None', not equality, because None is a single shared object",
       ],
     },
     javascript: {
@@ -84,11 +84,11 @@ true
 10 20
 true object`,
       steps: [
-        "Assignment of an object or array copies the reference, so both names share one object",
-        "Spread [...a] or {...obj} makes a shallow copy: nested objects are still shared",
-        "Primitives are copied by value, changing the copy never touches the original",
-        "=== on objects compares identity, not contents; two equal-looking arrays are not ===",
-        "Use null for 'deliberately no value' and check it with === null",
+        "Line 3: Assignment of an object or array copies the reference, so both names share one object",
+        "Line 8: Spread [...a] or {...obj} makes a shallow copy: nested objects are still shared",
+        "Lines 13-16: Primitives are copied by value, changing the copy never touches the original",
+        "Line 6: === on objects compares identity, not contents; two equal-looking arrays are not ===",
+        "Lines 19-20: Use null for 'deliberately no value' and check it with === null",
       ],
     },
     java: {
@@ -134,11 +134,11 @@ true
 false true
 true`,
       steps: [
-        "Primitives are values: assignment and method calls copy them",
-        "Objects are always on the heap; a variable holds a reference, and that reference is copied by value",
-        "Mutating an object through one reference is visible through all references to it",
-        "Use == only for identity and primitives; use equals for content comparison",
-        "null means 'points at nothing'; calling a method on it throws NullPointerException",
+        "Lines 6-9: Primitives are values: assignment and method calls copy them",
+        "Lines 12-13: Objects are always on the heap; a variable holds a reference, and that reference is copied by value",
+        "Lines 14-15: Mutating an object through one reference is visible through all references to it",
+        "Lines 16 and 25: Use == only for identity and primitives; use equals for content comparison",
+        "Lines 27-29: null means 'points at nothing'; calling a method on it throws NullPointerException",
       ],
     },
     cpp: {
@@ -184,11 +184,11 @@ int main() {
 true
 7`,
       steps: [
-        "A value variable owns its data; assignment copies it",
-        "A reference is a permanent alias: no null, no reseating, no dereference syntax",
-        "A pointer stores an address; & takes an address and * follows it",
-        "Stack objects die at scope exit, heap objects from new live until delete",
-        "Prefer references and smart pointers; raw pointers should not own memory",
+        "Lines 8-11: A value variable owns its data; assignment copies it",
+        "Lines 14-17: A reference is a permanent alias: no null, no reseating, no dereference syntax",
+        "Lines 20-22: A pointer stores an address; & takes an address and * follows it",
+        "Lines 8 and 28-30: Stack objects die at scope exit, heap objects from new live until delete",
+        "Lines 15 and 27: Prefer references and smart pointers; raw pointers should not own memory",
       ],
     },
     c: {
@@ -232,11 +232,11 @@ int main(void) {
 7
 null`,
       steps: [
-        "&x is the address of x; *p is the value stored at the address p holds",
-        "Functions receive copies, so pass &x when the function must change x",
-        "Arrays decay to a pointer to element 0, and p + i steps i elements, not i bytes",
-        "malloc memory lives on the heap until free; leaking or double-freeing is a bug",
-        "Set freed pointers to NULL and never dereference NULL or freed memory",
+        "Lines 11-12: &x is the address of x; *p is the value stored at the address p holds",
+        "Lines 5-6 and 15: Functions receive copies, so pass &x when the function must change x",
+        "Lines 19-20: Arrays decay to a pointer to element 0, and p + i steps i elements, not i bytes",
+        "Lines 22 and 26: malloc memory lives on the heap until free; leaking or double-freeing is a bug",
+        "Lines 23 and 27: Set freed pointers to NULL and never dereference NULL or freed memory",
       ],
     },
     csharp: {
@@ -281,11 +281,11 @@ True
 11
 True`,
       steps: [
-        "Value types (int, struct) copy on assignment and on method calls",
-        "Reference types (class, List, string) share one heap object through copied references",
-        "ref, out and in let a method work on the caller's variable itself",
-        "ReferenceEquals tests identity; Equals and == on strings compare contents",
-        "Nullable reference types (string?) let the compiler warn about possible null",
+        "Lines 12-15: Value types (int, struct) copy on assignment and on method calls",
+        "Lines 18-20: Reference types (class, List, string) share one heap object through copied references",
+        "Lines 7 and 24: ref, out and in let a method work on the caller's variable itself",
+        "Line 22: ReferenceEquals tests identity; Equals and == on strings compare contents",
+        "Lines 27-28: Nullable reference types (string?) let the compiler warn about possible null",
       ],
     },
   },
@@ -321,11 +321,11 @@ index of 80: 2
 slice: [95, 80]
 [1, 'two', 3.0]`,
       steps: [
-        "append is amortized O(1) because the list over-allocates capacity as it grows",
-        "insert and remove in the middle are O(n): elements after the gap shift",
-        "pop() from the end is O(1), pop(0) is O(n); use collections.deque for queues",
-        "Negative indexes count from the end and slices copy a range, end excluded",
-        "sort mutates in place, sorted returns a new list; both accept key and reverse",
+        "Line 2: append is amortized O(1) because the list over-allocates capacity as it grows",
+        "Lines 3-4: insert and remove in the middle are O(n): elements after the gap shift",
+        "Line 5: pop() from the end is O(1), pop(0) is O(n); use collections.deque for queues",
+        "Lines 7 and 13: Negative indexes count from the end and slices copy a range, end excluded",
+        "Line 10: sort mutates in place, sorted returns a new list; both accept key and reverse",
       ],
     },
     javascript: {
@@ -354,11 +354,11 @@ length: 3 last: Maya
 slice: [ 95, 80 ]
 includes 80: true`,
       steps: [
-        "push and pop at the end are the cheap operations; shift/unshift reindex everything",
-        "splice(index, deleteCount, ...items) inserts and removes anywhere, mutating in place",
-        "slice copies a range, end excluded, and leaves the original alone",
-        "Always pass a comparator to sort numbers, the default compares as strings",
-        "at(-1) reads the last element; length is a property, not a method",
+        "Lines 2 and 5: push and pop at the end are the cheap operations; shift/unshift reindex everything",
+        "Lines 3-4: splice(index, deleteCount, ...items) inserts and removes anywhere, mutating in place",
+        "Line 13: slice copies a range, end excluded, and leaves the original alone",
+        "Lines 10 and 12: Always pass a comparator to sort numbers, the default compares as strings",
+        "Line 7: at(-1) reads the last element; length is a property, not a method",
       ],
     },
     java: {
@@ -404,11 +404,11 @@ index of 80: 2
 [95, 70]
 [ready]`,
       steps: [
-        "ArrayList wraps a backing array and grows it by roughly 1.5x when full",
-        "add at the end is amortized O(1); add/remove in the middle shift elements, O(n)",
-        "Declare variables as List<T> and choose ArrayList or LinkedList at construction",
-        "Beware remove(int) versus remove(Object) on a List<Integer>",
-        "ensureCapacity avoids repeated copying when the final size is known",
+        "Lines 5-8: ArrayList wraps a backing array and grows it by roughly 1.5x when full",
+        "Lines 6 and 9-11: add at the end is amortized O(1); add/remove in the middle shift elements, O(n)",
+        "Lines 5 and 15: Declare variables as List<T> and choose ArrayList or LinkedList at construction",
+        "Lines 20-22: Beware remove(int) versus remove(Object) on a List<Integer>",
+        "Lines 25-27: ensureCapacity avoids repeated copying when the final size is known",
       ],
     },
     cpp: {
@@ -448,11 +448,11 @@ Dana Lior popped: Maya
 95 95 80 70 
 size: 4 at(1): 95`,
       steps: [
-        "vector stores elements contiguously by value, like a smart C array",
-        "Growth doubles capacity and moves elements, invalidating iterators and references",
-        "reserve(n) allocates once when you know roughly how many elements are coming",
-        "insert and erase in the middle shift elements and cost O(n)",
-        "operator[] is unchecked and fast; at() bounds-checks and throws",
+        "Line 8: vector stores elements contiguously by value, like a smart C array",
+        "Lines 9-14: Growth doubles capacity and moves elements, invalidating iterators and references",
+        "Line 9: reserve(n) allocates once when you know roughly how many elements are coming",
+        "Lines 15-16: insert and erase in the middle shift elements and cost O(n)",
+        "Lines 25-26: operator[] is unchecked and fast; at() bounds-checks and throws",
       ],
     },
     c: {
@@ -511,11 +511,11 @@ int main(void) {
       output: `len=5 cap=8
 95 95 80 70 `,
       steps: [
-        "Keep data, len and cap together; cap is allocated slots, len is elements used",
-        "Doubling capacity on growth makes append amortized O(1), same trick as vector",
-        "realloc through a temporary pointer so failure does not lose the old buffer",
-        "Removing in the middle shifts the tail left with memmove, O(n)",
-        "The list owns its buffer: exactly one free, then NULL the pointer",
+        "Lines 5-9: Keep data, len and cap together; cap is allocated slots, len is elements used",
+        "Lines 12-17: Doubling capacity on growth makes append amortized O(1), same trick as vector",
+        "Lines 14-16: realloc through a temporary pointer so failure does not lose the old buffer",
+        "Lines 23-26: Removing in the middle shifts the tail left with memmove, O(n)",
+        "Lines 45-46: The list owns its buffer: exactly one free, then NULL the pointer",
       ],
     },
     csharp: {
@@ -557,11 +557,11 @@ count: 3 first: Dana
 index of 80: 2
 ready, capacity 10000`,
       steps: [
-        "List<T> doubles its backing array when full, so Add is amortized O(1)",
-        "Insert and Remove in the middle shift elements and cost O(n)",
-        "Count is elements used, Capacity is allocated slots; set it to avoid regrowth",
-        "^1 indexes from the end and ranges like list[1..3] slice a copy",
-        "Use generic List<T>, never the old untyped ArrayList that boxes values",
+        "Lines 8-9: List<T> doubles its backing array when full, so Add is amortized O(1)",
+        "Lines 10-11: Insert and Remove in the middle shift elements and cost O(n)",
+        "Lines 15 and 23-24: Count is elements used, Capacity is allocated slots; set it to avoid regrowth",
+        "Line 12: ^1 indexes from the end and ranges like list[1..3] slice a copy",
+        "Lines 8 and 17: Use generic List<T>, never the old untyped ArrayList that boxes values",
       ],
     },
   },
@@ -601,11 +601,11 @@ has Maya: True
 Counter({'the': 3, 'cat': 1, 'dog': 1})
 {'D': ['Dana', 'David'], 'M': ['Maya']}`,
       steps: [
-        "The key's hash selects a bucket, giving average O(1) lookup, insert and delete",
-        "Keys must be hashable: str, int and tuple yes, list and dict no",
-        "Dicts preserve insertion order; updating a key does not move it",
-        "get(key, default) avoids KeyError, and 'key in dict' tests membership",
-        "Counter counts and defaultdict groups without manual existence checks",
+        "Lines 4 and 7-9: The key's hash selects a bucket, giving average O(1) lookup, insert and delete",
+        "Lines 3-5: Keys must be hashable: str, int and tuple yes, list and dict no",
+        "Lines 5-6: Dicts preserve insertion order; updating a key does not move it",
+        "Lines 7-8: get(key, default) avoids KeyError, and 'key in dict' tests membership",
+        "Lines 14 and 17-19: Counter counts and defaultdict groups without manual existence checks",
       ],
     },
     javascript: {
@@ -646,11 +646,11 @@ Dana 31
 Maya 28
 [ [ 'the', 2 ], [ 'cat', 1 ] ]`,
       steps: [
-        "Map accepts any key type, tracks size, and iterates in insertion order",
-        "Plain objects coerce keys to strings and inherit prototype keys like toString",
-        "get returns undefined for a missing key; use has to distinguish stored undefined",
-        "Object keys in a Map match by identity, so keep the exact object reference",
-        "WeakMap holds object keys weakly, ideal for per-object metadata and caches",
+        "Lines 6 and 16-18: Map accepts any key type, tracks size, and iterates in insertion order",
+        "Lines 1-25: Plain objects coerce keys to strings and inherit prototype keys like toString",
+        "Lines 7-8: get returns undefined for a missing key; use has to distinguish stored undefined",
+        "Lines 12-14: Object keys in a Map match by identity, so keep the exact object reference",
+        "Lines 1-25: WeakMap holds object keys weakly, ideal for per-object metadata and caches",
       ],
     },
     java: {
@@ -697,11 +697,11 @@ has Maya: true
 the: 3
 {Dana=31, Maya=28}`,
       steps: [
-        "hashCode picks the bucket and equals confirms the key inside it",
-        "Average O(1) get/put; a flooded bucket degrades, so good hash codes matter",
-        "Iteration order is unspecified in HashMap; LinkedHashMap and TreeMap add order",
-        "getOrDefault, putIfAbsent, merge and computeIfAbsent cover the common patterns",
-        "Never mutate a key's equals/hashCode fields while it sits in the map",
+        "Lines 5-9: hashCode picks the bucket and equals confirms the key inside it",
+        "Lines 6 and 11-13: Average O(1) get/put; a flooded bucket degrades, so good hash codes matter",
+        "Lines 16-19 and 28-30: Iteration order is unspecified in HashMap; LinkedHashMap and TreeMap add order",
+        "Lines 12 and 24: getOrDefault, putIfAbsent, merge and computeIfAbsent cover the common patterns",
+        "Lines 1-32: Never mutate a key's equals/hashCode fields while it sits in the map",
       ],
     },
     cpp: {
@@ -750,11 +750,11 @@ Maya found: 28
 the: 3
 Dana=31 Maya=28 `,
       steps: [
-        "unordered_map hashes keys for average O(1); map keeps keys sorted at O(log n)",
-        "operator[] inserts a default value for missing keys, even when only reading",
-        "Use find or contains for lookups that must not modify the map",
-        "at(key) throws out_of_range for a missing key instead of inserting",
-        "Custom keys need std::hash and operator==, or lookups silently fail",
+        "Lines 8 and 30-31: unordered_map hashes keys for average O(1); map keeps keys sorted at O(log n)",
+        "Lines 16-17: operator[] inserts a default value for missing keys, even when only reading",
+        "Lines 21-23: Use find or contains for lookups that must not modify the map",
+        "Line 14: at(key) throws out_of_range for a missing key instead of inserting",
+        "Lines 1-34: Custom keys need std::hash and operator==, or lookups silently fail",
       ],
     },
     c: {
@@ -833,11 +833,11 @@ int main(void) {
 Maya: 28
 Tom: -1`,
       steps: [
-        "A hash function turns the key into a bucket index: hash % bucket_count",
-        "Collisions share a bucket as a linked list, called chaining",
-        "Lookup hashes, then walks one short chain comparing keys with strcmp",
-        "Average O(1) while chains stay short; real tables resize and rehash as they fill",
-        "The table owns copies of keys and nodes, so destroy frees all of them",
+        "Lines 16-20 and 30: A hash function turns the key into a bucket index: hash % bucket_count",
+        "Lines 10 and 37-38: Collisions share a bucket as a linked list, called chaining",
+        "Lines 41-46: Lookup hashes, then walks one short chain comparing keys with strcmp",
+        "Lines 5 and 30-32: Average O(1) while chains stay short; real tables resize and rehash as they fill",
+        "Lines 35 and 49-53: The table owns copies of keys and nodes, so destroy frees all of them",
       ],
     },
     csharp: {
@@ -889,11 +889,11 @@ re-add Tom: False
 Dana, Maya, Tom
 the: 3`,
       steps: [
-        "Keys are located by GetHashCode, then confirmed with Equals",
-        "The indexer throws for missing keys; TryGetValue returns false instead",
-        "TryAdd inserts only when absent, assignment always overwrites",
-        "Iteration order is an implementation detail, sort keys when it matters",
-        "Use ConcurrentDictionary for thread-safe access without manual locking",
+        "Lines 8-14: Keys are located by GetHashCode, then confirmed with Equals",
+        "Lines 17-19: The indexer throws for missing keys; TryGetValue returns false instead",
+        "Lines 14 and 21-22: TryAdd inserts only when absent, assignment always overwrites",
+        "Lines 25-28: Iteration order is an implementation detail, sort keys when it matters",
+        "Lines 1-36: Use ConcurrentDictionary for thread-safe access without manual locking",
       ],
     },
   },
@@ -957,11 +957,11 @@ print(isinstance(dog, Animal), Point(1, 2) == Point(1, 2))`,
 Woof
 True True`,
       steps: [
-        "__init__ is the constructor; self is the instance, passed explicitly",
-        "A leading underscore marks private by convention, properties add validation",
-        "Subclasses override methods and call the parent version through super()",
-        "Protocol gives structural typing: matching methods matter, not the family tree",
-        "@dataclass generates constructor, repr and equality for data classes",
+        "Lines 10-13: __init__ is the constructor; self is the instance, passed explicitly",
+        "Lines 12 and 15-23: A leading underscore marks private by convention, properties add validation",
+        "Lines 29-31: Subclasses override methods and call the parent version through super()",
+        "Lines 5-6 and 40-41: Protocol gives structural typing: matching methods matter, not the family tree",
+        "Lines 34-37: @dataclass generates constructor, repr and equality for data classes",
       ],
     },
     javascript: {
@@ -1002,11 +1002,11 @@ true Animalia
 Woof
 Beep`,
       steps: [
-        "class syntax sits on prototypes; extends links the prototype chain",
-        "#field is genuinely private, unlike the _field naming convention",
-        "super(...) must run before using this in a subclass constructor",
-        "Getters and setters intercept property access for validation",
-        "No interfaces: polymorphism works by duck typing on method shape",
+        "Lines 1 and 16: class syntax sits on prototypes; extends links the prototype chain",
+        "Line 2: #field is genuinely private, unlike the _field naming convention",
+        "Lines 16-18: super(...) must run before using this in a subclass constructor",
+        "Lines 7-11: Getters and setters intercept property access for validation",
+        "Lines 25-27: No interfaces: polymorphism works by duck typing on method shape",
       ],
     },
     java: {
@@ -1062,11 +1062,11 @@ public class Main {
 Rex 4
 true`,
       steps: [
-        "Interfaces declare contracts and may carry default methods; classes implement many",
-        "Abstract classes share fields and code but cannot be instantiated directly",
-        "Private fields with validating setters give real encapsulation",
-        "Constructors chain with super(...), and @Override lets the compiler check you",
-        "Records are immutable data carriers; sealed classes limit the subtype family",
+        "Lines 3-8: Interfaces declare contracts and may carry default methods; classes implement many",
+        "Lines 10-17: Abstract classes share fields and code but cannot be instantiated directly",
+        "Lines 11-12 and 22-24: Private fields with validating setters give real encapsulation",
+        "Lines 29-30: Constructors chain with super(...), and @Override lets the compiler check you",
+        "Line 33: Records are immutable data carriers; sealed classes limit the subtype family",
       ],
     },
     cpp: {
@@ -1113,11 +1113,11 @@ int main() {
       output: `Rex 4 says Woof
 is a Dog: 1`,
       steps: [
-        "Only virtual functions dispatch by dynamic type; the rest bind statically",
-        "A pure virtual function (= 0) makes the class abstract, like an interface",
-        "Always give polymorphic base classes a virtual destructor",
-        "override makes the compiler verify you really override a base function",
-        "Store polymorphic objects via unique_ptr, never by value, to avoid slicing",
+        "Lines 15 and 30-32: Only virtual functions dispatch by dynamic type; the rest bind statically",
+        "Line 15: A pure virtual function (= 0) makes the class abstract, like an interface",
+        "Line 14: Always give polymorphic base classes a virtual destructor",
+        "Line 23: override makes the compiler verify you really override a base function",
+        "Lines 28-29: Store polymorphic objects via unique_ptr, never by value, to avoid slicing",
       ],
     },
     c: {
@@ -1173,11 +1173,11 @@ int main(void) {
       output: `Rex 4 says Woof
 good boy: 1`,
       steps: [
-        "A struct is the object; functions take an explicit self pointer",
-        "Function pointers in the struct form a vtable for polymorphic calls",
-        "Embedding the base struct first allows safe upcasting to the base type",
-        "create/destroy pairs replace constructors and destructors, with manual free",
-        "No access control: encapsulation is a convention, or opaque structs in headers",
+        "Lines 7-10 and 18: A struct is the object; functions take an explicit self pointer",
+        "Lines 10 and 40: Function pointers in the struct form a vtable for polymorphic calls",
+        "Lines 13-16 and 38: Embedding the base struct first allows safe upcasting to the base type",
+        "Lines 24-32 and 43: create/destroy pairs replace constructors and destructors, with manual free",
+        "Lines 7-11: No access control: encapsulation is a convention, or opaque structs in headers",
       ],
     },
     csharp: {
@@ -1240,11 +1240,11 @@ class Program
 Rex 4
 True`,
       steps: [
-        "Interfaces are contracts, possibly with default methods; implement as many as needed",
-        "Abstract classes share state and code; inheritance itself is single",
-        "Properties with validating setters encapsulate fields without boilerplate",
-        "virtual and override are explicit, and sealed closes a class to inheritance",
-        "Records compare by value and suit immutable data transfer objects",
+        "Lines 4-8: Interfaces are contracts, possibly with default methods; implement as many as needed",
+        "Lines 10-19: Abstract classes share state and code; inheritance itself is single",
+        "Lines 21-27: Properties with validating setters encapsulate fields without boilerplate",
+        "Lines 29 and 32-35: virtual and override are explicit, and sealed closes a class to inheritance",
+        "Lines 38 and 49: Records compare by value and suit immutable data transfer objects",
       ],
     },
   },
@@ -1292,11 +1292,11 @@ Dana
 170
 ['not', 'ints']`,
       steps: [
-        "Built-in generics list[int] and dict[str, int] annotate container shapes",
-        "TypeVar plus Generic[T] make your own reusable generic classes and functions",
-        "Annotations are documentation for tools; the runtime ignores them",
-        "Run mypy or pyright in CI to actually get the type-safety benefit",
-        "Protocol annotations describe required methods instead of a concrete class",
+        "Lines 14 and 18: Built-in generics list[int] and dict[str, int] annotate container shapes",
+        "Lines 6 and 14: TypeVar plus Generic[T] make your own reusable generic classes and functions",
+        "Lines 27-29: Annotations are documentation for tools; the runtime ignores them",
+        "Line 27: Run mypy or pyright in CI to actually get the type-safety benefit",
+        "Lines 1-29: Protocol annotations describe required methods instead of a concrete class",
       ],
     },
     javascript: {
@@ -1337,11 +1337,11 @@ Dana
 noam
 42 Dana`,
       steps: [
-        "Dynamic typing means one implementation already serves every type",
-        "Duck typing: if it supports the operations used, it is acceptable",
-        "The cost is no compile-time check; wrong types fail at runtime instead",
-        "JSDoc @template annotations give editors generic-aware checking",
-        "TypeScript is the usual answer when a codebase wants real generics",
+        "Lines 2-6: Dynamic typing means one implementation already serves every type",
+        "Lines 8-14: Duck typing: if it supports the operations used, it is acceptable",
+        "Lines 1-27: The cost is no compile-time check; wrong types fail at runtime instead",
+        "Lines 22-27: JSDoc @template annotations give editors generic-aware checking",
+        "Line 23: TypeScript is the usual answer when a codebase wants real generics",
       ],
     },
     java: {
@@ -1388,11 +1388,11 @@ noam
 4
 true`,
       steps: [
-        "Type parameters are checked by the compiler; wrong types never reach runtime",
-        "Bounds like <T extends Comparable<T>> promise methods the code may call",
-        "The diamond operator <> infers type arguments from the assignment",
-        "Type erasure removes T at runtime, so instanceof List<String> is illegal",
-        "Primitives cannot be type arguments; use Integer, Double and friends",
+        "Lines 25-28: Type parameters are checked by the compiler; wrong types never reach runtime",
+        "Lines 11-13: Bounds like <T extends Comparable<T>> promise methods the code may call",
+        "Lines 18-19: The diamond operator <> infers type arguments from the assignment",
+        "Lines 30-31: Type erasure removes T at runtime, so instanceof List<String> is illegal",
+        "Line 18: Primitives cannot be type arguments; use Integer, Double and friends",
       ],
     },
     cpp: {
@@ -1440,11 +1440,11 @@ int main() {
 noam
 3`,
       steps: [
-        "Each instantiation is real, separately compiled code for that exact type",
-        "No boxing and no virtual dispatch: templates cost nothing at runtime",
-        "Concepts (C++20) state requirements and produce readable error messages",
-        "Definitions normally live in headers so the compiler can instantiate them",
-        "Argument deduction infers types, as in vector scores = {70, 95, 80}",
+        "Lines 25-26: Each instantiation is real, separately compiled code for that exact type",
+        "Lines 25-30: No boxing and no virtual dispatch: templates cost nothing at runtime",
+        "Lines 15-18: Concepts (C++20) state requirements and produce readable error messages",
+        "Lines 1-35: Definitions normally live in headers so the compiler can instantiate them",
+        "Lines 32-33: Argument deduction infers types, as in vector scores = {70, 95, 80}",
       ],
     },
     c: {
@@ -1493,11 +1493,11 @@ max: 9
 MAX(i++, 3) = 6, i = 7
 int double`,
       steps: [
-        "void* plus an element size lets one function handle any type as raw bytes",
-        "Callbacks supply the type-specific part, as qsort does with its comparator",
-        "Macros are textual: MAX(i++, 3) increments twice, a classic trap",
-        "_Generic selects by type at compile time, a small step toward generics",
-        "Nothing checks that the pointer and size match; mistakes corrupt memory",
+        "Lines 5-10 and 21-25: void* plus an element size lets one function handle any type as raw bytes",
+        "Lines 1-35: Callbacks supply the type-specific part, as qsort does with its comparator",
+        "Lines 12-13 and 30: Macros are textual: MAX(i++, 3) increments twice, a classic trap",
+        "Lines 15-17 and 33: _Generic selects by type at compile time, a small step toward generics",
+        "Lines 5 and 21-25: Nothing checks that the pointer and size match; mistakes corrupt memory",
       ],
     },
     csharp: {
@@ -1551,11 +1551,11 @@ Int32 String
 noam
 7`,
       steps: [
-        "Type arguments are checked at compile time and known at runtime (reified)",
-        "Constraints promise capabilities: interfaces, class/struct, new()",
-        "Value types in generics are not boxed, unlike the old ArrayList",
-        "typeof(T) and per-instantiation static fields work because T is real",
-        "Variance (out/in) on interfaces controls safe producer/consumer use",
+        "Lines 28-31: Type arguments are checked at compile time and known at runtime (reified)",
+        "Lines 15 and 24: Constraints promise capabilities: interfaces, class/struct, new()",
+        "Line 28: Value types in generics are not boxed, unlike the old ArrayList",
+        "Lines 9 and 31: typeof(T) and per-instantiation static fields work because T is real",
+        "Lines 1-40: Variance (out/in) on interfaces controls safe producer/consumer use",
       ],
     },
   },
@@ -1603,11 +1603,11 @@ after del: None
 cycle collected: True
 file closed automatically: True`,
       steps: [
-        "Reference counting frees most objects instantly when the last name goes away",
-        "Reference cycles need the cyclic garbage collector, which runs periodically",
-        "weakref observes an object without extending its lifetime, ideal for caches",
-        "__del__ timing is unreliable; never use it to close files or sockets",
-        "Use with blocks for resources that must be released deterministically",
+        "Lines 10-16: Reference counting frees most objects instantly when the last name goes away",
+        "Lines 18-24: Reference cycles need the cyclic garbage collector, which runs periodically",
+        "Lines 12-13: weakref observes an object without extending its lifetime, ideal for caches",
+        "Lines 1-29: __del__ timing is unreliable; never use it to close files or sockets",
+        "Lines 26-29: Use with blocks for resources that must be released deterministically",
       ],
     },
     javascript: {
@@ -1646,11 +1646,11 @@ cached rows: 1000
 1 2
 no manual free exists in JavaScript`,
       steps: [
-        "Tracing GC frees anything unreachable from roots like globals and the stack",
-        "Collection timing is the engine's choice; never rely on it for cleanup",
-        "WeakMap and WeakRef do not keep objects alive, preventing cache leaks",
-        "Closures retain captured variables for as long as the function is reachable",
-        "Common leaks: uncleared intervals, listeners, and unbounded global caches",
+        "Lines 24-26: Tracing GC frees anything unreachable from roots like globals and the stack",
+        "Lines 24-26: Collection timing is the engine's choice; never rely on it for cleanup",
+        "Lines 2-5 and 10-14: WeakMap and WeakRef do not keep objects alive, preventing cache leaks",
+        "Lines 16-22: Closures retain captured variables for as long as the function is reachable",
+        "Lines 8-10: Common leaks: uncleared intervals, listeners, and unbounded global caches",
       ],
     },
     java: {
@@ -1694,11 +1694,11 @@ pinned by list: true
 gc requested; weak may clear at any time
 Dana 30`,
       steps: [
-        "The generational GC assumes most objects die young and collects accordingly",
-        "Unreachable means no path from GC roots: stacks, statics, JNI handles",
-        "Leaks are reachable-but-forgotten objects, often in static collections",
-        "WeakReference and SoftReference support caches that yield to memory pressure",
-        "try-with-resources closes files and connections; GC only handles memory",
+        "Lines 1-31: The generational GC assumes most objects die young and collects accordingly",
+        "Lines 20-24: Unreachable means no path from GC roots: stacks, statics, JNI handles",
+        "Lines 16-19: Leaks are reachable-but-forgotten objects, often in static collections",
+        "Lines 13-14: WeakReference and SoftReference support caches that yield to memory pressure",
+        "Lines 26-29: try-with-resources closes files and connections; GC only handles memory",
       ],
     },
     cpp: {
@@ -1749,11 +1749,11 @@ destroy a
 destroy b
 done`,
       steps: [
-        "RAII: acquisition in the constructor, release in the destructor, tied to scope",
-        "Destructors run during exception unwinding too, so cleanup cannot be skipped",
-        "unique_ptr is sole ownership with zero overhead; prefer it by default",
-        "shared_ptr counts owners; weak_ptr observes and breaks cycles",
-        "Rule of zero: compose self-managing members and write no destructor",
+        "Lines 8-9 and 21-24: RAII: acquisition in the constructor, release in the destructor, tied to scope",
+        "Lines 9 and 24: Destructors run during exception unwinding too, so cleanup cannot be skipped",
+        "Line 22: unique_ptr is sole ownership with zero overhead; prefer it by default",
+        "Lines 14-15 and 29-31: shared_ptr counts owners; weak_ptr observes and breaks cycles",
+        "Lines 1-35: Rule of zero: compose self-managing members and write no destructor",
       ],
     },
     c: {
@@ -1811,11 +1811,11 @@ int main(void) {
       output: `Dana: 90 85 0
 freed and nulled`,
       steps: [
-        "Every allocation has one owner and exactly one free on every path",
-        "Check malloc/calloc for NULL and unwind partial construction on failure",
-        "calloc zeroes memory; realloc grows; free(NULL) is safe",
-        "NULL pointers after free so accidental reuse fails loudly",
-        "Build with -fsanitize=address or run valgrind to catch leaks and overflows",
+        "Lines 29-33 and 43: Every allocation has one owner and exactly one free on every path",
+        "Lines 14 and 17-22: Check malloc/calloc for NULL and unwind partial construction on failure",
+        "Lines 16 and 18: calloc zeroes memory; realloc grows; free(NULL) is safe",
+        "Lines 43-44: NULL pointers after free so accidental reuse fails loudly",
+        "Lines 1-47: Build with -fsanitize=address or run valgrind to catch leaks and overflows",
       ],
     },
     csharp: {
@@ -1869,11 +1869,11 @@ weak target alive now: True
 generation: 0
 Dana`,
       steps: [
-        "Generational GC collects short-lived generation 0 objects most often",
-        "Compaction moves survivors together, so allocation stays a pointer bump",
-        "IDisposable plus using gives deterministic release of unmanaged resources",
-        "Dispose must be idempotent and suppress the finalizer when done",
-        "WeakReference caches yield under memory pressure instead of leaking",
+        "Lines 32-34: Generational GC collects short-lived generation 0 objects most often",
+        "Lines 1-40: Compaction moves survivors together, so allocation stays a pointer bump",
+        "Lines 9-15 and 22-26: IDisposable plus using gives deterministic release of unmanaged resources",
+        "Lines 11-14: Dispose must be idempotent and suppress the finalizer when done",
+        "Lines 28-30: WeakReference caches yield under memory pressure instead of leaking",
       ],
     },
   },
@@ -1911,11 +1911,11 @@ print("threads help I/O waits; the GIL blocks CPU parallelism")`,
       output: `counter: 100000
 threads help I/O waits; the GIL blocks CPU parallelism`,
       steps: [
-        "Threads share memory; the GIL serializes bytecode execution in CPython",
-        "Use threads for I/O-bound waits, multiprocessing for CPU-bound work",
-        "counter += 1 is not atomic, so unsynchronized increments lose updates",
-        "A Lock around the critical section makes the result exact",
-        "join() waits for completion; prefer concurrent.futures for task pools",
+        "Lines 3-4 and 22: Threads share memory; the GIL serializes bytecode execution in CPython",
+        "Line 22: Use threads for I/O-bound waits, multiprocessing for CPU-bound work",
+        "Lines 10-11: counter += 1 is not atomic, so unsynchronized increments lose updates",
+        "Lines 10-11 and 21: A Lock around the critical section makes the result exact",
+        "Lines 18-19: join() waits for completion; prefer concurrent.futures for task pools",
       ],
     },
     javascript: {
@@ -1952,11 +1952,11 @@ main();`,
 Tom=5
 done: no locks needed, one thread runs this code`,
       steps: [
-        "One thread runs JavaScript; the event loop schedules callbacks when waits finish",
-        "No shared-memory races, but blocking the thread freezes UI and timers",
-        "Promise.all starts independent work together and preserves result order",
-        "Awaiting in a loop serializes work that could have run concurrently",
-        "CPU-heavy work belongs in Web Workers or Node worker_threads, via messages",
+        "Lines 2-5 and 21: One thread runs JavaScript; the event loop schedules callbacks when waits finish",
+        "Line 21: No shared-memory races, but blocking the thread freezes UI and timers",
+        "Lines 10-16: Promise.all starts independent work together and preserves result order",
+        "Lines 18-20: Awaiting in a loop serializes work that could have run concurrently",
+        "Lines 1-24: CPU-heavy work belongs in Web Workers or Node worker_threads, via messages",
       ],
     },
     java: {
@@ -1995,11 +1995,11 @@ public class Main {
       output: `synchronized: 100000
 atomic: 100000`,
       steps: [
-        "Threads run truly in parallel, so unsynchronized counter++ loses updates",
-        "synchronized gives mutual exclusion plus visibility of writes",
-        "volatile gives visibility only; it does not make compound actions atomic",
-        "AtomicInteger and friends provide lock-free thread-safe counters",
-        "ExecutorService manages pools; virtual threads suit blocking I/O tasks",
+        "Lines 15-20: Threads run truly in parallel, so unsynchronized counter++ loses updates",
+        "Line 18: synchronized gives mutual exclusion plus visibility of writes",
+        "Lines 1-28: volatile gives visibility only; it does not make compound actions atomic",
+        "Lines 19 and 26: AtomicInteger and friends provide lock-free thread-safe counters",
+        "Lines 12-14: ExecutorService manages pools; virtual threads suit blocking I/O tasks",
       ],
     },
     cpp: {
@@ -2042,11 +2042,11 @@ int main() {
 atomic: 100000
 hardware threads: 1`,
       steps: [
-        "A data race is undefined behavior in C++, not merely a stale value",
-        "lock_guard locks in its constructor and unlocks in its destructor",
-        "atomic<T> gives race-free counters without a mutex",
-        "Join every thread (or use jthread, which joins automatically in C++20)",
-        "Share less: message passing and immutable data avoid most locking",
+        "Lines 9 and 15-19: A data race is undefined behavior in C++, not merely a stale value",
+        "Lines 16-18: lock_guard locks in its constructor and unlocks in its destructor",
+        "Lines 11 and 19: atomic<T> gives race-free counters without a mutex",
+        "Line 25: Join every thread (or use jthread, which joins automatically in C++20)",
+        "Lines 1-31: Share less: message passing and immutable data avoid most locking",
       ],
     },
     c: {
@@ -2084,11 +2084,11 @@ int main(void) {
 }`,
       output: `counter: 100000`,
       steps: [
-        "pthread_create runs a function on a new thread; arguments pass as void*",
-        "pthread_join waits for completion and collects the return value",
-        "A mutex makes the read-modify-write of counter++ safe",
-        "The argument struct must outlive the thread that reads it",
-        "Compile and link with -pthread; C11 stdatomic.h adds atomic types",
+        "Lines 7-8 and 20-21: pthread_create runs a function on a new thread; arguments pass as void*",
+        "Lines 22-23: pthread_join waits for completion and collects the return value",
+        "Lines 10-12: A mutex makes the read-modify-write of counter++ safe",
+        "Lines 19-21: The argument struct must outlive the thread that reads it",
+        "Lines 1-28: Compile and link with -pthread; C11 stdatomic.h adds atomic types",
       ],
     },
     csharp: {
@@ -2129,11 +2129,11 @@ class Program
       output: `lock: 100000
 interlocked: 100000`,
       steps: [
-        "Task.Run queues CPU work on the thread pool; async/await suits I/O waits",
-        "lock provides mutual exclusion and memory visibility for compound actions",
-        "Interlocked performs single atomic operations without locking",
-        "volatile ensures visibility only, it does not make ++ atomic",
-        "Prefer ConcurrentDictionary and immutable data over manual locking",
+        "Lines 11 and 16: Task.Run queues CPU work on the thread pool; async/await suits I/O waits",
+        "Line 20: lock provides mutual exclusion and memory visibility for compound actions",
+        "Line 21: Interlocked performs single atomic operations without locking",
+        "Lines 1-30: volatile ensures visibility only, it does not make ++ atomic",
+        "Lines 1-30: Prefer ConcurrentDictionary and immutable data over manual locking",
       ],
     },
   },
@@ -2172,11 +2172,11 @@ total: 315 average: 78.75
 [180, 140, 190, 120]
 product: 35910000`,
       steps: [
-        "Lambda is one expression; anything bigger deserves a named def",
-        "key=lambda s: s[1] tells sorted, min and max what to compare",
-        "List comprehensions filter and transform in one readable expression",
-        "Generator expressions are lazy and feed sum, any, all directly",
-        "reduce folds to one value; prefer sum or a loop when clearer",
+        "Lines 6 and 18-20: Lambda is one expression; anything bigger deserves a named def",
+        "Line 6: key=lambda s: s[1] tells sorted, min and max what to compare",
+        "Line 10: List comprehensions filter and transform in one readable expression",
+        "Lines 13-15: Generator expressions are lazy and feed sum, any, all directly",
+        "Lines 14 and 20: reduce folds to one value; prefer sum or a loop when clearer",
       ],
     },
     javascript: {
@@ -2217,11 +2217,11 @@ total: 315 average: 78.75
 best: Maya 95
 [ 'Winners: Maya', 'Winners: Dana', 'Winners: Noam' ]`,
       steps: [
-        "Arrow functions capture this from the enclosing scope",
-        "filter, map and reduce chain into readable collection pipelines",
-        "sort mutates and needs a numeric comparator; copy first if order matters",
-        "reduce folds with an accumulator and an explicit starting value",
-        "Each pipeline step allocates; optimize only when measurements demand it",
+        "Lines 21-25: Arrow functions capture this from the enclosing scope",
+        "Lines 9-12 and 15: filter, map and reduce chain into readable collection pipelines",
+        "Lines 9-11: sort mutates and needs a numeric comparator; copy first if order matters",
+        "Line 15: reduce folds with an accumulator and an explicit starting value",
+        "Lines 9-15: Each pipeline step allocates; optimize only when measurements demand it",
       ],
     },
     java: {
@@ -2268,11 +2268,11 @@ total: 315 average: 78.75
 best: Maya 95
 passing: [Dana, Noam, Maya]`,
       steps: [
-        "A lambda implements a functional interface such as Predicate or Function",
-        "Method references (Student::name) shorthand lambdas that just call a method",
-        "Intermediate stream operations are lazy; the terminal one runs the pipeline",
-        "A stream is single-use: reusing it throws IllegalStateException",
-        "Collectors build lists, maps and summaries in one terminal pass",
+        "Lines 14 and 26: A lambda implements a functional interface such as Predicate or Function",
+        "Lines 15-16 and 20: Method references (Student::name) shorthand lambdas that just call a method",
+        "Lines 13-17: Intermediate stream operations are lazy; the terminal one runs the pipeline",
+        "Lines 1-34: A stream is single-use: reusing it throws IllegalStateException",
+        "Lines 28-31: Collectors build lists, maps and summaries in one terminal pass",
       ],
     },
     cpp: {
@@ -2323,11 +2323,11 @@ Maya Dana Noam
 total: 315
 0 1`,
       steps: [
-        "A lambda is a function object; captures decide what it may access",
-        "[&] captures by reference (beware dangling), [=] copies at creation",
-        "Algorithms like sort and accumulate take lambdas as policy parameters",
-        "Ranges views are lazy and composable with the pipe operator",
-        "Generic lambdas (auto parameters) work for several types at once",
+        "Lines 32-35: A lambda is a function object; captures decide what it may access",
+        "Lines 34-35: [&] captures by reference (beware dangling), [=] copies at creation",
+        "Lines 16-17 and 28-29: Algorithms like sort and accumulate take lambdas as policy parameters",
+        "Lines 21-25: Ranges views are lazy and composable with the pipe operator",
+        "Lines 1-38: Generic lambdas (auto parameters) work for several types at once",
       ],
     },
     c: {
@@ -2386,11 +2386,11 @@ int main(void) {
 Maya Dana Noam 
 total: 315`,
       steps: [
-        "Function pointers pass behavior; there are no closures to capture state",
-        "A void* context pointer carries what a lambda would have captured",
-        "qsort and bsearch are the standard library's callback-driven algorithms",
-        "Filter, map and reduce are loops plus callbacks, built by hand",
-        "Comparators must return negative/zero/positive without subtraction overflow",
+        "Lines 7-10 and 13: Function pointers pass behavior; there are no closures to capture state",
+        "Lines 23-25 and 39: A void* context pointer carries what a lambda would have captured",
+        "Line 33: qsort and bsearch are the standard library's callback-driven algorithms",
+        "Lines 15-21: Filter, map and reduce are loops plus callbacks, built by hand",
+        "Lines 7-9: Comparators must return negative/zero/positive without subtraction overflow",
       ],
     },
     csharp: {
@@ -2440,11 +2440,11 @@ total: 315 average: 78.75
 best: Maya 95
 passing count: 3`,
       steps: [
-        "Lambdas become delegates, or expression trees when the target demands it",
-        "LINQ operators chain: Where filters, Select maps, Aggregate folds",
-        "Execution is deferred until enumeration; ToList materializes a snapshot",
-        "Captured variables are shared, so later changes affect the lambda",
-        "MaxBy, Sum and Average cover common reductions without manual loops",
+        "Line 34: Lambdas become delegates, or expression trees when the target demands it",
+        "Lines 18-22 and 25: LINQ operators chain: Where filters, Select maps, Aggregate folds",
+        "Lines 17-22: Execution is deferred until enumeration; ToList materializes a snapshot",
+        "Lines 33-35: Captured variables are shared, so later changes affect the lambda",
+        "Lines 25-29: MaxBy, Sum and Average cover common reductions without manual loops",
       ],
     },
   },
@@ -2484,11 +2484,11 @@ first 90 at: 2
 contains 70: True
 [60, 70, 80, 90, 90]`,
       steps: [
-        "A key function computes what to compare, once per element",
-        "Tuples sort field by field; negate a number for descending order",
-        "Sorting is stable: equal keys keep their original relative order",
-        "bisect binary-searches a sorted list in O(log n) comparisons",
-        "insort inserts in position, but the shift itself is still O(n)",
+        "Line 6: A key function computes what to compare, once per element",
+        "Lines 5-6: Tuples sort field by field; negate a number for descending order",
+        "Lines 9-11: Sorting is stable: equal keys keep their original relative order",
+        "Lines 15-17: bisect binary-searches a sorted list in O(log n) comparisons",
+        "Line 19: insort inserts in position, but the shift itself is still O(n)",
       ],
     },
     javascript: {
@@ -2534,11 +2534,11 @@ console.log("index of 55:", binarySearch(scores, 55));`,
 index of 70: 1
 index of 55: -1`,
       steps: [
-        "A comparator returns negative, zero or positive, never a boolean",
-        "Chain criteria with || : first nonzero comparison decides",
-        "The default sort compares strings, so numbers need (a, b) => a - b",
-        "sort mutates in place; spread-copy first to preserve the original",
-        "Binary search halves the range each step, but requires sorted input",
+        "Lines 9-10: A comparator returns negative, zero or positive, never a boolean",
+        "Lines 9-10: Chain criteria with || : first nonzero comparison decides",
+        "Lines 13-14: The default sort compares strings, so numbers need (a, b) => a - b",
+        "Line 9: sort mutates in place; spread-copy first to preserve the original",
+        "Lines 17-26 and 28: Binary search halves the range each step, but requires sorted input",
       ],
     },
     java: {
@@ -2582,11 +2582,11 @@ index of 70: 1
 55 absent, insertion point: 0
 [Dana, Maya, Noam]`,
       steps: [
-        "Comparator.comparing extracts keys; reversed and thenComparing compose",
-        "comparingInt and friends avoid boxing primitive keys",
-        "List.sort is stable; primitive Arrays.sort is faster but not stable",
-        "binarySearch requires the same ordering used to sort the list",
-        "A negative result encodes the insertion point: -result - 1",
+        "Lines 12-15: Comparator.comparing extracts keys; reversed and thenComparing compose",
+        "Line 13: comparingInt and friends avoid boxing primitive keys",
+        "Line 15: List.sort is stable; primitive Arrays.sort is faster but not stable",
+        "Lines 19-21: binarySearch requires the same ordering used to sort the list",
+        "Lines 22-23: A negative result encodes the insertion point: -result - 1",
       ],
     },
     cpp: {
@@ -2634,11 +2634,11 @@ first 90 at: 2
 contains 70: 1
 contains 55: 0`,
       steps: [
-        "std::sort is introsort: quicksort with heapsort and insertion fallbacks",
-        "stable_sort keeps equal elements in original order, using extra memory",
-        "Comparators must be strict weak orderings: a < b, never a <= b",
-        "lower_bound finds the first position where a value could be inserted",
-        "binary_search answers membership in O(log n) on a sorted range",
+        "Line 14: std::sort is introsort: quicksort with heapsort and insertion fallbacks",
+        "Lines 1-34: stable_sort keeps equal elements in original order, using extra memory",
+        "Lines 14-18 and 33: Comparators must be strict weak orderings: a < b, never a <= b",
+        "Lines 27-28: lower_bound finds the first position where a value could be inserted",
+        "Lines 29-32: binary_search answers membership in O(log n) on a sorted range",
       ],
     },
     c: {
@@ -2692,11 +2692,11 @@ int main(void) {
 70 at index: 1
 55 found: no`,
       steps: [
-        "qsort needs base pointer, count, element size and a comparator",
-        "Comparators return negative, zero or positive for less, equal, greater",
-        "Never return a - b: signed overflow makes extreme values compare wrong",
-        "qsort is not guaranteed stable; equal elements may swap order",
-        "bsearch requires the array sorted by the same comparator",
+        "Lines 24 and 30: qsort needs base pointer, count, element size and a comparator",
+        "Lines 8-13: Comparators return negative, zero or positive for less, equal, greater",
+        "Lines 7 and 11: Never return a - b: signed overflow makes extreme values compare wrong",
+        "Line 24: qsort is not guaranteed stable; equal elements may swap order",
+        "Lines 30 and 35: bsearch requires the array sorted by the same comparator",
       ],
     },
     csharp: {
@@ -2741,11 +2741,11 @@ class Program
 index of 70: 1
 55 absent, insertion point: 0`,
       steps: [
-        "OrderBy/OrderByDescending plus ThenBy chain criteria declaratively",
-        "LINQ ordering is stable and does not mutate the source collection",
-        "List.Sort is in place and faster, but equal elements may reorder",
-        "BinarySearch needs the list sorted with the same comparer",
-        "A negative result is the complement of the insertion point: ~result",
+        "Lines 18-21: OrderBy/OrderByDescending plus ThenBy chain criteria declaratively",
+        "Lines 17-22: LINQ ordering is stable and does not mutate the source collection",
+        "Lines 24-26: List.Sort is in place and faster, but equal elements may reorder",
+        "Lines 26-28: BinarySearch needs the list sorted with the same comparer",
+        "Lines 29-30: A negative result is the complement of the insertion point: ~result",
       ],
     },
   },

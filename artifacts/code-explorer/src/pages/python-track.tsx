@@ -23,7 +23,7 @@ export default function PythonTrackPage() {
     <TrackPage
       titleKey="pythonTrackTitle"
       subtitleKey="pythonTrackSubtitle"
-      documentTitle="Python Track | Code Explorer"
+      documentTitle="Python Track | Code Compass"
       icon={GraduationCap}
       color="hsl(207, 44%, 49%)"
       lessons={lessons}

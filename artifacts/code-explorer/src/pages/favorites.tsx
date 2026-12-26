@@ -15,7 +15,7 @@ export default function FavoritesPage() {
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
-    document.title = "Favorites | Code Explorer";
+    document.title = "Favorites | Code Compass";
   }, []);
 
   const items = useMemo(() => {

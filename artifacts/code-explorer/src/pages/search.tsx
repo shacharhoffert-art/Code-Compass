@@ -46,7 +46,7 @@ export default function SearchPage() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    document.title = "Search | Code Explorer";
+    document.title = "Search | Code Compass";
   }, []);
 
   const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits, trackHits } = useMemo(() => {

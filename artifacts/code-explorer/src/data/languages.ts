@@ -58,11 +58,11 @@ export const languagesData: Language[] = [
 </html>`,
         htmlPreview: `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:sans-serif;padding:20px;background:#fff;color:#222}h1{color:#e34c26}</style></head><body><h1>Hello, World!</h1><p>Welcome to HTML.</p></body></html>`,
         steps: [
-          "<!DOCTYPE html> tells the browser this is HTML5",
-          "<html lang='en'> is the root element, lang sets the language",
-          "<head> contains metadata — title, charset, links to CSS/JS",
-          "<body> contains everything visible on the page",
-          "<h1> is the largest heading, <p> is a paragraph"
+          "Line 1: <!DOCTYPE html> tells the browser this is HTML5",
+          "Line 2: <html lang='en'> is the root element, lang sets the language",
+          "Lines 3-6: <head> contains metadata — title, charset, links to CSS/JS",
+          "Lines 7-10: <body> contains everything visible on the page",
+          "Lines 8-9: <h1> is the largest heading, <p> is a paragraph"
         ]
       },
       {
@@ -259,11 +259,11 @@ export const languagesData: Language[] = [
 </html>`,
         htmlPreview: `<!DOCTYPE html><html><head><style>.card{width:260px;border-radius:12px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.15);font-family:sans-serif}.card-header{background:#e34c26;color:white;padding:16px}.card-body{padding:16px;background:white}.badge{display:inline-block;background:rgba(255,255,255,0.3);border-radius:999px;padding:2px 10px;font-size:12px}button{background:#e34c26;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;width:100%;margin-top:8px}</style></head><body style="padding:20px;background:#f5f5f5"><div class="card"><div class="card-header"><h3 style="margin:0 0 6px">HTML Card</h3><span class="badge">Web</span></div><div class="card-body"><p style="margin:0 0 12px">Build any layout with HTML + CSS.</p><button>Learn More</button></div></div></body></html>`,
         steps: [
-          "<style> block inside <head> — defines CSS rules for the whole page",
-          ".card uses border-radius and box-shadow for a floating card look",
-          ".card-header gets a colored background and white text",
-          "<span class='badge'> applies the .badge class for a pill shape",
-          "button width: 100% makes it fill its container automatically"
+          "Lines 4-37: <style> block inside <head> — defines CSS rules for the whole page",
+          "Lines 7 and 9: .card uses border-radius and box-shadow for a floating card look",
+          "Lines 13-14: .card-header gets a colored background and white text",
+          "Lines 21-27 and 43: <span class='badge'> applies the .badge class for a pill shape",
+          "Line 35: button width: 100% makes it fill its container automatically"
         ]
       }
     ]
@@ -528,11 +528,11 @@ fib(8) = 21
 fib(9) = 34
 fib(40) = 102334155`,
         steps: [
-          "fib_slow(n) calls itself twice — this creates an exponential number of calls",
-          "@lru_cache is a decorator — it wraps the function to cache previous results",
-          "The first time fib(n) is called, it computes and stores the result",
-          "The second time fib(n) is called with the same n, it returns instantly from cache",
-          "This changes complexity from O(2^n) to O(n) — dramatically faster"
+          "Line 7: fib_slow(n) calls itself twice — this creates an exponential number of calls",
+          "Line 10: @lru_cache is a decorator — it wraps the function to cache previous results",
+          "Lines 10-14: The first time fib(n) is called, it computes and stores the result",
+          "Lines 10-14 and 17-20: The second time fib(n) is called with the same n, it returns instantly from cache",
+          "Lines 4-14: This changes complexity from O(2^n) to O(n) — dramatically faster"
         ]
       }
     ]
@@ -812,12 +812,12 @@ loadProfile(-1);`,
         output: `Loaded: Alice | admin
 Error: Invalid ID`,
         steps: [
-          "new Promise((resolve, reject) => ...) creates an async operation",
-          "setTimeout simulates a network delay of 100ms",
-          "resolve(data) means success; reject(error) means failure",
-          "async function lets you use await inside it",
-          "await pauses execution until the Promise resolves or rejects",
-          "try/catch handles both success and error cases cleanly"
+          "Line 3: new Promise((resolve, reject) => ...) creates an async operation",
+          "Lines 4 and 10: setTimeout simulates a network delay of 100ms",
+          "Lines 6 and 8: resolve(data) means success; reject(error) means failure",
+          "Line 15: async function lets you use await inside it",
+          "Line 17: await pauses execution until the Promise resolves or rejects",
+          "Lines 16-22: try/catch handles both success and error cases cleanly"
         ]
       }
     ]
@@ -1075,12 +1075,12 @@ public class Main {
 Evens: [4, 2, 6]
 Max: 9`,
         steps: [
-          "<T extends Comparable<T>> is a generic type parameter — T can be any comparable type",
-          "Arrays.asList() creates a fixed-size List from the array",
-          ".stream() creates a Stream — a pipeline for processing elements",
-          ".filter(n -> n > 3) keeps only elements matching the predicate",
-          ".mapToInt() converts Stream<Integer> to IntStream for numeric ops",
-          ".collect(Collectors.toList()) materializes the stream back into a List"
+          "Line 5: <T extends Comparable<T>> is a generic type parameter — T can be any comparable type",
+          "Line 10: Arrays.asList() creates a fixed-size List from the array",
+          "Lines 13 and 20: .stream() creates a Stream — a pipeline for processing elements",
+          "Line 14: .filter(n -> n > 3) keeps only elements matching the predicate",
+          "Line 15: .mapToInt() converts Stream<Integer> to IntStream for numeric ops",
+          "Line 22: .collect(Collectors.toList()) materializes the stream back into a List"
         ]
       }
     ]
@@ -1390,12 +1390,12 @@ int main() {
 Address: 0x7ffd...
 1 2 3`,
         steps: [
-          "int* ptr = &x — ptr is a pointer, & gets the memory address of x",
-          "*ptr dereferences the pointer — reads the value AT that address",
-          "shared_ptr<Node> uses reference counting — memory freed when count hits 0",
-          "make_shared<Node>(1) allocates a Node on the heap safely",
-          "n1->next = n2 links nodes together (-> dereferences and accesses member)",
-          "When n1, n2, n3 go out of scope, all memory is freed automatically"
+          "Line 14: int* ptr = &x — ptr is a pointer, & gets the memory address of x",
+          "Line 15: *ptr dereferences the pointer — reads the value AT that address",
+          "Line 7: shared_ptr<Node> uses reference counting — memory freed when count hits 0",
+          "Line 19: make_shared<Node>(1) allocates a Node on the heap safely",
+          "Line 22: n1->next = n2 links nodes together (-> dereferences and accesses member)",
+          "Lines 19-21 and 34: When n1, n2, n3 go out of scope, all memory is freed automatically"
         ]
       }
     ]

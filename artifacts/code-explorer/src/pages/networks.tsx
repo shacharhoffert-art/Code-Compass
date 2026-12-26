@@ -18,7 +18,7 @@ export default function NetworksPage() {
     <TrackPage
       titleKey="networksTitle"
       subtitleKey="networksSubtitle"
-      documentTitle="Networks & the Internet | Code Explorer"
+      documentTitle="Networks & the Internet | Code Compass"
       icon={Globe}
       color="hsl(24, 95%, 53%)"
       lessons={lessons}
