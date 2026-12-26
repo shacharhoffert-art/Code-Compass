@@ -108,7 +108,7 @@ export const languagesData: Language[] = [
 <a href="https://example.com">Visit Example</a>
 
 <!-- Link opens new tab -->
-<a href="https://google.com" target="_blank">
+<a href="https://google.com" target="_blank" rel="noopener noreferrer">
   Open Google
 </a>
 

@@ -284,7 +284,7 @@ int main() {
     language: "HTML",
     languageId: "html",
     difficulty: "easy",
-    code: `<a href="page.html" target="_blank">Click</a>`,
+    code: `<a href="page.html" target="_blank" rel="noopener noreferrer">Click</a>`,
     question: "What does target='_blank' do?",
     options: [
       "Opens link in same tab",

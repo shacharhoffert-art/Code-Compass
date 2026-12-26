@@ -13,6 +13,11 @@ import {
   Terminal,
   Workflow,
   Sparkles,
+  Network,
+  Database,
+  Globe,
+  Hammer,
+  Map,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -72,6 +77,51 @@ export default function Home() {
       testId: "link-quick-automation",
       iconClass: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
       hoverClass: "hover:border-violet-500/50",
+    },
+    {
+      href: "/algorithms",
+      icon: Network,
+      title: t("navAlgorithms"),
+      desc: t("quickAlgorithmsDesc"),
+      testId: "link-quick-algorithms",
+      iconClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+      hoverClass: "hover:border-sky-500/50",
+    },
+    {
+      href: "/databases",
+      icon: Database,
+      title: t("navDatabases"),
+      desc: t("quickDatabasesDesc"),
+      testId: "link-quick-databases",
+      iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+      hoverClass: "hover:border-emerald-500/50",
+    },
+    {
+      href: "/networks",
+      icon: Globe,
+      title: t("navNetworks"),
+      desc: t("quickNetworksDesc"),
+      testId: "link-quick-networks",
+      iconClass: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
+      hoverClass: "hover:border-orange-500/50",
+    },
+    {
+      href: "/craft",
+      icon: Hammer,
+      title: t("navCraft"),
+      desc: t("quickCraftDesc"),
+      testId: "link-quick-craft",
+      iconClass: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+      hoverClass: "hover:border-rose-500/50",
+    },
+    {
+      href: "/learning-path",
+      icon: Map,
+      title: t("navLearningPath"),
+      desc: t("quickLearningPathDesc"),
+      testId: "link-quick-learning-path",
+      iconClass: "bg-primary/10 text-primary",
+      hoverClass: "hover:border-primary/50",
     },
     {
       href: "/compare",
@@ -169,7 +219,7 @@ export default function Home() {
           </p>
         </div>
         <motion.div
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
           variants={container}
           initial="hidden"
           whileInView="show"

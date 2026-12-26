@@ -147,7 +147,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
                       }
                     } catch {}
                   }}
-                  sandbox="allow-same-origin"
+                  sandbox=""
                 />
               </div>
             ) : (

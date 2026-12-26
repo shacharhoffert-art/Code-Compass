@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { CodeBlock } from "@/components/CodeBlock";
 import { quizQuestions, type QuizQuestion } from "@/data/quiz";
 import { extraQuizQuestions } from "@/data/quiz-extra";
+import { topicQuizQuestions } from "@/data/quiz-topics";
 import { allLanguages, getLanguage } from "@/data/all";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 
@@ -20,7 +21,7 @@ interface AnswerRecord {
   correct: boolean;
 }
 
-const allQuizQuestions: QuizQuestion[] = [...quizQuestions, ...extraQuizQuestions];
+const allQuizQuestions: QuizQuestion[] = [...quizQuestions, ...extraQuizQuestions, ...topicQuizQuestions];
 
 const DIFF_COLORS: Record<string, string> = {
   easy: "bg-green-500/20 text-green-400 border-green-500/30",

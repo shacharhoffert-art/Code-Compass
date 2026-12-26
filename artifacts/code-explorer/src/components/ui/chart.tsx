@@ -66,8 +66,16 @@ const ChartContainer = React.forwardRef<
 ChartContainer.displayName = "Chart"
 
 const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
+  // Only allow safe CSS variable names and color values: config is
+  // developer supplied, but never interpolate unchecked strings into CSS.
+  const safeKey = /^[A-Za-z0-9_-]+$/
+  const safeColor = /^(#[0-9A-Fa-f]{3,8}|rgba?\([0-9., %]+\)|hsla?\([0-9., %deg]+\))$/
   const colorConfig = Object.entries(config).filter(
-    ([, config]) => config.theme || config.color
+    ([key, config]) =>
+      safeKey.test(key) &&
+      ((config.color && safeColor.test(config.color)) ||
+        (config.theme &&
+          Object.values(config.theme).every((c) => !c || safeColor.test(c))))
   )
 
   if (!colorConfig.length) {

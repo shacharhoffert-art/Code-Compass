@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap, Terminal, Bot } from "lucide-react";
+import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap, Terminal, Bot, Network } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +11,11 @@ import { pythonAdvancedLessons } from "@/data/python-advanced";
 import { advancedFeatures } from "@/data/advanced-languages";
 import { linuxTrack } from "@/data/environments";
 import { automationTrack } from "@/data/automation";
+import { algorithmsTrack } from "@/data/algorithms";
+import { databasesTrack } from "@/data/databases";
+import { networksTrack } from "@/data/networks";
+import { craftTrack } from "@/data/craft";
+import type { TrackLesson } from "@/data/track";
 import { useI18n } from "@/lib/i18n";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
 
@@ -43,7 +48,7 @@ export default function SearchPage() {
     document.title = "Search | Code Explorer";
   }, []);
 
-  const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits } = useMemo(() => {
+  const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits, trackHits } = useMemo(() => {
     const terms = expandQuery(query);
     const empty = {
       operationHits: [] as OperationHit[],
@@ -53,6 +58,7 @@ export default function SearchPage() {
       pythonHits: [] as LearningHit[],
       envHits: [] as LearningHit[],
       automationHits: [] as LearningHit[],
+      trackHits: [] as LearningHit[],
     };
     if (terms.length === 0) return empty;
 
@@ -138,7 +144,7 @@ export default function SearchPage() {
     const pythonHits: LearningHit[] = [...pythonTrack, ...pythonAdvancedLessons]
       .filter((lesson) =>
         matchesQuery(
-          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he}`,
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
           terms,
         ),
       )
@@ -153,7 +159,7 @@ export default function SearchPage() {
     const envHits: LearningHit[] = linuxTrack
       .filter((lesson) =>
         matchesQuery(
-          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he}`,
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
           terms,
         ),
       )
@@ -180,11 +186,34 @@ export default function SearchPage() {
         badge: t("navAutomation"),
       }));
 
-    return { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits };
+    const trackGroups: { lessons: TrackLesson[]; href: string; badge: string }[] = [
+      { lessons: algorithmsTrack, href: "/algorithms", badge: t("navAlgorithms") },
+      { lessons: databasesTrack, href: "/databases", badge: t("navDatabases") },
+      { lessons: networksTrack, href: "/networks", badge: t("navNetworks") },
+      { lessons: craftTrack, href: "/craft", badge: t("navCraft") },
+    ];
+    const trackHits: LearningHit[] = trackGroups.flatMap((group) =>
+      group.lessons
+        .filter((lesson) =>
+          matchesQuery(
+            `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
+            terms,
+          ),
+        )
+        .map((lesson) => ({
+          key: `track-${group.href}-${lesson.id}`,
+          title: loc(lesson.title),
+          description: loc(lesson.description),
+          href: `${group.href}#lesson-${lesson.id}`,
+          badge: group.badge,
+        })),
+    );
+
+    return { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits, trackHits };
   }, [query, loc, t]);
 
   const totalResults =
-    operationHits.length + uniqueHits.length + programHits.length + syntaxHits.length + pythonHits.length + envHits.length + automationHits.length;
+    operationHits.length + uniqueHits.length + programHits.length + syntaxHits.length + pythonHits.length + envHits.length + automationHits.length + trackHits.length;
 
   const groupedResults = operationHits.reduce((acc, curr) => {
     if (!acc[curr.langId]) {
@@ -201,6 +230,7 @@ export default function SearchPage() {
     { title: t("resultsPython"), icon: GraduationCap, hits: pythonHits },
     { title: t("resultsEnvironments"), icon: Terminal, hits: envHits },
     { title: t("resultsAutomation"), icon: Bot, hits: automationHits },
+    { title: t("resultsTracks"), icon: Network, hits: trackHits },
   ];
 
   return (

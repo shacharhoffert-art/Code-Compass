@@ -1,6 +1,7 @@
 import { languagesData, CATEGORIES, type Language, type Operation } from "./languages";
 import { extraLanguages, extraOperationsByLanguage } from "./extra-languages";
 import { advancedOperationsByLanguage } from "./advanced-operations";
+import { compareExtraByLanguage } from "./compare-extra";
 
 export type { Language, Operation };
 
@@ -34,9 +35,10 @@ function withExtraAndAdvanced(lang: Language): Language {
   // comparison matrix and also appear on each language page and in search.
   // mergeOperations drops any id that already exists, so no duplicates.
   const withExtra = mergeOperations(lang.operations, extraOperationsByLanguage[lang.id]);
+  const withAdvanced = mergeOperations(withExtra, advancedOperationsByLanguage[lang.id]);
   return {
     ...lang,
-    operations: mergeOperations(withExtra, advancedOperationsByLanguage[lang.id]),
+    operations: mergeOperations(withAdvanced, compareExtraByLanguage[lang.id]),
   };
 }
 

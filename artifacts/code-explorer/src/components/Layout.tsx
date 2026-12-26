@@ -17,6 +17,11 @@ import {
   GraduationCap,
   Terminal,
   Workflow,
+  Network,
+  Database,
+  Globe,
+  Hammer,
+  Map,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -109,19 +114,29 @@ export function Layout({ children }: { children: React.ReactNode }) {
     }`;
   const languagesActive = location.startsWith("/languages/");
 
+  const trackLinks = [
+    { href: "/learning-path", label: t("navLearningPath"), testId: "nav-learning-path", icon: Map },
+    { href: "/python-track", label: t("navPythonTrack"), testId: "nav-python-track", icon: GraduationCap },
+    { href: "/environments", label: t("navEnvironments"), testId: "nav-environments", icon: Terminal },
+    { href: "/algorithms", label: t("navAlgorithms"), testId: "nav-algorithms", icon: Network },
+    { href: "/databases", label: t("navDatabases"), testId: "nav-databases", icon: Database },
+    { href: "/networks", label: t("navNetworks"), testId: "nav-networks", icon: Globe },
+    { href: "/automation", label: t("navAutomation"), testId: "nav-automation", icon: Workflow },
+    { href: "/craft", label: t("navCraft"), testId: "nav-craft", icon: Hammer },
+  ];
   const mainLinks = [
     { href: "/compare", label: t("navCompare"), testId: "nav-compare", icon: GitCompare },
     { href: "/programs", label: t("navPrograms"), testId: "nav-programs", icon: Code2 },
-    { href: "/python-track", label: t("navPythonTrack"), testId: "nav-python-track", icon: GraduationCap },
-    { href: "/environments", label: t("navEnvironments"), testId: "nav-environments", icon: Terminal },
-    { href: "/automation", label: t("navAutomation"), testId: "nav-automation", icon: Workflow },
+    ...trackLinks,
     { href: "/favorites", label: t("navFavorites"), testId: "nav-favorites", icon: Heart },
     { href: "/search", label: t("navSearch"), testId: "nav-search-link", icon: Search },
   ];
-  // On desktop the search icon button already covers /search, so the
-  // text link only appears in the mobile menu. That keeps the bar
-  // from crowding now that Automation joined the navigation.
-  const desktopLinks = mainLinks.filter((link) => link.href !== "/search");
+  // Desktop keeps the bar uncrowded: tracks live in one dropdown, and the
+  // search icon button already covers /search.
+  const desktopLinks = mainLinks.filter(
+    (link) => link.href !== "/search" && !trackLinks.some((track) => track.href === link.href),
+  );
+  const tracksActive = trackLinks.some((link) => isActive(link.href));
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
@@ -166,6 +181,32 @@ export function Layout({ children }: { children: React.ReactNode }) {
                         <LanguageIcon langId={language.id} icon={language.icon} className="w-4 h-4" />
                       </span>
                       <span dir="ltr">{language.name}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={`group nav-underline flex items-center gap-1 whitespace-nowrap transition-colors duration-200 hover:text-foreground outline-none focus-visible:text-foreground ${
+                  tracksActive ? "text-foreground font-semibold" : "text-muted-foreground"
+                }`}
+                data-testid="nav-tracks"
+                data-active={tracksActive}
+              >
+                {t("navTracks")}
+                <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-60">
+                {trackLinks.map((link) => (
+                  <DropdownMenuItem key={link.href} asChild>
+                    <Link
+                      href={link.href}
+                      className="flex items-center gap-2.5 cursor-pointer"
+                      data-testid={link.testId}
+                    >
+                      <link.icon className="h-4 w-4 flex-none text-muted-foreground" />
+                      {link.label}
                     </Link>
                   </DropdownMenuItem>
                 ))}
