@@ -84,60 +84,86 @@ export default function Home() {
 
   return (
     <div className="flex w-full max-w-full flex-col overflow-x-clip">
-      {/* Small clear title, small designed search, three equal buttons. */}
-      <section className="container mx-auto max-w-4xl px-4 pb-10 pt-10 md:pb-14 md:pt-16">
+      {/* Impressive top: big title, floating language logos, designed
+          search, three equal buttons. The rest of the page is untouched. */}
+      <section className="relative container mx-auto max-w-4xl px-4 pb-12 pt-12 md:pb-16 md:pt-20">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-visible">
+          <motion.div
+            animate={reduceMotion ? undefined : { scale: [1, 1.12, 1], opacity: [0.55, 0.8, 0.55] }}
+            transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -top-10 start-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl rtl:translate-x-1/2 md:h-80 md:w-80"
+          />
+          <motion.div
+            animate={reduceMotion ? undefined : { scale: [1.1, 1, 1.1], opacity: [0.4, 0.65, 0.4] }}
+            transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute top-24 -start-16 h-48 w-48 rounded-full bg-orange-400/10 blur-3xl md:h-64 md:w-64"
+          />
+          <motion.div
+            animate={reduceMotion ? undefined : { scale: [1, 1.15, 1], opacity: [0.35, 0.6, 0.35] }}
+            transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1.5 }}
+            className="absolute top-32 -end-16 h-48 w-48 rounded-full bg-sky-400/10 blur-3xl md:h-64 md:w-64"
+          />
+        </div>
         <motion.div
           variants={container}
           initial="hidden"
           animate="show"
           className="flex flex-col items-center text-center"
         >
-          <motion.div variants={item} className="mb-6 flex items-end justify-center gap-3 md:gap-4" aria-hidden="true">
+          <motion.div variants={item} className="mb-7 flex items-end justify-center gap-3.5 md:mb-9 md:gap-6" aria-hidden="true">
             {allLanguages.map((language, index) => (
               <motion.span
                 key={language.id}
-                animate={reduceMotion ? undefined : { y: [0, -6, 0] }}
+                animate={reduceMotion ? undefined : { y: [0, -8, 0], rotate: [0, index % 2 ? 3 : -3, 0] }}
                 transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut", delay: index * 0.22 }}
                 style={{ color: language.color }}
                 className="flex-none"
               >
-                <LanguageIcon langId={language.id} icon={language.icon} className="h-7 w-7 md:h-9 md:w-9" />
+                <LanguageIcon langId={language.id} icon={language.icon} className="h-8 w-8 drop-shadow-sm md:h-12 md:w-12" />
               </motion.span>
             ))}
           </motion.div>
 
-          <motion.h1 variants={item} className="max-w-2xl text-2xl font-extrabold leading-snug md:text-4xl">
+          <motion.h1 variants={item} className="max-w-3xl text-balance text-[2.55rem] font-black leading-[1.14] tracking-tight md:text-6xl md:leading-[1.1]">
             {t("homeTitle")}
           </motion.h1>
+          <motion.div
+            variants={item}
+            aria-hidden="true"
+            className="mt-5 h-1.5 w-28 rounded-full bg-gradient-to-l from-primary via-sky-500 to-orange-500 rtl:bg-gradient-to-r md:mt-6 md:w-36"
+          />
+          <motion.p variants={item} className="mt-4 max-w-xl text-balance text-base leading-relaxed text-muted-foreground md:mt-5 md:text-lg">
+            {t("homeSubtitle")}
+          </motion.p>
 
-          <motion.div variants={item} className="mt-6 w-full max-w-md">
+          <motion.div variants={item} className="mt-7 w-full max-w-lg md:mt-9">
             <Link
               href="/search"
               data-testid="link-hero-search"
               aria-label={t("heroSearch")}
-              className="group flex min-h-12 items-center gap-2.5 rounded-full border border-border bg-card px-4 py-2.5 text-start shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex min-h-14 items-center gap-3 rounded-full border border-border bg-card/90 px-5 py-3 text-start shadow-lg shadow-primary/5 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Search className="h-4.5 w-4.5 flex-none text-muted-foreground transition-colors group-hover:text-primary" />
-              <span className="min-w-0 flex-1 text-sm text-muted-foreground">{t("homeSearchHint")}</span>
-              <span className="flex-none rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
+              <Search className="h-5 w-5 flex-none text-muted-foreground transition-colors group-hover:text-primary" />
+              <span className="min-w-0 flex-1 text-[15px] text-muted-foreground">{t("homeSearchHint")}</span>
+              <span className="flex-none rounded-full bg-primary px-3.5 py-1.5 text-xs font-bold text-primary-foreground">
                 {t("navSearch")}
               </span>
             </Link>
           </motion.div>
 
-          <motion.div variants={item} className="mt-5 grid w-full max-w-xl grid-cols-3 gap-2.5 md:gap-3">
+          <motion.div variants={item} className="mt-5 grid w-full max-w-xl grid-cols-3 gap-2.5 md:mt-6 md:gap-3.5">
             {mainButtons.map((button) => (
               <Link
                 key={button.href}
                 href={button.href}
                 data-testid={button.testId}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-3 text-center text-sm font-bold transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0 md:flex-row md:gap-2 md:text-base ${
+                className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-3xl px-2 py-3.5 text-center text-sm font-extrabold transition-all duration-300 hover:-translate-y-1 active:translate-y-0 md:min-h-[4.5rem] md:flex-row md:gap-2.5 md:text-lg ${
                   button.primary
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:brightness-110"
-                    : "border-2 border-border bg-card text-foreground hover:border-primary/60"
+                    ? "bg-primary text-primary-foreground shadow-xl shadow-primary/30 hover:brightness-110"
+                    : "border-2 border-border bg-card/90 text-foreground shadow-md shadow-black/[0.03] backdrop-blur hover:border-primary/60 hover:shadow-lg"
                 }`}
               >
-                <button.icon className="h-5 w-5 flex-none" />
+                <button.icon className="h-6 w-6 flex-none" />
                 <span className="leading-tight">{button.label}</span>
               </Link>
             ))}
