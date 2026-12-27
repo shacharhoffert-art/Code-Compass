@@ -58,7 +58,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [showBackToTop, setShowBackToTop] = useState(false);
   // Mobile breadcrumb bar: appears after scrolling up a little, hides again
   // while scrolling down so it never steals reading space.
-  const [showCrumbs, setShowCrumbs] = useState(false);
+  const [, setShowCrumbs] = useState(false);
   const [currentSection, setCurrentSection] = useState<{ id: string; title: string } | null>(null);
   const lastScrollYRef = useRef(0);
   const scrollDeltaRef = useRef(0);
@@ -191,7 +191,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     if (location === "/quiz") return { href: "/quiz", label: t("navQuiz"), ltr: false };
     return null;
   })();
-  const crumbsVisible = showCrumbs && !isMobileMenuOpen && pageCrumb !== null;
+  const crumbsVisible = !isMobileMenuOpen && pageCrumb !== null;
 
   return (
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-background transition-colors duration-300">
@@ -363,25 +363,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
               key="breadcrumbs"
               aria-label={t("mainNav")}
               data-testid="mobile-breadcrumbs"
-              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+              initial={false}
               animate={{ height: "auto", opacity: 1 }}
               exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
-              className="xl:hidden absolute inset-x-0 top-full overflow-hidden border-b border-border/70 bg-background/75 shadow-[0_14px_30px_-14px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/70"
+              className="absolute inset-x-0 top-full overflow-hidden border-b border-border bg-background/95 shadow-[0_8px_20px_-12px_rgba(0,0,0,0.45)] backdrop-blur-md supports-[backdrop-filter]:bg-background/95"
             >
-              <div className="container mx-auto flex items-center gap-1 px-3 py-1 text-sm">
+              <div className="container mx-auto flex items-center gap-0.5 px-3 py-0.5 text-xs">
                 <Link
                   href="/"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
+                  className="inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 font-semibold text-foreground transition-colors hover:bg-muted"
                   data-testid="crumb-home"
                 >
-                  <Home className="h-4 w-4 flex-none" /> {t("homeLabel")}
+                  <Home className="h-3.5 w-3.5 flex-none" /> {t("homeLabel")}
                 </Link>
                 <span aria-hidden="true" className="text-muted-foreground/60">/</span>
                 <Link
                   href={pageCrumb.href}
                   onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                  className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 font-semibold text-foreground transition-colors hover:bg-muted"
+                  className="inline-flex min-h-8 min-w-0 items-center rounded-md px-1.5 font-semibold text-foreground transition-colors hover:bg-muted"
                   data-testid="crumb-page"
                 >
                   <span className="truncate" dir={pageCrumb.ltr ? "ltr" : undefined}>{pageCrumb.label}</span>
@@ -392,7 +392,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <button
                       type="button"
                       onClick={() => document.getElementById(currentSection.id)?.scrollIntoView({ behavior: "smooth" })}
-                      className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 font-medium text-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
+                      className="inline-flex min-h-8 min-w-0 items-center rounded-md px-1.5 font-medium text-foreground transition-colors hover:bg-muted"
                       data-testid="crumb-section"
                     >
                       <span className="truncate" dir="auto">{currentSection.title}</span>
@@ -410,7 +410,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           {isMobileMenuOpen && (
             <motion.div
               id="mobile-menu"
-              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+              initial={false}
               animate={{ height: "auto", opacity: 1 }}
               exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.32, 0.72, 0, 1] }}
