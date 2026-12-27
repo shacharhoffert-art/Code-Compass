@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Dumbbell, ChevronLeft, ChevronRight, Home, Map, ListOrdered } from "lucide-react";
@@ -41,6 +41,8 @@ interface TrackPageProps {
 export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, color, lessons, prerequisite, intro, extra, extraToc }: TrackPageProps) {
   const { t, loc, dir } = useI18n();
   const { open: contentsOpen, toggle: toggleContents } = useAccordionOpen("track-contents");
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const stripRef = useRef<HTMLDivElement>(null);
   const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
 
@@ -55,9 +57,45 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
   }, [documentTitle]);
 
   const jumpTo = (id: string) => {
+    const index = lessons.findIndex((lesson) => lesson.id === id);
+    if (index >= 0) setCurrentIndex(index);
     document.getElementById(`lesson-${id}`)?.scrollIntoView({ behavior: "smooth" });
     window.history.replaceState(null, "", `#lesson-${id}`);
   };
+
+  // Mark the lesson currently on screen in the top strip, and keep its
+  // chip visible inside the strip without scrolling the page itself.
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        let current = 0;
+        lessons.forEach((lesson, index) => {
+          const el = document.getElementById(`lesson-${lesson.id}`);
+          if (el && el.getBoundingClientRect().top <= 180) current = index;
+        });
+        setCurrentIndex((prev) => (prev === current ? prev : current));
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [lessons]);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    const chip = strip?.querySelector<HTMLElement>(`[data-lesson-chip="${currentIndex}"]`);
+    if (!strip || !chip) return;
+    // Center the chip inside the strip only; never scroll the page.
+    const delta =
+      chip.getBoundingClientRect().left -
+      strip.getBoundingClientRect().left -
+      (strip.clientWidth - chip.clientWidth) / 2;
+    strip.scrollBy({ left: delta, behavior: "smooth" });
+  }, [currentIndex]);
 
   const levelGroups: { level: TrackLesson["level"]; items: { lesson: TrackLesson; index: number }[] }[] = [];
   lessons.forEach((lesson, index) => {
@@ -67,8 +105,8 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
   });
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12 max-w-4xl min-w-0">
-      <nav aria-label={t("mainNav")} className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+    <div className="container mx-auto px-4 py-4 md:py-12 max-w-4xl min-w-0">
+      <nav aria-label={t("mainNav")} className="mb-2 md:mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <Link href="/" className="inline-flex min-h-9 items-center gap-1.5 py-1 hover:text-foreground transition-colors">
           <Home className="h-4 w-4" /> {t("homeLabel")}
         </Link>
@@ -80,15 +118,15 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
         <span className="font-semibold text-foreground" aria-current="page">{t(titleKey)}</span>
       </nav>
 
-      <div className="mb-8">
-        <h1 className="text-3xl md:text-4xl font-bold mb-3 flex items-center gap-3">
-          <Icon className="h-9 w-9 shrink-0" style={{ color }} />
+      <div className="mb-3 md:mb-8">
+        <h1 className="text-2xl md:text-4xl font-bold mb-1.5 md:mb-3 flex items-center gap-2.5 md:gap-3">
+          <Icon className="h-7 w-7 md:h-9 md:w-9 shrink-0" style={{ color }} />
           {t(titleKey)}
         </h1>
-        <p className="text-muted-foreground text-lg leading-relaxed max-w-3xl">{t(subtitleKey)}</p>
-        <p className="mt-3 text-sm font-semibold text-muted-foreground">{lessons.length} {t("lessonsInTrack")}</p>
+        <p className="text-muted-foreground text-base md:text-lg leading-relaxed max-w-3xl line-clamp-2 md:line-clamp-none">{t(subtitleKey)}</p>
+        <p className="mt-1.5 md:mt-3 text-sm font-semibold text-muted-foreground">{lessons.length} {t("lessonsInTrack")}</p>
         {prerequisite && (
-          <p className="mt-4 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm leading-relaxed" dir="auto" data-testid="track-prerequisite">
+          <p className="mt-3 md:mt-4 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm leading-relaxed" dir="auto" data-testid="track-prerequisite">
             <span className="font-semibold text-primary">{t("prerequisiteLabel")}: </span>
             <span className="text-muted-foreground">{loc(prerequisite.text)} </span>
             <Link href={prerequisite.href} className="font-semibold text-primary hover:underline">{loc(prerequisite.linkLabel)}</Link>
@@ -96,9 +134,32 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
         )}
       </div>
 
-      {intro}
+      {/* Lessons first: the whole track and moving between lessons are
+          visible immediately on entry, no scrolling needed. */}
+      <nav aria-label={t("trackContents")} data-testid="lesson-strip" className="mb-3 md:mb-5">
+        <div ref={stripRef} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {lessons.map((lesson, index) => (
+            <button
+              key={lesson.id}
+              type="button"
+              data-lesson-chip={index}
+              data-testid={`lesson-chip-${index + 1}`}
+              aria-current={index === currentIndex ? "true" : undefined}
+              onClick={() => jumpTo(lesson.id)}
+              className={`flex min-h-11 max-w-44 shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-sm transition-colors ${
+                index === currentIndex
+                  ? "border-primary bg-primary font-bold text-primary-foreground"
+                  : "border-border/70 bg-card font-medium text-foreground/85 hover:border-primary/60"
+              }`}
+            >
+              <span className="flex-none font-bold">{index + 1}</span>
+              <span dir="auto" className="truncate">{loc(lesson.title)}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
 
-      <div className="mb-12 rounded-2xl border border-border/60 bg-card p-5" data-testid="track-contents">
+      <div className="mb-6 md:mb-12 rounded-2xl border border-border/60 bg-card p-5" data-testid="track-contents">
         <button
           type="button"
           onClick={toggleContents}
@@ -156,6 +217,8 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
         )}
         </>)}
       </div>
+
+      {intro}
 
       <div className="space-y-16">
         {lessons.map((lesson, index) => {

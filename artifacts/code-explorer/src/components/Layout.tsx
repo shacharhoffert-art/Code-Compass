@@ -113,9 +113,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       lastScrollYRef.current = y;
       if (dy !== 0 && Math.sign(dy) !== Math.sign(scrollDeltaRef.current)) scrollDeltaRef.current = 0;
       scrollDeltaRef.current += dy;
-      if (y < 240) setShowCrumbs(false);
-      else if (scrollDeltaRef.current <= -28) setShowCrumbs(true);
-      else if (scrollDeltaRef.current >= 28) setShowCrumbs(false);
+      if (y < 180) setShowCrumbs(false);
+      else if (scrollDeltaRef.current <= -14) setShowCrumbs(true);
+      else if (scrollDeltaRef.current >= 24) setShowCrumbs(false);
       // Which lesson is at the top of the screen right now, for the crumbs.
       const sections = document.querySelectorAll<HTMLElement>('[id^="lesson-"], [id^="cat-"], [id^="op-"], #getting-started, #unique-features');
       let current: { id: string; title: string } | null = null;
@@ -196,7 +196,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-background transition-colors duration-300">
       <header
-        className={`sticky top-0 z-50 w-full border-b relative bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300 ${
+        className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300 ${
           isScrolled ? "border-border shadow-[0_4px_24px_-12px_rgba(0,0,0,0.35)]" : "border-border/40"
         }`}
       >
@@ -367,12 +367,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
               animate={{ height: "auto", opacity: 1 }}
               exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
-              className="xl:hidden absolute inset-x-0 top-full overflow-hidden border-b border-border/60 bg-background shadow-[0_10px_24px_-16px_rgba(0,0,0,0.5)]"
+              className="xl:hidden absolute inset-x-0 top-full overflow-hidden border-b border-border/70 bg-background/75 shadow-[0_14px_30px_-14px_rgba(0,0,0,0.55)] backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/70"
             >
               <div className="container mx-auto flex items-center gap-1 px-3 py-1 text-sm">
                 <Link
                   href="/"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
                   data-testid="crumb-home"
                 >
                   <Home className="h-4 w-4 flex-none" /> {t("homeLabel")}
@@ -392,7 +392,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     <button
                       type="button"
                       onClick={() => document.getElementById(currentSection.id)?.scrollIntoView({ behavior: "smooth" })}
-                      className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 font-medium text-foreground/80 transition-colors hover:bg-muted/80 hover:text-foreground"
                       data-testid="crumb-section"
                     >
                       <span className="truncate" dir="auto">{currentSection.title}</span>

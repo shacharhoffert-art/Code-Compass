@@ -43,13 +43,13 @@ export default function PythonTrackPage() {
   }, {} as Record<string, typeof language.operations>);
 
   const intro = (
-    <div className="mb-12 space-y-10">
-      <div className="flex items-center gap-5 rounded-2xl border border-border/60 bg-card p-5">
+    <div className="mb-8 md:mb-12 space-y-8 md:space-y-10">
+      <div className="flex items-center gap-4 md:gap-5 rounded-2xl border border-border/60 bg-card p-4 md:p-5">
         <div
           className="shrink-0 rounded-2xl border border-border/50 bg-background/50 p-4 shadow-sm"
           style={{ color: language.color }}
         >
-          <LanguageIcon langId={language.id} icon={language.icon} className="h-16 w-16" />
+          <LanguageIcon langId={language.id} icon={language.icon} className="h-10 w-10 md:h-16 md:w-16" />
         </div>
         <div className="min-w-0">
           <p className="text-2xl font-extrabold tracking-tight" dir="ltr">
@@ -60,7 +60,7 @@ export default function PythonTrackPage() {
               {language.tagline}
             </p>
           )}
-          <p className="mt-2 leading-relaxed text-muted-foreground" dir="auto">
+          <p className="mt-2 leading-relaxed text-muted-foreground line-clamp-2 md:line-clamp-none" dir="auto">
             {language.description}
           </p>
         </div>

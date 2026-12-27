@@ -85,25 +85,25 @@ export default function LanguagePage() {
 
   return (
     <div className="pb-20">
-      <div className="relative pt-20 pb-16 md:pt-28 md:pb-24 border-b border-border/40 overflow-hidden">
+      <div className="relative pt-5 pb-5 md:pt-28 md:pb-24 border-b border-border/40 overflow-hidden">
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundColor: language.color }} />
 
         <div className="container mx-auto px-4 relative z-10">
           <Link href="/">
-            <Button variant="ghost" className="mb-8 -ms-4 text-muted-foreground hover:text-foreground" data-testid="btn-back-home">
+            <Button variant="ghost" className="mb-3 md:mb-8 -ms-4 text-muted-foreground hover:text-foreground" data-testid="btn-back-home">
               <BackArrow className="w-4 h-4 me-2" /> {t("backHome")}
             </Button>
           </Link>
 
-          <div className="flex flex-col md:flex-row items-center md:items-start gap-8 text-center md:text-start">
+          <div className="flex flex-row items-center md:items-start gap-4 md:gap-8 text-start">
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 200, damping: 20 }}
-              className="p-6 rounded-3xl bg-background/50 backdrop-blur-sm border border-border/50 shadow-xl shrink-0"
+              className="p-3 md:p-6 rounded-2xl md:rounded-3xl bg-background/50 backdrop-blur-sm border border-border/50 shadow-xl shrink-0"
               style={{ color: language.color }}
             >
-              <LanguageIcon langId={language.id} icon={language.icon} className="w-24 h-24" />
+              <LanguageIcon langId={language.id} icon={language.icon} className="w-12 h-12 md:w-24 md:h-24" />
             </motion.div>
 
             <div className="max-w-2xl min-w-0">
@@ -111,7 +111,7 @@ export default function LanguagePage() {
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.1 }}
-                className="text-4xl md:text-6xl font-extrabold tracking-tight mb-2"
+                className="text-3xl md:text-6xl font-extrabold tracking-tight mb-1 md:mb-2"
                 dir="ltr"
               >
                 {language.name}
@@ -122,7 +122,7 @@ export default function LanguagePage() {
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: 0.15 }}
-                  className="text-sm font-semibold uppercase tracking-widest mb-4"
+                  className="text-xs md:text-sm font-semibold uppercase tracking-widest mb-1.5 md:mb-4"
                   style={{ color: language.color }}
                 >
                   {language.tagline}
@@ -133,7 +133,7 @@ export default function LanguagePage() {
                 initial={{ y: 20, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.2 }}
-                className="text-xl text-muted-foreground leading-relaxed"
+                className="text-base md:text-xl text-muted-foreground leading-relaxed line-clamp-2 md:line-clamp-none"
               >
                 {language.description}
               </motion.p>
@@ -142,7 +142,29 @@ export default function LanguagePage() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-12 flex flex-col md:flex-row gap-12">
+      {/* Topics first on mobile: every topic and moving between them is
+          visible immediately on entry, no scrolling needed. */}
+      <nav aria-label={t("contents")} data-testid="topic-strip" className="md:hidden border-b border-border/40">
+        <div className="flex gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {tocItems.map((item, index) => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              data-testid={`topic-chip-${item.id}`}
+              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 py-2 text-sm transition-colors ${
+                index === 0
+                  ? "border-primary bg-primary font-bold text-primary-foreground"
+                  : "border-border/70 bg-card font-medium text-foreground/85"
+              }`}
+            >
+              <span className="flex-none font-bold">{index + 1}</span>
+              <span dir="auto" className="whitespace-nowrap">{item.label}</span>
+            </a>
+          ))}
+        </div>
+      </nav>
+
+      <div className="container mx-auto px-4 py-6 md:py-12 flex flex-col md:flex-row gap-12">
         <aside className="hidden md:block w-56 shrink-0">
           <div className="sticky top-24 space-y-1">
             <h3 className="font-semibold text-xs tracking-wider uppercase text-muted-foreground mb-4 flex items-center gap-2">
