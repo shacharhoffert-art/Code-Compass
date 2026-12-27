@@ -43,30 +43,8 @@ export default function PythonTrackPage() {
     return acc;
   }, {} as Record<string, typeof language.operations>);
 
-  const intro = (
-    <div className="mb-8 md:mb-12 space-y-8 md:space-y-10">
-      <div className="flex items-center gap-4 md:gap-5 rounded-2xl border border-border/60 bg-card p-4 md:p-5">
-        <div
-          className="shrink-0 rounded-2xl border border-border/50 bg-background/50 p-4 shadow-sm"
-          style={{ color: language.color }}
-        >
-          <LanguageIcon langId={language.id} icon={language.icon} className="h-10 w-10 md:h-16 md:w-16" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-2xl font-extrabold tracking-tight" dir="ltr">
-            Python
-          </p>
-          {language.tagline && (
-            <p className="mt-1 text-xs font-semibold uppercase tracking-widest" dir="ltr" style={{ color: language.color }}>
-              {language.tagline}
-            </p>
-          )}
-          <p className="mt-2 leading-relaxed text-muted-foreground line-clamp-2 md:line-clamp-none" dir="auto">
-            {language.description}
-          </p>
-        </div>
-      </div>
-
+  const extra = (
+    <div className="mt-20 space-y-16">
       {start && (
         <section id="getting-started" className="scroll-mt-28" data-testid="python-getting-started">
           <h2 className="mb-6 flex items-center gap-3 border-b border-border/40 pb-2 text-3xl font-bold">
@@ -117,11 +95,7 @@ export default function PythonTrackPage() {
           </div>
         </section>
       )}
-    </div>
-  );
 
-  const extra = (
-    <div className="mt-20 space-y-16">
       <div>
         <h2 className="mb-2 text-3xl font-bold">{t("pythonReferenceTitle")}</h2>
         <p className="text-muted-foreground">{t("pythonReferenceSubtitle")}</p>
@@ -188,13 +162,15 @@ export default function PythonTrackPage() {
 
   return (
     <TrackPage
+      trackId="/python-track"
       titleKey="pythonTrackTitle"
       subtitleKey="pythonTrackSubtitle"
       documentTitle="Python | Code Compass"
       icon={GraduationCap}
       color="hsl(207, 44%, 49%)"
+      heroName="Python"
+      logo={<LanguageIcon langId="python" icon={language.icon} className="h-16 w-16 md:h-24 md:w-24" />}
       lessons={lessons}
-      intro={intro}
       extra={extra}
       extraToc={[
         ...(start ? [{ id: "getting-started", label: t("gettingStarted") }] : []),

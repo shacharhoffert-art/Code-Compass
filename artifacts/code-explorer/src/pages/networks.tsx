@@ -16,6 +16,7 @@ const lessons = orderLessons(networksTrack, [
 export default function NetworksPage() {
   return (
     <TrackPage
+      trackId="/networks"
       titleKey="networksTitle"
       subtitleKey="networksSubtitle"
       documentTitle="Networks & the Internet | Code Compass"

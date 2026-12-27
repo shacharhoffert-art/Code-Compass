@@ -17,6 +17,7 @@ const lessons = orderLessons(craftTrack, [
 export default function CraftPage() {
   return (
     <TrackPage
+      trackId="/craft"
       titleKey="craftTitle"
       subtitleKey="craftSubtitle"
       documentTitle="Software Craft | Code Compass"

@@ -19,6 +19,7 @@ const lessons = orderLessons(databasesTrack, [
 export default function DatabasesPage() {
   return (
     <TrackPage
+      trackId="/databases"
       titleKey="databasesTitle"
       subtitleKey="databasesSubtitle"
       documentTitle="Databases & SQL | Code Compass"

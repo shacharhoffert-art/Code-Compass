@@ -16,6 +16,7 @@ const lessons = orderLessons(automationTrack, [
 export default function AutomationPage() {
   return (
     <TrackPage
+      trackId="/automation"
       titleKey="automationTitle"
       subtitleKey="automationSubtitle"
       documentTitle="Automations & Scripts | Code Compass"

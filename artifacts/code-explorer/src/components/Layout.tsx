@@ -516,7 +516,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </footer>
 
       <AnimatePresence>
-        {showBackToTop && (
+        {/* Learning pages get a next-lesson button instead of back-to-top. */}
+        {showBackToTop &&
+          !["/python-track", "/environments", "/automation", "/algorithms", "/databases", "/networks", "/craft"].includes(location) &&
+          !location.startsWith("/languages/") && (
           <motion.button
             type="button"
             initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.9 }}

@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BiText } from "@/components/BiText";
 import { useRoute, Link } from "wouter";
-import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, BookOpen, Rocket, Sparkles, Terminal } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowLeft, ArrowRight, BookOpen, ChevronDown, ListOrdered, Play, Rocket, Sparkles, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
@@ -18,6 +18,8 @@ export default function LanguagePage() {
   const [match, params] = useRoute("/languages/:lang");
   const { t, loc, categoryName, dir } = useI18n();
   const BackArrow = dir === "rtl" ? ArrowRight : ArrowLeft;
+  const reduceMotion = useReducedMotion();
+  const [topicsOpen, setTopicsOpen] = useState(false);
 
   const language = useMemo(() => {
     if (!match || !params?.lang) return null;
@@ -86,62 +88,123 @@ export default function LanguagePage() {
 
   return (
     <div className="pb-20">
-      <div className="relative pt-5 pb-5 md:pt-28 md:pb-24 border-b border-border/40 overflow-hidden">
-        <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundColor: language.color }} />
+      <div className="container mx-auto max-w-4xl px-4 pt-4 md:pt-10">
+        <Link href="/">
+          <Button variant="ghost" className="mb-3 -ms-4 min-h-11 text-muted-foreground hover:text-foreground" data-testid="btn-back-home">
+            <BackArrow className="me-2 h-4 w-4" /> {t("backHome")}
+          </Button>
+        </Link>
 
-        <div className="container mx-auto px-4 relative z-10">
-          <Link href="/">
-            <Button variant="ghost" className="mb-3 md:mb-8 -ms-4 text-muted-foreground hover:text-foreground" data-testid="btn-back-home">
-              <BackArrow className="w-4 h-4 me-2" /> {t("backHome")}
-            </Button>
-          </Link>
-
-          <div className="flex flex-row items-center md:items-start gap-4 md:gap-8 text-start">
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 20 }}
-              className="p-3 md:p-6 rounded-2xl md:rounded-3xl bg-background/50 backdrop-blur-sm border border-border/50 shadow-xl shrink-0"
-              style={{ color: language.color }}
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.45, ease: "easeOut" }}
+          className="flex items-center gap-4 md:gap-6"
+        >
+          <motion.div
+            initial={reduceMotion ? false : { scale: 0.85, opacity: 0, rotate: -4 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 16, delay: 0.05 }}
+            className="flex-none"
+            style={{ color: language.color }}
+            aria-hidden="true"
+          >
+            <LanguageIcon langId={language.id} icon={language.icon} className="h-16 w-16 md:h-24 md:w-24" />
+          </motion.div>
+          <div className="min-w-0">
+            <h1
+              className="text-4xl font-extrabold leading-none md:text-6xl"
+              dir="ltr"
+              style={{ textAlign: dir === "rtl" ? "right" : "left" }}
             >
-              <LanguageIcon langId={language.id} icon={language.icon} className="w-12 h-12 md:w-24 md:h-24" />
-            </motion.div>
-
-            <div className="max-w-2xl min-w-0">
-              <motion.h1
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.1 }}
-                className="text-3xl md:text-6xl font-extrabold tracking-tight mb-1 md:mb-2"
-                dir="ltr"
-              >
-                {language.name}
-              </motion.h1>
-
-              {language.tagline && (
-                <motion.p
-                  dir="ltr"
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.15 }}
-                  className="text-xs md:text-sm font-semibold uppercase tracking-widest mb-1.5 md:mb-4"
-                  style={{ color: language.color }}
-                >
-                  {language.tagline}
-                </motion.p>
-              )}
-
-              <motion.p
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.2 }}
-                className="text-base md:text-xl text-muted-foreground leading-relaxed line-clamp-2 md:line-clamp-none"
-              >
-                {language.description}
-              </motion.p>
-            </div>
+              {language.name}
+            </h1>
+            <p className="mt-2 text-base font-bold md:text-xl" style={{ color: language.color }}>
+              {t("courseFromZero")}
+            </p>
           </div>
+        </motion.div>
+
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.12, ease: "easeOut" }}
+        >
+          <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">
+            {language.description}
+          </p>
+          <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            {t("coursePromise")}
+          </p>
+        </motion.div>
+
+        {/* Exactly two buttons: all topics first, then let's start. */}
+        <div className="mb-3 mt-5 grid grid-cols-2 gap-3 md:mb-4 md:max-w-xl">
+          <button
+            type="button"
+            onClick={() => setTopicsOpen((open) => !open)}
+            aria-expanded={topicsOpen}
+            data-testid="btn-all-topics"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-base font-bold transition-all hover:-translate-y-0.5 active:translate-y-0"
+            style={{ borderColor: language.color, color: language.color }}
+          >
+            <ListOrdered className="h-5 w-5 flex-none" />
+            {t("allTopics")}
+            <ChevronDown className={`h-4 w-4 flex-none transition-transform duration-300 ${topicsOpen ? "rotate-180" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const first = tocItems.find((item) => item.id !== "getting-started") ?? tocItems[0];
+              if (first) document.getElementById(first.id)?.scrollIntoView({ behavior: "smooth" });
+            }}
+            data-testid="btn-lets-start"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 py-3 text-base font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0"
+            style={{ backgroundColor: language.color, boxShadow: `0 12px 28px -12px ${language.color}` }}
+          >
+            <Play className="h-5 w-5 flex-none" />
+            {t("letsStart")}
+          </button>
         </div>
+
+        <AnimatePresence initial={false}>
+          {topicsOpen && (
+            <motion.div
+              key="topics"
+              data-testid="language-topics"
+              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.32, ease: [0.32, 0.72, 0, 1] }}
+              className="overflow-hidden"
+            >
+              <ol className="mb-5 grid gap-1 rounded-3xl border border-border/60 bg-card p-4 sm:grid-cols-2 md:p-6">
+                {tocItems.map((item, index) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTopicsOpen(false);
+                        document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth" });
+                        window.history.replaceState(null, "", `#${item.id}`);
+                      }}
+                      data-testid={`topics-item-${item.id}`}
+                      className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm transition-colors hover:bg-muted"
+                    >
+                      <span
+                        className="flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold text-white"
+                        style={{ backgroundColor: language.color }}
+                      >
+                        {index + 1}
+                      </span>
+                      <span dir="auto" className="min-w-0">{item.label}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Topics first on mobile: every topic and moving between them is
@@ -186,67 +249,6 @@ export default function LanguagePage() {
         </aside>
 
         <div className="flex-1 space-y-16 min-w-0">
-          {start && (
-            <motion.section
-              id="getting-started"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              className="scroll-mt-24"
-            >
-              <h2 className="text-3xl font-bold mb-6 pb-2 border-b border-border/40 flex items-center gap-3 w-full">
-                <Rocket className="w-7 h-7 shrink-0" style={{ color: language.color }} />
-                {t("gettingStarted")}
-              </h2>
-
-              <div className="space-y-8">
-                {start.install.length > 0 && (
-                  <div>
-                    <h3 className="text-xl font-semibold mb-3">{t("installSteps")}</h3>
-                    <ol className="space-y-2.5">
-                      {start.install.map((step, i) => (
-                        <li key={i} className="flex gap-3 text-muted-foreground">
-                          <span
-                            className="flex-none w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5"
-                            style={{ backgroundColor: language.color }}
-                          >
-                            {i + 1}
-                          </span>
-                          <span dir="auto" className="min-w-0"><BiText text={loc(step)} /></span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
-
-                <div>
-                  <h3 className="text-xl font-semibold mb-3">{t("firstProgram")}</h3>
-                  <CodeBlock code={start.firstProgram} language={language.name} title={t("firstProgram")} description={language.description} />
-                </div>
-
-                {start.runCommand && (
-                  <div>
-                    <h3 className="text-xl font-semibold mb-3 flex items-center gap-2">
-                      <Terminal className="w-5 h-5" /> {t("runIt")}
-                    </h3>
-                    <CodeBlock code={start.runCommand} language="shell" />
-                  </div>
-                )}
-
-                {start.notes.length > 0 && (
-                  <div className="rounded-xl border border-border/50 bg-muted/20 p-5">
-                    <h3 className="text-base font-semibold mb-3">{t("notes")}</h3>
-                    <ul className="space-y-2 text-sm text-muted-foreground list-disc ps-5">
-                      {start.notes.map((note, i) => (
-                        <li key={i} dir="auto"><BiText text={loc(note)} /></li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </motion.section>
-          )}
-
           {Object.entries(operationsByCategory).map(([category, operations]) => (
             <motion.section
               key={category}
@@ -318,6 +320,67 @@ export default function LanguagePage() {
               </div>
             </motion.section>
           )}
+          {start && (
+            <motion.section
+              id="getting-started"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-100px" }}
+              className="scroll-mt-24"
+            >
+              <h2 className="text-3xl font-bold mb-6 pb-2 border-b border-border/40 flex items-center gap-3 w-full">
+                <Rocket className="w-7 h-7 shrink-0" style={{ color: language.color }} />
+                {t("gettingStarted")}
+              </h2>
+
+              <div className="space-y-8">
+                {start.install.length > 0 && (
+                  <div>
+                    <h3 className="text-xl font-semibold mb-3">{t("installSteps")}</h3>
+                    <ol className="space-y-2.5">
+                      {start.install.map((step, i) => (
+                        <li key={i} className="flex gap-3 text-muted-foreground">
+                          <span
+                            className="flex-none w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white mt-0.5"
+                            style={{ backgroundColor: language.color }}
+                          >
+                            {i + 1}
+                          </span>
+                          <span dir="auto" className="min-w-0"><BiText text={loc(step)} /></span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="text-xl font-semibold mb-3">{t("firstProgram")}</h3>
+                  <CodeBlock code={start.firstProgram} language={language.name} title={t("firstProgram")} description={language.description} />
+                </div>
+
+                {start.runCommand && (
+                  <div>
+                    <h3 className="text-xl font-semibold mb-3 flex items-center gap-2">
+                      <Terminal className="w-5 h-5" /> {t("runIt")}
+                    </h3>
+                    <CodeBlock code={start.runCommand} language="shell" />
+                  </div>
+                )}
+
+                {start.notes.length > 0 && (
+                  <div className="rounded-xl border border-border/50 bg-muted/20 p-5">
+                    <h3 className="text-base font-semibold mb-3">{t("notes")}</h3>
+                    <ul className="space-y-2 text-sm text-muted-foreground list-disc ps-5">
+                      {start.notes.map((note, i) => (
+                        <li key={i} dir="auto"><BiText text={loc(note)} /></li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </motion.section>
+          )}
+
         </div>
       </div>
     </div>

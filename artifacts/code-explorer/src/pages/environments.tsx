@@ -24,6 +24,7 @@ const lessons: TrackLesson[] = orderLessons(
 export default function EnvironmentsPage() {
   return (
     <TrackPage
+      trackId="/environments"
       titleKey="environmentsTitle"
       subtitleKey="environmentsSubtitle"
       documentTitle="Linux & Work Environments | Code Compass"

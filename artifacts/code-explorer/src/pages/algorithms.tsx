@@ -13,6 +13,7 @@ const lessons = orderLessons(algorithmsTrack, [
 export default function AlgorithmsPage() {
   return (
     <TrackPage
+      trackId="/algorithms"
       titleKey="algorithmsTitle"
       subtitleKey="algorithmsSubtitle"
       documentTitle="Data Structures & Algorithms | Code Compass"
