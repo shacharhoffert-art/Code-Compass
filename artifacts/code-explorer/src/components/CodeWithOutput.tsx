@@ -1,11 +1,12 @@
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, Copy, Terminal, Eye, ChevronDown, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
 import { LearningGuide } from "./LearningGuide";
-import { useAccordion } from "./Accordion";
+import { LazyMount } from "./LazyMount";
+import { useAccordionOpen } from "./Accordion";
 import { buildLearningGuide, localizeCodeComments } from "@/lib/learningGuide";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
@@ -24,7 +25,6 @@ interface CodeWithOutputProps {
 
 export function CodeWithOutput({ code, language, output, htmlPreview, steps, title, description, guide = true }: CodeWithOutputProps) {
   const [showOutput, setShowOutput] = useState(false);
-  const accordion = useAccordion();
   const [showComments, setShowComments] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
@@ -34,17 +34,31 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
   const stepsId = `steps-${instanceId}`;
   // Steps share the page accordion with the learning layers below:
   // opening one closes the other, in this box and every other box.
-  const showSteps = accordion.openId === `${instanceId}:steps`;
-  const toggleSteps = () => accordion.toggle(`${instanceId}:steps`);
+  const { open: showSteps, toggle: toggleSteps } = useAccordionOpen(`${instanceId}:steps`);
   const hasOutput = !!(output || htmlPreview);
   // Even with added comments off, existing comments follow the display language.
   const localizedCode = useMemo(
     () => localizeCodeComments(code, language, lang),
     [code, language, lang],
   );
+  // Building the guide for every box on a long page up front is what
+  // made scrolling stutter; build it when the box nears the screen.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || near) return;
+    if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) { setNear(true); io.disconnect(); } },
+      { rootMargin: "700px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
   const annotatedCode = useMemo(
-    () => (guide ? buildLearningGuide(code, language, lang, { title, description, steps }).annotatedCode : localizedCode),
-    [guide, code, language, lang, title, description, steps, localizedCode],
+    () => (guide && near ? buildLearningGuide(code, language, lang, { title, description, steps }).annotatedCode : localizedCode),
+    [guide, near, code, language, lang, title, description, steps, localizedCode],
   );
   const hasAnnotations = annotatedCode !== localizedCode;
   const displayCode = showComments && hasAnnotations ? annotatedCode : localizedCode;
@@ -75,7 +89,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
     ) : null;
 
   return (
-    <div className="rounded-xl overflow-hidden border border-border/50 bg-[#1e1e2e]">
+    <div ref={rootRef} className="rounded-xl overflow-hidden border border-border/50 bg-[#1e1e2e]">
       <div dir="ltr" className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#181825] border-b border-[#313244] text-xs text-[#a6adc8]">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-mono uppercase tracking-wider">{language}</span>
@@ -268,7 +282,9 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
         </div>
       )}
       {guide && (
-        <LearningGuide code={code} language={language} title={title} description={description} steps={steps} />
+        <LazyMount>
+          <LearningGuide code={code} language={language} title={title} description={description} steps={steps} />
+        </LazyMount>
       )}
     </div>
   );

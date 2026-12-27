@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
 import type { Localized, TrackLesson } from "@/data/track";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
-import { useAccordion } from "@/components/Accordion";
+import { useAccordionOpen } from "@/components/Accordion";
 
 const LEVEL_LABELS: Record<TrackLesson["level"], TranslationKey> = {
   beginner: "levelBeginner",
@@ -40,8 +40,7 @@ interface TrackPageProps {
 /** Shared lesson-track page: where am I, contents, lesson, prev/next. */
 export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, color, lessons, prerequisite, intro, extra, extraToc }: TrackPageProps) {
   const { t, loc, dir } = useI18n();
-  const accordion = useAccordion();
-  const contentsOpen = accordion.openId === "track-contents";
+  const { open: contentsOpen, toggle: toggleContents } = useAccordionOpen("track-contents");
   const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
 
@@ -102,7 +101,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
       <div className="mb-12 rounded-2xl border border-border/60 bg-card p-5" data-testid="track-contents">
         <button
           type="button"
-          onClick={() => accordion.toggle("track-contents")}
+          onClick={toggleContents}
           aria-expanded={contentsOpen}
           className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-start font-bold"
         >
@@ -172,7 +171,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
                 <span className="text-sm font-semibold text-muted-foreground">{levelCount} {t("levelSectionLessons")} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}</span>
               </div>
             )}
-            <motion.section key={lesson.id} id={`lesson-${lesson.id}`} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} className="scroll-mt-24">
+            <motion.section key={lesson.id} id={`lesson-${lesson.id}`} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} className="lesson-section scroll-mt-24">
               <div className="flex flex-wrap items-center gap-3 mb-2">
                 <span className="flex-none w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
                 <h2 className="text-2xl font-bold" dir="auto">{loc(lesson.title)}</h2>

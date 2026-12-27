@@ -21,6 +21,8 @@ export interface GuideName {
   kind: string;
   origin: string;
   line: number;
+  /** Column of first appearance, for in-line ordering. */
+  col?: number;
   meaning: string;
   /** Later lines where the same name appears again. */
   alsoLines?: number[];
@@ -1131,7 +1133,7 @@ function describeExpr(expr: string, lang: L): string {
 
 /** "used again on lines X and Y" suffix, or empty. */
 function alsoUsedSuffix(name: string, firstLine: number, lines: string[], langKey: string, lang: L): string {
-  const rest = usageLines(name, lines, langKey).filter((l) => l !== firstLine).slice(0, 4);
+  const rest = usageLines(name, lines, langKey).filter((l) => l !== firstLine);
   if (rest.length === 0) return "";
   return pick(lang,
     ` מופיע שוב בשורות ${rest.join(", ")}.`,
@@ -1158,18 +1160,30 @@ function docFor(langKey: string, name: string): [string, string] | undefined {
 function extractNames(code: string, lines: string[], langKey: string, lang: L): GuideName[] {
   const say = (he: string, en: string) => pick(lang, he, en);
   const found = new Map<string, GuideName>();
+  const cleanLines = lines.map((raw) => stripStringsAndComments(raw, langKey));
   const add = (name: string, kind: string, origin: [string, string], line: number, meaning: [string, string] | string) => {
     if (!name || found.has(name)) return;
+    // First appearance in the code wins, wherever extraction found it,
+    // and the column keeps names on one line in reading order.
+    const bare = name.replace(/^[$.#]/, "").split(".").pop() ?? name;
+    const esc = bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    let firstLine = line;
+    let col = 0;
+    const haystack = langKey === "html" || langKey === "css" ? lines : cleanLines;
+    for (let i = 0; i < haystack.length; i++) {
+      const idx = haystack[i].search(new RegExp(`(?<![\\w$-])${esc}(?![\\w$-])`));
+      if (idx >= 0) { firstLine = i + 1; col = idx; break; }
+    }
     found.set(name, {
       name,
       kind: pick(lang, ...(KIND_LABEL[kind] ?? [kind, kind])),
       origin: pick(lang, ...origin),
-      line,
+      line: firstLine,
+      col,
       meaning: typeof meaning === "string" ? meaning : pick(lang, ...meaning),
-      alsoLines: usageLines(name, lines, langKey).filter((l) => l !== line).slice(0, 6),
+      alsoLines: usageLines(name, lines, langKey).filter((l) => l !== firstLine),
     });
   };
-  const cleanLines = lines.map((raw) => stripStringsAndComments(raw, langKey));
 
   /* ----- HTML: every tag and attribute explained specifically ----- */
   if (langKey === "html") {
@@ -1184,7 +1198,7 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
           `${pick(lang, ...doc)} ${say(`כאן הערך הוא ${attr[2]}.`, `Here the value is ${attr[2]}.`)}`);
       }
     });
-    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+    return [...found.values()].sort((a, b) => a.line - b.line || (a.col ?? 0) - (b.col ?? 0));
   }
 
   /* ----- CSS: selector, property with its actual value ----- */
@@ -1211,7 +1225,7 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
         if (doc) add(fn[1], "function", ORIGIN_LANG, i + 1, doc);
       }
     });
-    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+    return [...found.values()].sort((a, b) => a.line - b.line || (a.col ?? 0) - (b.col ?? 0));
   }
 
   /* ----- SQL: keyword by keyword, tables with their columns ----- */
@@ -1237,7 +1251,7 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
         if (doc) add(fn[1].toUpperCase(), "function", ORIGIN_LANG, i + 1, doc);
       }
     });
-    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+    return [...found.values()].sort((a, b) => a.line - b.line || (a.col ?? 0) - (b.col ?? 0));
   }
 
   /* ----- shell: command by command, with its arguments here ----- */
@@ -1248,7 +1262,7 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
       for (const segment of clean.split(/\s*(?:\||&&|;)\s*/)) {
         const words = segment.split(/\s+/).filter(Boolean);
         const first = words[0];
-        if (!first || !/^[a-z][\w.-]*$/.test(first) || KEYWORDS.shell.includes(first)) continue;
+        if (!first || !/^[a-z][\w.-]*$/.test(first)) continue;
         const two = words.length > 1 ? `${first} ${words[1]}` : "";
         const doc = (two && docFor("shell", two)) || docFor("shell", first);
         const shownName = two && docFor("shell", two) ? two : first;
@@ -1265,7 +1279,7 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
         add(m[1], "variable", ORIGIN_OURS, i + 1,
           say(`משתנה שהגדרנו עם הערך ${m[2] || "(ריק)"}. בלי רווחים סביב השווה, אחרת ה־shell חושב שזו פקודה.`, `A variable we set to ${m[2] || "(empty)"}. No spaces around the equals, or the shell thinks it is a command.`));
     });
-    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+    return [...found.values()].sort((a, b) => a.line - b.line || (a.col ?? 0) - (b.col ?? 0));
   }
 
   /* ----- YAML keys ----- */
@@ -1278,7 +1292,7 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
         ? `${pick(lang, ...doc)}${m[3] ? say(` כאן הערך: ${m[3]}.`, ` Here the value is ${m[3]}.`) : ""}`
         : say(`מפתח הגדרות בשם ${m[2]}${m[3] ? ` עם הערך ${m[3]}` : ", וההזחה מתחתיו שייכת לו"}.`, `A settings key named ${m[2]}${m[3] ? ` with value ${m[3]}` : ", and the indented lines below belong to it"}.`));
     });
-    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+    return [...found.values()].sort((a, b) => a.line - b.line || (a.col ?? 0) - (b.col ?? 0));
   }
 
   /* ----- definitions we wrote, explained from their body and calls ----- */
@@ -1519,12 +1533,9 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
   // Line order, top to bottom, exactly like reading the code. When a long
   // example has more names than fit comfortably on a phone, the names that
   // carry the story (variables, methods, modules) win over keywords.
-  const all = [...found.values()].sort((a, b) => a.line - b.line || a.name.localeCompare(b.name));
-  if (all.length <= 20) return all;
-  const keep = new Set<string>();
-  for (const entry of all) if (entry.kind !== "keyword" && keep.size < 20) keep.add(entry.name);
-  for (const entry of all) if (keep.size < 20) keep.add(entry.name);
-  return all.filter((entry) => keep.has(entry.name));
+  // Every name stays, in code order: line first, then column on the line.
+  // The layer is collapsed by default, so completeness costs no screen.
+  return [...found.values()].sort((a, b) => a.line - b.line || (a.col ?? 0) - (b.col ?? 0));
 }
 
 
@@ -1548,7 +1559,7 @@ function extractParts(lines: string[], langKey: string, lang: L): GuidePart[] {
       defs.set(m[1], m[2].split(",").map((x) => x.trim().split(/[:=]/)[0].trim()).filter(Boolean));
     }
 
-    if (indent === 0 && parts.length < 6) {
+    if (indent === 0) {
       const assign = splitAssignment(clean.replace(/^(?:const|let|var)\s+/, ""));
       // Dictionary literal: show every key and its value explicitly.
       if (assign && /^[A-Za-z_$][\w$]*$/.test(assign.lhs) && assign.op === "=") {
@@ -1675,7 +1686,7 @@ function extractParts(lines: string[], langKey: string, lang: L): GuidePart[] {
     }
     if (indent === 0) applyStatement(raw, env, langKey);
   });
-  return parts.slice(0, 6);
+  return parts;
 }
 
 /* ---------- why this way ---------- */
@@ -1929,7 +1940,7 @@ function extractWhy(lines: string[], langKey: string, lang: L): GuideWhy[] {
     });
   }
   // Follow the code top to bottom, like every other layer.
-  return result.sort((a, b) => a.line - b.line).slice(0, 5);
+  return result.sort((a, b) => a.line - b.line);
 }
 
 /* ---------- inline comments ---------- */
@@ -2654,7 +2665,24 @@ function buildCounter(lines: string[], langKey: string, lang: L, names: GuideNam
 
 /* ---------- main entry ---------- */
 
+const guideCache = new Map<string, LearningGuide>();
 export function buildLearningGuide(
+  code: string,
+  language: string,
+  lang: L,
+  context?: { title?: string; description?: string; steps?: string[] },
+): LearningGuide {
+  // Each code box asks twice (annotated code + layers); build once.
+  const cacheKey = `${lang}\n${language}\n${context?.title ?? ""}\n${context?.description ?? ""}\n${(context?.steps ?? []).join("\n")}\n${code}`;
+  const cached = guideCache.get(cacheKey);
+  if (cached) return cached;
+  const built = buildLearningGuideUncached(code, language, lang, context);
+  if (guideCache.size > 400) guideCache.clear();
+  guideCache.set(cacheKey, built);
+  return built;
+}
+
+function buildLearningGuideUncached(
   code: string,
   language: string,
   lang: L,
@@ -2685,7 +2713,6 @@ export function buildLearningGuide(
     });
   }
   terms.sort((a, b) => a.line - b.line);
-  terms.splice(6);
 
   let check: LearningGuide["check"];
   const firstVar = names.find((n) => n.kind.includes("משתנה") || n.kind === "variable");

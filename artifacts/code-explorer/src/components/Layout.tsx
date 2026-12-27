@@ -357,7 +357,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               animate={{ height: "auto", opacity: 1 }}
               exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
-              className="xl:hidden absolute inset-x-0 top-full overflow-hidden border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_10px_24px_-16px_rgba(0,0,0,0.5)]"
+              className="xl:hidden absolute inset-x-0 top-full overflow-hidden border-b border-border/60 bg-background shadow-[0_10px_24px_-16px_rgba(0,0,0,0.5)]"
             >
               <div className="container mx-auto flex items-center gap-1 px-3 py-1 text-sm">
                 <Link
@@ -482,7 +482,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
         >
-          <AccordionProvider>{children}</AccordionProvider>
+          <AccordionProvider><div key={location} className="page-in">{children}</div></AccordionProvider>
         </motion.div>
       </main>
 

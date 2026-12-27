@@ -1,8 +1,8 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { memo, useId, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Puzzle, Shapes, TriangleAlert, Waypoints } from "lucide-react";
 import { buildLearningGuide } from "@/lib/learningGuide";
-import { useAccordion } from "./Accordion";
+import { useAccordionSection } from "./Accordion";
 import { useI18n } from "@/lib/i18n";
 
 interface LearningGuideProps {
@@ -20,7 +20,7 @@ interface LearningGuideProps {
  * collapsible section with a finger-sized header so a phone screen is
  * never flooded; the learner opens only what they need.
  */
-export function LearningGuide({ code, language, title, description, steps }: LearningGuideProps) {
+export const LearningGuide = memo(function LearningGuide({ code, language, title, description, steps }: LearningGuideProps) {
   const { lang } = useI18n();
   const guide = useMemo(
     () => buildLearningGuide(code, language, lang, { title, description, steps }),
@@ -30,13 +30,9 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
   // Page-wide accordion: opening a layer closes any other open layer,
   // in this code box or any other, so the page never grows endless.
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const accordion = useAccordion();
-  const open = accordion.openId?.startsWith(`${instanceId}:`)
-    ? accordion.openId.slice(instanceId.length + 1)
-    : null;
-  const toggle = (id: string) => accordion.toggle(`${instanceId}:${id}`);
+  const { open, toggle } = useAccordionSection(instanceId);
 
-  const section = (id: string, icon: ReactNode, label: string, body: ReactNode) => (
+  const section = (id: string, icon: ReactNode, label: string, body: () => ReactNode) => (
     <div key={id} className="border-t border-[#313244]">
       <button
         type="button"
@@ -51,7 +47,9 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
         </span>
         <ChevronDown className={`h-4 w-4 flex-none transition-transform duration-200 ${open === id ? "rotate-180" : ""}`} />
       </button>
-      {open === id && <div className="px-4 pb-4 pt-1 text-sm leading-relaxed text-[#cdd6f4]">{body}</div>}
+      {open === id && (
+        <div className="guide-panel px-4 pb-4 pt-1 text-sm leading-relaxed text-[#cdd6f4]">{body()}</div>
+      )}
     </div>
   );
 
@@ -66,6 +64,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "names",
           <Shapes className="h-4 w-4 text-[#cba6f7]" />,
           he ? "מילון שמות: מי זה מי בקוד" : "Name dictionary: who is who in this code",
+          () => (
           <ul className="space-y-2.5">
             {guide.names.map((n) => (
               <li key={n.name} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -83,7 +82,8 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
                 </span>
               </li>
             ))}
-          </ul>,
+          </ul>
+          ),
         )}
 
       {guide.parts.length > 0 &&
@@ -91,6 +91,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "parts",
           <Puzzle className="h-4 w-4 text-[#89dceb]" />,
           he ? "מה כל חלק: מפתח וערך, אינדקס וערך" : "What each part is: key and value, index and value",
+          () => (
           <div className="space-y-4">
             {guide.parts.map((part, i) => (
               <div key={i}>
@@ -109,7 +110,8 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
                 <p dir="auto" className="mt-1.5 text-[#a6adc8]">{part.note}</p>
               </div>
             ))}
-          </div>,
+          </div>
+          ),
         )}
 
       {guide.why.length > 0 &&
@@ -117,6 +119,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "why",
           <Waypoints className="h-4 w-4 text-[#a6e3a1]" />,
           he ? "למה כתוב ככה, ומה החלופה" : "Why it is written this way, and the alternative",
+          () => (
           <div className="space-y-4">
             {guide.why.map((w) => (
               <div key={w.title}>
@@ -138,7 +141,8 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
                 </p>
               </div>
             ))}
-          </div>,
+          </div>
+          ),
         )}
 
       {guide.trace.length > 0 &&
@@ -146,6 +150,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "trace",
           <ListTree className="h-4 w-4 text-[#fab387]" />,
           he ? "מעקב ערכים: איך המשתנים משתנים" : "Value trace: how the variables change",
+          () => (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[280px] text-sm">
               <thead>
@@ -170,7 +175,8 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
                 ? "המעקב מחושב מהקוד עצמו, רק מהשמות שאפשר לחשב בוודאות."
                 : "The trace is computed from the code itself, only from assignments that can be evaluated with certainty."}
             </p>
-          </div>,
+          </div>
+          ),
         )}
 
       {(guide.variant || guide.counter) &&
@@ -178,6 +184,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "examples",
           <FlaskConical className="h-4 w-4 text-[#89dceb]" />,
           he ? "דוגמה נוספת ודוגמה נגדית" : "Another example and a counter-example",
+          () => (
           <div className="space-y-4">
             {guide.variant && (
               <div>
@@ -196,7 +203,8 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
                 <p dir="auto" className="mt-1.5 text-[#a6adc8]">{guide.counter.result}</p>
               </div>
             )}
-          </div>,
+          </div>
+          ),
         )}
 
       {guide.terms.length > 0 &&
@@ -204,6 +212,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "terms",
           <BookOpen className="h-4 w-4 text-[#f9e2af]" />,
           he ? "מונחים, מוסברים כאן" : "Terms, explained right here",
+          () => (
           <ul className="space-y-2.5">
             {guide.terms.map((t) => (
               <li key={t.term} dir="auto">
@@ -215,7 +224,8 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
                 </Link>
               </li>
             ))}
-          </ul>,
+          </ul>
+          ),
         )}
 
       {guide.check &&
@@ -223,11 +233,11 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           "check",
           <HelpCircle className="h-4 w-4 text-[#cba6f7]" />,
           he ? "בדיקת הבנה" : "Check your understanding",
-          <CheckQuestion question={guide.check.question} answer={guide.check.answer} he={he} />,
+          () => guide.check ? <CheckQuestion question={guide.check.question} answer={guide.check.answer} he={he} /> : null,
         )}
     </div>
   );
-}
+});
 
 function CheckQuestion({ question, answer, he }: { question: string; answer: string; he: boolean }) {
   const [shown, setShown] = useState(false);

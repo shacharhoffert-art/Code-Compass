@@ -373,7 +373,12 @@ export function CodeBlock({ code, language, title, description, guide = true }: 
 }
 
 import { LearningGuide } from "./LearningGuide";
+import { LazyMount } from "./LazyMount";
 import { localizeCodeComments } from "@/lib/learningGuide";
 function GuideSlot(props: { code: string; language: string; title?: string; description?: string }) {
-  return <LearningGuide {...props} />;
+  return (
+    <LazyMount>
+      <LearningGuide {...props} />
+    </LazyMount>
+  );
 }
