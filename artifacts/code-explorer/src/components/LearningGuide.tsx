@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
-import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Shapes, TriangleAlert, Waypoints } from "lucide-react";
+import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Puzzle, Shapes, TriangleAlert, Waypoints } from "lucide-react";
 import { buildLearningGuide } from "@/lib/learningGuide";
 import { useI18n } from "@/lib/i18n";
 
@@ -71,6 +71,32 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
               </li>
             ))}
           </ul>,
+        )}
+
+      {guide.parts.length > 0 &&
+        section(
+          "parts",
+          <Puzzle className="h-4 w-4 text-[#89dceb]" />,
+          he ? "מה כל חלק: מפתח וערך, אינדקס וערך" : "What each part is: key and value, index and value",
+          <div className="space-y-4">
+            {guide.parts.map((part, i) => (
+              <div key={i}>
+                <p className="font-semibold">
+                  {lineRef(part.line)} · <span dir="auto">{part.title}</span>
+                </p>
+                <ul className="mt-1.5 space-y-1">
+                  {part.rows.map(([label, value], j) => (
+                    <li key={j} dir="auto" className="flex flex-wrap items-baseline gap-x-2">
+                      <code dir="ltr" className="rounded bg-[#313244] px-1.5 py-0.5 font-mono text-[13px] text-[#f9e2af]">{label}</code>
+                      <span aria-hidden="true" className="text-[#6c7086]">{he ? "←" : "→"}</span>
+                      <span className="min-w-0 text-[#a6adc8]">{value}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p dir="auto" className="mt-1.5 text-[#a6adc8]">{part.note}</p>
+              </div>
+            ))}
+          </div>,
         )}
 
       {guide.why.length > 0 &&

@@ -35,6 +35,12 @@ export interface GuideTraceRow {
   name: string;
   value: string;
 }
+export interface GuidePart {
+  title: string;
+  line: number;
+  rows: [string, string][];
+  note: string;
+}
 export interface GuideTerm {
   term: string;
   definition: string;
@@ -43,6 +49,7 @@ export interface GuideTerm {
 }
 export interface LearningGuide {
   names: GuideName[];
+  parts: GuidePart[];
   why: GuideWhy[];
   trace: GuideTraceRow[];
   variant?: { title: string; code: string; result: string };
@@ -250,15 +257,52 @@ const TERM_PATTERNS: [string, RegExp][] = [
 
 /* ---------- safe evaluator for literals and arithmetic ---------- */
 
-type Value = number | string | boolean | null | Value[] | { [k: string]: Value };
+interface SetValue { __set: Value[] }
+interface TupleValue { __tuple: Value[] }
+type Value = number | string | boolean | null | Value[] | SetValue | TupleValue | { [k: string]: Value };
+
+const isSet = (v: Value | undefined): v is SetValue =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && "__set" in v;
+const isTuple = (v: Value | undefined): v is TupleValue =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && "__tuple" in v;
+const isDict = (v: Value | undefined): v is { [k: string]: Value } =>
+  typeof v === "object" && v !== null && !Array.isArray(v) && !isSet(v) && !isTuple(v);
+/** Items of any sequence-like value (list, tuple, set), or null. */
+function seqItems(v: Value): Value[] | null {
+  if (Array.isArray(v)) return v;
+  if (isSet(v)) return v.__set;
+  if (isTuple(v)) return v.__tuple;
+  return null;
+}
+function dedupe(items: Value[]): Value[] {
+  const seen = new Set<string>();
+  return items.filter((x) => {
+    const key = JSON.stringify(x);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+const makeSet = (items: Value[]): SetValue => ({ __set: dedupe(items) });
+/** Dict keys keep their type: numeric keys are tagged so 1 and "1" differ. */
+const dictKey = (k: Value): string =>
+  typeof k === "number" ? `\u0000num:${k}` : typeof k === "boolean" ? `\u0000bool:${k}` : String(k);
+const undictKey = (k: string): Value =>
+  k.startsWith("\u0000num:") ? Number(k.slice(5)) : k.startsWith("\u0000bool:") ? k.slice(6) === "true" : k;
 
 function formatValue(v: Value): string {
   if (v === null) return "None";
   if (typeof v === "boolean") return v ? "True" : "False";
   if (typeof v === "string") return `"${v}"`;
   if (Array.isArray(v)) return `[${v.map(formatValue).join(", ")}]`;
+  if (isSet(v))
+    return v.__set.length === 0 ? "set()" : `{${v.__set.map(formatValue).join(", ")}}`;
+  if (isTuple(v))
+    return v.__tuple.length === 1
+      ? `(${formatValue(v.__tuple[0])},)`
+      : `(${v.__tuple.map(formatValue).join(", ")})`;
   if (typeof v === "object")
-    return `{${Object.entries(v).map(([k, val]) => `"${k}": ${formatValue(val)}`).join(", ")}}`;
+    return `{${Object.entries(v).map(([k, val]) => `${formatValue(undictKey(k))}: ${formatValue(val)}`).join(", ")}}`;
   return Number.isInteger(v) ? String(v) : String(Math.round(v * 1e10) / 1e10);
 }
 
@@ -274,7 +318,7 @@ function tokenizeExpr(expr: string): string[] {
     else if ((m = rest.match(/^(?:f?"(?:[^"\\]|\\.)*"|f?'(?:[^'\\]|\\.)*')/))) tokens.push(m[0]);
     else if ((m = rest.match(/^\d[\d_]*(?:\.\d+)?/))) tokens.push(m[0]);
     else if ((m = rest.match(/^[A-Za-z_$][\w$]*/))) tokens.push(m[0]);
-    else if ((m = rest.match(/^(?:\/\/|\*\*|==|!=|<=|>=|&&|\|\||[+\-*/%<>()[\]{},:.])/))) tokens.push(m[0]);
+    else if ((m = rest.match(/^(?:\/\/|\*\*|===|!==|==|!=|<=|>=|&&|\|\||[+\-*/%<>()[\]{},:.!&|=])/))) tokens.push(m[0]);
     else throw new EvalError(`bad token ${rest[0]}`);
     i += m[0].length;
   }
@@ -282,7 +326,10 @@ function tokenizeExpr(expr: string): string[] {
 }
 
 function evalExpr(expr: string, env: Map<string, Value>): Value {
-  const tokens = tokenizeExpr(expr.trim().replace(/;$/, ""));
+  return evalTokens(tokenizeExpr(expr.trim().replace(/;$/, "")), env);
+}
+
+function evalTokens(tokens: string[], env: Map<string, Value>): Value {
   let pos = 0;
   const peek = () => tokens[pos];
   const next = () => tokens[pos++];
@@ -298,14 +345,59 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
     return left;
   }
   function parseCmp(): Value {
+    let left = parseBitOr();
+    for (;;) {
+      if (peek() === "in" || (peek() === "not" && tokens[pos + 1] === "in")) {
+        const negate = peek() === "not";
+        if (negate) next();
+        next();
+        const r = parseBitOr();
+        let found: boolean;
+        const items = seqItems(r);
+        if (items) found = items.some((x) => JSON.stringify(x) === JSON.stringify(left));
+        else if (isDict(r)) found = dictKey(left) in r;
+        else if (typeof r === "string" && typeof left === "string") found = r.includes(left);
+        else throw new EvalError("in");
+        left = negate ? !found : found;
+      } else if (peek() === "is") {
+        next();
+        const negate = peek() === "not";
+        if (negate) next();
+        const r = parseBitOr();
+        const same = JSON.stringify(left) === JSON.stringify(r);
+        left = negate ? !same : same;
+      } else if (["==", "!=", "===", "!==", "<", ">", "<=", ">="].includes(peek())) {
+        const op = next(); const r = parseBitOr();
+        if (op === "==" || op === "===") left = JSON.stringify(left) === JSON.stringify(r);
+        else if (op === "!=" || op === "!==") left = JSON.stringify(left) !== JSON.stringify(r);
+        else if (typeof left === "number" && typeof r === "number")
+          left = op === "<" ? left < r : op === ">" ? left > r : op === "<=" ? left <= r : left >= r;
+        else if (typeof left === "string" && typeof r === "string")
+          left = op === "<" ? left < r : op === ">" ? left > r : op === "<=" ? left <= r : left >= r;
+        else throw new EvalError("cmp");
+      } else break;
+    }
+    return left;
+  }
+  function parseBitOr(): Value {
+    let left = parseBitAnd();
+    while (peek() === "|") {
+      next(); const r = parseBitAnd();
+      if (isSet(left) && isSet(r)) left = makeSet([...left.__set, ...r.__set]);
+      else if (isDict(left) && isDict(r)) left = { ...left, ...r };
+      else if (typeof left === "number" && typeof r === "number") left = left | r;
+      else throw new EvalError("bitor");
+    }
+    return left;
+  }
+  function parseBitAnd(): Value {
     let left = parseAdd();
-    while (["==", "!=", "<", ">", "<=", ">="].includes(peek())) {
-      const op = next(); const r = parseAdd();
-      if (op === "==") left = JSON.stringify(left) === JSON.stringify(r);
-      else if (op === "!=") left = JSON.stringify(left) !== JSON.stringify(r);
-      else if (typeof left === "number" && typeof r === "number")
-        left = op === "<" ? left < r : op === ">" ? left > r : op === "<=" ? left <= r : left >= r;
-      else throw new EvalError("cmp");
+    while (peek() === "&") {
+      next(); const r = parseAdd();
+      if (isSet(left) && isSet(r))
+        left = makeSet(left.__set.filter((x) => r.__set.some((y) => JSON.stringify(y) === JSON.stringify(x))));
+      else if (typeof left === "number" && typeof r === "number") left = left & r;
+      else throw new EvalError("bitand");
     }
     return left;
   }
@@ -315,6 +407,9 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
       const op = next(); const r = parseMul();
       if (op === "+" && typeof left === "string" && typeof r === "string") left = left + r;
       else if (op === "+" && Array.isArray(left) && Array.isArray(r)) left = [...left, ...r];
+      else if (op === "+" && isTuple(left) && isTuple(r)) left = { __tuple: [...left.__tuple, ...r.__tuple] };
+      else if (op === "-" && isSet(left) && isSet(r))
+        left = makeSet(left.__set.filter((x) => !r.__set.some((y) => JSON.stringify(y) === JSON.stringify(x))));
       else if (typeof left === "number" && typeof r === "number") left = op === "+" ? left + r : left - r;
       else throw new EvalError("add");
     }
@@ -325,6 +420,8 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
     while (["*", "/", "//", "%"].includes(peek())) {
       const op = next(); const r = parsePow();
       if (typeof left === "string" && op === "*" && typeof r === "number") left = left.repeat(r);
+      else if (Array.isArray(left) && op === "*" && typeof r === "number")
+        left = Array.from({ length: Math.max(0, r) }, () => left).flat();
       else if (typeof left === "number" && typeof r === "number") {
         if ((op === "/" || op === "//" || op === "%") && r === 0) throw new EvalError("div0");
         left = op === "*" ? left * r : op === "/" ? left / r : op === "//" ? Math.floor(left / r) : left % r;
@@ -342,6 +439,24 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
     if (peek() === "not" || peek() === "!") { next(); return !truthy(parseUnary()); }
     return parsePostfix();
   }
+  function parseCallArgs(): { args: Value[]; kwargs: Record<string, Value> } {
+    if (next() !== "(") throw new EvalError("call");
+    const args: Value[] = [];
+    const kwargs: Record<string, Value> = {};
+    if (peek() !== ")") {
+      for (;;) {
+        if (peek() === "**") { next(); const d = parseOr(); if (isDict(d)) Object.assign(kwargs, d); }
+        else if (peek() === "*") { next(); const s = seqItems(parseOr()); if (!s) throw new EvalError("star"); args.push(...s); }
+        else if (/^[A-Za-z_]\w*$/.test(peek() ?? "") && tokens[pos + 1] === "=") {
+          const key = next(); next(); kwargs[key] = parseOr();
+        } else args.push(parseOr());
+        if (peek() === ",") { next(); if (peek() === ")") break; continue; }
+        break;
+      }
+    }
+    if (next() !== ")") throw new EvalError("call");
+    return { args, kwargs };
+  }
   function parsePostfix(): Value {
     let v = parseAtom();
     for (;;) {
@@ -352,27 +467,200 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
         if (peek() === ":") { slice = true; next(); if (peek() !== "]" && peek() !== ":") end = parseOr(); if (peek() === ":") { next(); if (peek() !== "]") parseOr(); } }
         if (next() !== "]") throw new EvalError("index");
         if (slice) {
-          if (typeof v === "string" || Array.isArray(v)) {
-            const s = typeof start === "number" ? start : undefined;
-            const e = typeof end === "number" ? end : undefined;
-            v = (v as string).slice(s, e) as Value;
-          } else throw new EvalError("slice");
-        } else if (Array.isArray(v) || typeof v === "string") {
-          const idx = typeof start === "number" ? (start < 0 ? v.length + start : start) : -1;
-          if (idx < 0 || idx >= v.length) throw new EvalError("range");
-          v = (v as Value[])[idx];
-        } else if (v && typeof v === "object" && typeof start === "string") {
-          if (!(start in v)) throw new EvalError("key");
-          v = (v as Record<string, Value>)[start];
+          const s = typeof start === "number" ? start : undefined;
+          const e = typeof end === "number" ? end : undefined;
+          if (typeof v === "string") v = v.slice(s, e);
+          else if (Array.isArray(v)) v = v.slice(s, e);
+          else if (isTuple(v)) v = { __tuple: v.__tuple.slice(s, e) };
+          else throw new EvalError("slice");
+        } else if (Array.isArray(v) || typeof v === "string" || isTuple(v)) {
+          const items: Value[] | string = isTuple(v) ? v.__tuple : v;
+          const idx = typeof start === "number" ? (start < 0 ? items.length + start : start) : -1;
+          if (idx < 0 || idx >= items.length) throw new EvalError("range");
+          v = (items as Value[])[idx];
+        } else if (isDict(v)) {
+          const key = typeof start === "string" || typeof start === "number" || typeof start === "boolean" ? dictKey(start) : null;
+          if (key === null || !(key in v)) throw new EvalError("key");
+          v = v[key];
         } else throw new EvalError("index2");
       } else if (peek() === ".") {
         next(); const attr = next();
-        if (attr === "__name__" && typeof v === "string") { /* type name marker */ }
+        if (peek() === "(") {
+          const { args, kwargs } = parseCallArgs();
+          v = callMethod(v, attr, args, kwargs);
+        } else if (attr === "__name__" && typeof v === "string") { /* type name marker */ }
         else if (attr === "length" && (Array.isArray(v) || typeof v === "string")) v = v.length;
+        else if (isDict(v) && attr in v) v = v[attr];
         else throw new EvalError("attr");
       } else break;
     }
     return v;
+  }
+  function callMethod(obj: Value, name: string, args: Value[], kwargs: Record<string, Value>): Value {
+    const items = seqItems(obj);
+    if (isDict(obj)) {
+      switch (name) {
+        case "get": {
+          const key = dictKey(args[0]);
+          return key in obj ? obj[key] : (args[1] ?? null);
+        }
+        case "keys": return Object.keys(obj).map(undictKey);
+        case "values": return Object.values(obj);
+        case "items": return Object.entries(obj).map(([k, val]) => ({ __tuple: [undictKey(k), val] }) as Value);
+        case "pop": {
+          const key = dictKey(args[0]);
+          if (!(key in obj)) { if (args.length > 1) return args[1]; throw new EvalError("popkey"); }
+          const val = obj[key]; delete obj[key]; return val;
+        }
+        case "setdefault": {
+          const key = dictKey(args[0]);
+          if (!(key in obj)) obj[key] = args[1] ?? null;
+          return obj[key];
+        }
+        case "update": {
+          if (isDict(args[0])) Object.assign(obj, args[0]);
+          Object.assign(obj, kwargs);
+          return null;
+        }
+        case "copy": return { ...obj };
+      }
+    }
+    if (Array.isArray(obj)) {
+      switch (name) {
+        case "append": case "push": obj.push(args[0]); return name === "push" ? obj.length : null;
+        case "extend": { const s = seqItems(args[0]); if (!s) break; obj.push(...s); return null; }
+        case "insert": obj.splice(typeof args[0] === "number" ? args[0] : 0, 0, args[1]); return null;
+        case "remove": {
+          const i = obj.findIndex((x) => JSON.stringify(x) === JSON.stringify(args[0]));
+          if (i === -1) throw new EvalError("remove");
+          obj.splice(i, 1); return null;
+        }
+        case "pop": {
+          const i = typeof args[0] === "number" ? (args[0] < 0 ? obj.length + args[0] : args[0]) : obj.length - 1;
+          if (i < 0 || i >= obj.length) throw new EvalError("pop");
+          return obj.splice(i, 1)[0];
+        }
+        case "shift": return obj.shift() ?? null;
+        case "unshift": obj.unshift(...args); return obj.length;
+        case "sort": {
+          const reverse = kwargs.reverse === true;
+          obj.sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b))));
+          if (reverse) obj.reverse();
+          return null;
+        }
+        case "reverse": obj.reverse(); return null;
+        case "clear": obj.length = 0; return null;
+        case "copy": case "slice": return obj.slice(typeof args[0] === "number" ? args[0] : undefined, typeof args[1] === "number" ? args[1] : undefined);
+        case "index": case "indexOf": return obj.findIndex((x) => JSON.stringify(x) === JSON.stringify(args[0]));
+        case "count": return obj.filter((x) => JSON.stringify(x) === JSON.stringify(args[0])).length;
+        case "includes": return obj.some((x) => JSON.stringify(x) === JSON.stringify(args[0]));
+        case "join": return obj.map((x) => (typeof x === "string" ? x : formatValue(x))).join(typeof args[0] === "string" ? args[0] : ",");
+      }
+    }
+    if (isSet(obj)) {
+      switch (name) {
+        case "add": if (!obj.__set.some((x) => JSON.stringify(x) === JSON.stringify(args[0]))) obj.__set.push(args[0]); return null;
+        case "discard": obj.__set = obj.__set.filter((x) => JSON.stringify(x) !== JSON.stringify(args[0])); return null;
+        case "remove": {
+          if (!obj.__set.some((x) => JSON.stringify(x) === JSON.stringify(args[0]))) throw new EvalError("setremove");
+          obj.__set = obj.__set.filter((x) => JSON.stringify(x) !== JSON.stringify(args[0])); return null;
+        }
+        case "pop": return obj.__set.shift() ?? null;
+        case "clear": obj.__set = []; return null;
+        case "update": { const s = seqItems(args[0]); if (!s) break; obj.__set = dedupe([...obj.__set, ...s]); return null; }
+        case "union": { const s = seqItems(args[0]); if (!s) break; return makeSet([...obj.__set, ...s]); }
+        case "intersection": { const s = seqItems(args[0]); if (!s) break; return makeSet(obj.__set.filter((x) => s.some((y) => JSON.stringify(y) === JSON.stringify(x)))); }
+        case "difference": { const s = seqItems(args[0]); if (!s) break; return makeSet(obj.__set.filter((x) => !s.some((y) => JSON.stringify(y) === JSON.stringify(x)))); }
+        case "copy": return makeSet([...obj.__set]);
+      }
+    }
+    if (typeof obj === "string") {
+      switch (name) {
+        case "upper": case "toUpperCase": return obj.toUpperCase();
+        case "lower": case "toLowerCase": return obj.toLowerCase();
+        case "strip": case "trim": return obj.trim();
+        case "lstrip": return obj.trimStart();
+        case "rstrip": return obj.trimEnd();
+        case "split": return typeof args[0] === "string" && args[0] !== "" ? obj.split(args[0]) : obj.split(/\s+/).filter(Boolean);
+        case "join": { const s = seqItems(args[0]); if (!s) break; return s.map((x) => String(x)).join(obj); }
+        case "replace": return obj.split(String(args[0])).join(String(args[1] ?? ""));
+        case "startswith": case "startsWith": return obj.startsWith(String(args[0]));
+        case "endswith": case "endsWith": return obj.endsWith(String(args[0]));
+        case "find": case "indexOf": return obj.indexOf(String(args[0]));
+        case "count": return obj.split(String(args[0])).length - 1;
+        case "title": return obj.replace(/\b\w/g, (c) => c.toUpperCase());
+        case "capitalize": return obj.charAt(0).toUpperCase() + obj.slice(1).toLowerCase();
+        case "isdigit": return /^\d+$/.test(obj);
+        case "isalpha": return /^[A-Za-z]+$/.test(obj);
+        case "format": return obj.replace(/\{(\d*)\}/g, (_all, i: string) => String(args[i === "" ? 0 : Number(i)] ?? ""));
+      }
+    }
+    if (items && name === "count") return items.filter((x) => JSON.stringify(x) === JSON.stringify(args[0])).length;
+    if (items && name === "index") return items.findIndex((x) => JSON.stringify(x) === JSON.stringify(args[0]));
+    throw new EvalError(`method ${name}`);
+  }
+  function parseComprehension(
+    bodyStart: number,
+    bodyEnd: number,
+    closing: string,
+    build: (vals: Value[], envs: Map<string, Value>[]) => Value,
+    evaluateBody = true,
+  ): Value {
+    const bodyTokens = tokens.slice(bodyStart, bodyEnd);
+    next(); // for
+    const vars: string[] = [];
+    for (;;) {
+      const v = next();
+      if (!/^[A-Za-z_]\w*$/.test(v ?? "")) throw new EvalError("compvar");
+      vars.push(v);
+      if (peek() === ",") { next(); continue; }
+      break;
+    }
+    if (next() !== "in") throw new EvalError("compin");
+    const iterable = parsePostfix();
+    let condTokens: string[] | null = null;
+    if (peek() === "if") {
+      next();
+      const start = pos;
+      let depth = 0;
+      while (pos < tokens.length) {
+        const t = tokens[pos];
+        if ("([{".includes(t)) depth++;
+        if (")]}".includes(t)) { if (depth === 0) break; depth--; }
+        pos++;
+      }
+      condTokens = tokens.slice(start, pos);
+    }
+    if (next() !== closing) throw new EvalError("compclose");
+    const items = seqItems(iterable) ?? (typeof iterable === "string" ? iterable.split("") : isDict(iterable) ? Object.keys(iterable) : null);
+    if (!items) throw new EvalError("compiter");
+    const vals: Value[] = [];
+    const envs: Map<string, Value>[] = [];
+    for (const item of items) {
+      const local = new Map(env);
+      if (vars.length === 1) local.set(vars[0], item);
+      else {
+        const parts = seqItems(item);
+        if (!parts || parts.length !== vars.length) throw new EvalError("compunpack");
+        vars.forEach((v, i) => local.set(v, parts[i]));
+      }
+      if (condTokens && !truthy(evalTokens(condTokens, local))) continue;
+      envs.push(local);
+      if (evaluateBody) vals.push(evalTokens(bodyTokens, local));
+    }
+    return build(vals, envs);
+  }
+  /** Index of a top-level comprehension `for`, or -1. Body is not evaluated yet. */
+  function findCompFor(start: number): number {
+    let depth = 0;
+    for (let i = start; i < tokens.length; i++) {
+      const t = tokens[i];
+      if ("([{".includes(t)) depth++;
+      else if (")]}".includes(t)) { if (depth === 0) return -1; depth--; }
+      else if (depth === 0 && t === "for") return i;
+      else if (depth === 0 && t === ",") return -1;
+    }
+    return -1;
   }
   function parseAtom(): Value {
     const tok = next();
@@ -389,41 +677,76 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
       });
     }
     if (tok === "(") {
+      if (peek() === ")") { next(); return { __tuple: [] }; }
+      const bodyStart = pos;
+      if (findCompFor(bodyStart) !== -1) throw new EvalError("generator");
       const v = parseOr();
-      if (peek() === ",") { const items = [v]; while (peek() === ",") { next(); if (peek() === ")") break; items.push(parseOr()); } if (next() !== ")") throw new EvalError("tuple"); return items; }
+      if (peek() === ",") { const items = [v]; while (peek() === ",") { next(); if (peek() === ")") break; items.push(parseOr()); } if (next() !== ")") throw new EvalError("tuple"); return { __tuple: items }; }
       if (next() !== ")") throw new EvalError("paren");
       return v;
     }
     if (tok === "[") {
-      const items: Value[] = [];
-      if (peek() !== "]") { items.push(parseOr()); while (peek() === ",") { next(); if (peek() === "]") break; items.push(parseOr()); } }
+      if (peek() === "]") { next(); return []; }
+      const bodyStart = pos;
+      const compFor = findCompFor(bodyStart);
+      if (compFor !== -1) { pos = compFor; return parseComprehension(bodyStart, pos, "]", (vals) => vals); }
+      const first = parseOr();
+      const items: Value[] = [first];
+      while (peek() === ",") { next(); if (peek() === "]") break; items.push(parseOr()); }
       if (next() !== "]") throw new EvalError("list");
       return items;
     }
     if (tok === "{") {
-      const obj: Record<string, Value> = {}; const setItems: Value[] = []; let isDict = false;
-      if (peek() !== "}") {
-        for (;;) {
-          const k = parseOr();
-          if (peek() === ":") { isDict = true; next(); const val = parseOr(); obj[String(k)] = val; }
-          else setItems.push(k);
-          if (peek() === ",") { next(); if (peek() === "}") break; continue; }
-          break;
+      if (peek() === "}") { next(); return {}; }
+      const bodyStart = pos;
+      const compFor = findCompFor(bodyStart);
+      if (compFor !== -1) {
+        // Dict comprehension {k: v for ...} or set comprehension {x for ...}
+        let colon = -1;
+        let depth = 0;
+        for (let i = bodyStart; i < compFor; i++) {
+          if ("([{".includes(tokens[i])) depth++;
+          else if (")]}".includes(tokens[i])) depth--;
+          else if (depth === 0 && tokens[i] === ":") { colon = i; break; }
         }
+        pos = compFor;
+        if (colon === -1) return parseComprehension(bodyStart, pos, "}", (vals) => makeSet(vals));
+        const keyTokens = tokens.slice(bodyStart, colon);
+        const valTokens = tokens.slice(colon + 1, compFor);
+        return parseComprehension(bodyStart, pos, "}", (_vals, envs) => {
+          const obj: Record<string, Value> = {};
+          for (const e of envs) obj[dictKey(evalTokens(keyTokens, e))] = evalTokens(valTokens, e);
+          return obj;
+        }, false);
       }
-      if (next() !== "}") throw new EvalError("dict");
-      return isDict ? obj : setItems;
+      // JavaScript object keys are bare names: {name: "Dana"}
+      const bareKey = /^[A-Za-z_$][\w$]*$/.test(peek() ?? "") && tokens[pos + 1] === ":";
+      const first: Value = bareKey ? next() : parseOr();
+      if (peek() === ":") {
+        next();
+        const firstVal = parseOr();
+        const obj: Record<string, Value> = { [dictKey(first)]: firstVal };
+        while (peek() === ",") {
+          next(); if (peek() === "}") break;
+          const k: Value = /^[A-Za-z_$][\w$]*$/.test(peek() ?? "") && tokens[pos + 1] === ":" ? next() : parseOr();
+          if (next() !== ":") throw new EvalError("dict");
+          obj[dictKey(k)] = parseOr();
+        }
+        if (next() !== "}") throw new EvalError("dict");
+        return obj;
+      }
+      const setItems: Value[] = [first];
+      while (peek() === ",") { next(); if (peek() === "}") break; setItems.push(parseOr()); }
+      if (next() !== "}") throw new EvalError("set");
+      return makeSet(setItems);
     }
     if (tok === "True" || tok === "true") return true;
     if (tok === "False" || tok === "false") return false;
     if (tok === "None" || tok === "null" || tok === "undefined") return null;
     if (/^[A-Za-z_$]/.test(tok)) {
       if (peek() === "(") {
-        next();
-        const args: Value[] = [];
-        if (peek() !== ")") { args.push(parseOr()); while (peek() === ",") { next(); args.push(parseOr()); } }
-        if (next() !== ")") throw new EvalError("call");
-        return callBuiltin(tok, args);
+        const { args, kwargs } = parseCallArgs();
+        return callBuiltin(tok, args, kwargs);
       }
       if (env.has(tok)) return env.get(tok)!;
       throw new EvalError(`unknown ${tok}`);
@@ -431,26 +754,71 @@ function evalExpr(expr: string, env: Map<string, Value>): Value {
     throw new EvalError(`atom ${tok}`);
   }
   function truthy(v: Value): boolean {
-    return !(v === null || v === false || v === 0 || v === "" || (Array.isArray(v) && v.length === 0));
+    if (v === null || v === false || v === 0 || v === "") return false;
+    const items = seqItems(v);
+    if (items) return items.length > 0;
+    if (isDict(v)) return Object.keys(v).length > 0;
+    return true;
   }
-  function callBuiltin(name: string, args: Value[]): Value {
+  function callBuiltin(name: string, args: Value[], kwargs: Record<string, Value>): Value {
+    const seq = (v: Value): Value[] | null =>
+      seqItems(v) ?? (typeof v === "string" ? v.split("") : isDict(v) ? Object.keys(v).map(undictKey) : null);
     switch (name) {
-      case "len": { const a = args[0]; if (typeof a === "string" || Array.isArray(a)) return a.length; if (a && typeof a === "object") return Object.keys(a).length; break; }
+      case "len": { const a = args[0]; if (typeof a === "string") return a.length; const s = seqItems(a); if (s) return s.length; if (isDict(a)) return Object.keys(a).length; break; }
       case "int": { const a = args[0]; if (typeof a === "number") return Math.trunc(a); if (typeof a === "string" && /^-?\d+$/.test(a.trim())) return parseInt(a, 10); if (typeof a === "boolean") return a ? 1 : 0; break; }
       case "float": { const a = args[0]; if (typeof a === "number") return a; if (typeof a === "string" && !Number.isNaN(parseFloat(a))) return parseFloat(a); break; }
-      case "str": { const a = args[0]; return typeof a === "string" ? a : formatValue(a).replace(/^"|"$/g, ""); }
+      case "str": { const a = args[0]; return a === undefined ? "" : typeof a === "string" ? a : formatValue(a).replace(/^"|"$/g, ""); }
       case "abs": if (typeof args[0] === "number") return Math.abs(args[0]); break;
-      case "round": if (typeof args[0] === "number") return Math.round(args[0]); break;
-      case "sum": if (Array.isArray(args[0])) return (args[0] as number[]).reduce((s, x) => s + (typeof x === "number" ? x : 0), 0); break;
+      case "round": if (typeof args[0] === "number") { const d = typeof args[1] === "number" ? args[1] : 0; const f = 10 ** d; return Math.round(args[0] * f) / f; } break;
+      case "sum": { const s = seq(args[0]); if (s) return s.reduce((acc: number, x) => acc + (typeof x === "number" ? x : 0), typeof args[1] === "number" ? args[1] : 0); break; }
       case "min": case "max": {
-        const arr = Array.isArray(args[0]) ? (args[0] as number[]) : (args as number[]);
-        if (arr.every((x) => typeof x === "number")) return name === "min" ? Math.min(...arr) : Math.max(...arr);
+        const arr = (seq(args[0]) ?? args) as number[];
+        if (arr.length && arr.every((x) => typeof x === "number")) return name === "min" ? Math.min(...arr) : Math.max(...arr);
+        const strs = (seq(args[0]) ?? args) as string[];
+        if (strs.length && strs.every((x) => typeof x === "string")) return [...strs].sort()[name === "min" ? 0 : strs.length - 1];
         break;
       }
-      case "sorted": if (Array.isArray(args[0])) return [...args[0]].sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)))); break;
-      case "list": if (Array.isArray(args[0])) return [...args[0]]; if (typeof args[0] === "string") return args[0].split(""); break;
-      case "type": { const a = args[0]; return a === null ? "NoneType" : Array.isArray(a) ? "list" : typeof a === "object" ? "dict" : typeof a === "boolean" ? "bool" : typeof a === "number" ? (Number.isInteger(a) ? "int" : "float") : "str"; }
+      case "sorted": {
+        const s = seq(args[0]); if (!s) break;
+        const out = [...s].sort((a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b))));
+        return kwargs.reverse === true ? out.reverse() : out;
+      }
+      case "reversed": { const s = seq(args[0]); if (s) return [...s].reverse(); break; }
+      case "list": { if (args.length === 0) return []; const s = seq(args[0]); if (s) return [...s]; break; }
+      case "tuple": { if (args.length === 0) return { __tuple: [] }; const s = seq(args[0]); if (s) return { __tuple: [...s] }; break; }
+      case "set": { if (args.length === 0) return makeSet([]); const s = seq(args[0]); if (s) return makeSet(s); break; }
+      case "dict": {
+        const obj: Record<string, Value> = {};
+        const s = args.length ? seq(args[0]) : null;
+        if (s) for (const pair of s) { const p = seqItems(pair); if (!p || p.length !== 2) throw new EvalError("dictpair"); obj[dictKey(p[0])] = p[1]; }
+        else if (isDict(args[0])) Object.assign(obj, args[0]);
+        Object.assign(obj, kwargs);
+        return obj;
+      }
+      case "range": {
+        const nums = args.filter((a): a is number => typeof a === "number");
+        if (nums.length !== args.length || nums.length === 0 || nums.length > 3) break;
+        const [start, stop, step] = nums.length === 1 ? [0, nums[0], 1] : [nums[0], nums[1], nums[2] ?? 1];
+        if (step === 0) break;
+        const out: number[] = [];
+        for (let i = start; step > 0 ? i < stop : i > stop; i += step) { out.push(i); if (out.length > 10000) throw new EvalError("rangebig"); }
+        return out;
+      }
+      case "enumerate": {
+        const s = seq(args[0]); if (!s) break;
+        const start = typeof kwargs.start === "number" ? kwargs.start : typeof args[1] === "number" ? args[1] : 0;
+        return s.map((x, i) => ({ __tuple: [start + i, x] }) as Value);
+      }
+      case "zip": {
+        const seqs = args.map(seq);
+        if (seqs.some((s) => !s)) break;
+        const len = Math.min(...seqs.map((s) => s!.length));
+        return Array.from({ length: len }, (_v, i) => ({ __tuple: seqs.map((s) => s![i]) }) as Value);
+      }
+      case "type": { const a = args[0]; return a === null ? "NoneType" : Array.isArray(a) ? "list" : isSet(a) ? "set" : isTuple(a) ? "tuple" : isDict(a) ? "dict" : typeof a === "boolean" ? "bool" : typeof a === "number" ? (Number.isInteger(a) ? "int" : "float") : "str"; }
       case "bool": return truthy(args[0]);
+      case "any": { const s = seq(args[0]); if (s) return s.some(truthy); break; }
+      case "all": { const s = seq(args[0]); if (s) return s.every(truthy); break; }
     }
     throw new EvalError(`call ${name}`);
   }
@@ -493,26 +861,145 @@ function findAssignments(lines: string[], langKey: string): Assignment[] {
   return result;
 }
 
+/** Split a statement at its top-level assignment operator, if any. */
+function splitAssignment(stmt: string): { lhs: string; op: string; rhs: string } | null {
+  let depth = 0;
+  let quote = "";
+  for (let i = 0; i < stmt.length; i++) {
+    const ch = stmt[i];
+    if (quote) { if (ch === quote && stmt[i - 1] !== "\\") quote = ""; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+    if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    else if (depth === 0 && ch === "=") {
+      const prev = stmt[i - 1] ?? "";
+      const nextCh = stmt[i + 1] ?? "";
+      if (nextCh === "=" || prev === "=" || prev === "!" || prev === "<" || prev === ">") continue;
+      if ("+-*/%|&".includes(prev))
+        return { lhs: stmt.slice(0, i - 1).trim(), op: prev, rhs: stmt.slice(i + 1).trim() };
+      if (prev === "/" && stmt[i - 2] === "/")
+        return { lhs: stmt.slice(0, i - 2).trim(), op: "//", rhs: stmt.slice(i + 1).trim() };
+      return { lhs: stmt.slice(0, i).trim(), op: "=", rhs: stmt.slice(i + 1).trim() };
+    }
+  }
+  return null;
+}
+
+const MUTATING_METHODS = new Set([
+  "append", "extend", "insert", "remove", "pop", "add", "discard", "update",
+  "clear", "sort", "reverse", "push", "shift", "unshift", "splice", "setdefault",
+]);
+
+/**
+ * Apply one top-level statement to the trace environment.
+ * Returns the variables whose value is now known, or null when the
+ * statement cannot be evaluated safely (then it is simply not shown).
+ */
+function applyStatement(raw: string, env: Map<string, Value>, langKey: string): { name: string; value: string }[] | null {
+  if (langKey !== "python" && langKey !== "javascript") return null;
+  let stmt = splitCodeComment(raw, langKey).code.trim().replace(/;$/, "");
+  if (!stmt) return null;
+  if (/^(if|elif|else|for|while|def|function|class|return|import|from|try|except|finally|with|raise|throw|break|continue|pass|yield|await|async)\b/.test(stmt))
+    return null;
+  try {
+    let m: RegExpMatchArray | null;
+    // del person["age"] / del name
+    if ((m = stmt.match(/^del\s+([A-Za-z_]\w*)\s*\[(.+)\]$/))) {
+      const container = env.get(m[1]);
+      const key = evalExpr(m[2], env);
+      if (isDict(container)) delete container[dictKey(key)];
+      else if (Array.isArray(container) && typeof key === "number")
+        container.splice(key < 0 ? container.length + key : key, 1);
+      else return null;
+      return [{ name: m[1], value: formatValue(container) }];
+    }
+    if ((m = stmt.match(/^del\s+([A-Za-z_]\w*)$/))) {
+      env.delete(m[1]);
+      return null;
+    }
+    // name++ / name--
+    if ((m = stmt.match(/^([A-Za-z_$][\w$]*)(\+\+|--)$/))) {
+      const cur = env.get(m[1]);
+      if (typeof cur !== "number") return null;
+      const value = cur + (m[2] === "++" ? 1 : -1);
+      env.set(m[1], value);
+      return [{ name: m[1], value: formatValue(value) }];
+    }
+    const assign = splitAssignment(stmt);
+    if (!assign) {
+      // A mutating method call standing alone: nums.append(4), seen.add(x)
+      if ((m = stmt.match(/^([A-Za-z_$][\w$]*)\.(\w+)\s*\(/)) && MUTATING_METHODS.has(m[2]) && env.has(m[1])) {
+        evalExpr(stmt, env);
+        return [{ name: m[1], value: formatValue(env.get(m[1])!) }];
+      }
+      return null;
+    }
+    let { lhs, op, rhs } = assign;
+    lhs = lhs.replace(/^(?:const|let|var)\s+/, "");
+    // Annotated assignment: count: int = 0
+    const annotated = lhs.match(/^([A-Za-z_]\w*)\s*:\s*[\w[\], ]+$/);
+    if (annotated) lhs = annotated[1];
+    let value = evalExpr(rhs, env);
+    if (op !== "=") {
+      const current = evalExpr(lhs, env);
+      value = evalExpr(`__cur ${op} (__rhs)`, new Map([["__cur", current], ["__rhs", value]]));
+    }
+    // Plain name
+    if (/^[A-Za-z_$][\w$]*$/.test(lhs)) {
+      env.set(lhs, value);
+      return [{ name: lhs, value: formatValue(value) }];
+    }
+    // Unpacking: x, y = point
+    if (/^[A-Za-z_][\w\s,]*$/.test(lhs) && lhs.includes(",")) {
+      const names = lhs.split(",").map((x) => x.trim()).filter(Boolean);
+      const items = seqItems(value) ?? (typeof value === "string" ? value.split("") : null);
+      if (!items || items.length !== names.length) return null;
+      return names.map((name, i) => {
+        env.set(name, items[i]);
+        return { name, value: formatValue(items[i]) };
+      });
+    }
+    // Subscript or attribute target: person["age"], fruits[0], obj.prop, grid[0][1]
+    const target = lhs.match(/^([A-Za-z_$][\w$]*)((?:\s*\[[^\]]*\]|\s*\.\w+)+)$/);
+    if (target && env.has(target[1])) {
+      const steps = [...target[2].matchAll(/\[([^\]]*)\]|\.(\w+)/g)]
+        .map((s) => (s[2] !== undefined ? s[2] : evalExpr(s[1], env)));
+      let container: Value = env.get(target[1])!;
+      for (let i = 0; i < steps.length - 1; i++) {
+        const key = steps[i];
+        if (isDict(container)) container = container[dictKey(key)];
+        else if (Array.isArray(container) && typeof key === "number")
+          container = container[key < 0 ? container.length + key : key];
+        else return null;
+        if (container === undefined) return null;
+      }
+      const last = steps[steps.length - 1];
+      if (isDict(container)) {
+        // Updating an existing key or adding a new one: same line, both shown.
+        container[dictKey(last)] = value;
+      } else if (Array.isArray(container) && typeof last === "number") {
+        const idx = last < 0 ? container.length + last : last;
+        if (idx < 0 || idx >= container.length) return null;
+        container[idx] = value;
+      } else return null;
+      return [{ name: target[1], value: formatValue(env.get(target[1])!) }];
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function traceAssignments(lines: string[], langKey: string): { rows: GuideTraceRow[]; env: Map<string, Value> } {
   const env = new Map<string, Value>();
   const rows: GuideTraceRow[] = [];
-  for (const a of findAssignments(lines, langKey)) {
-    if (a.indent > 0) continue;
-    try {
-      let value: Value;
-      if (a.augmented) {
-        if (!env.has(a.name)) continue;
-        value = evalExpr(`${a.name} ${a.augmented} (${a.expr})`, env);
-      } else {
-        value = evalExpr(a.expr, env);
-      }
-      env.set(a.name, value);
-      rows.push({ line: a.line, name: a.name, value: formatValue(value) });
-    } catch {
-      /* not safely evaluable, skip honestly */
-    }
-  }
-  return { rows: rows.slice(0, 14), env };
+  lines.forEach((raw, i) => {
+    const indent = raw.length - raw.trimStart().length;
+    if (indent > 0) return;
+    const applied = applyStatement(raw, env, langKey);
+    if (applied) for (const r of applied) rows.push({ line: i + 1, name: r.name, value: r.value });
+  });
+  return { rows: rows.slice(0, 18), env };
 }
 
 function simulatePrints(lines: string[], langKey: string, env: Map<string, Value>): string[] {
@@ -521,23 +1008,16 @@ function simulatePrints(lines: string[], langKey: string, env: Map<string, Value
   lines.forEach((raw) => {
     const indent = raw.length - raw.trimStart().length;
     if (indent > 0) return;
-    const assign = findAssignments([raw], langKey)[0];
-    if (assign) {
-      try {
-        const v = assign.augmented && local.has(assign.name)
-          ? evalExpr(`${assign.name} ${assign.augmented} (${assign.expr})`, local)
-          : evalExpr(assign.expr, local);
-        local.set(assign.name, v);
-      } catch { /* ignore */ }
-      return;
-    }
-    const m = raw.trim().match(/^(?:print|console\.log)\((.*)\)\s*;?$/);
+    if (applyStatement(raw, local, langKey)) return;
+    const m = splitCodeComment(raw, langKey).code.trim().match(/^(?:print|console\.log)\((.*)\)\s*;?$/);
     if (m) {
       try {
-        const parts = splitArgs(m[1]).map((arg) => {
-          const v = evalExpr(arg, local);
-          return typeof v === "string" ? v : formatValue(v);
-        });
+        const parts = splitArgs(m[1])
+          .filter((arg) => !/^(sep|end)\s*=/.test(arg))
+          .map((arg) => {
+            const v = evalExpr(arg, local);
+            return typeof v === "string" ? v : formatValue(v);
+          });
         out.push(parts.join(" "));
       } catch { /* ignore */ }
     }
@@ -694,6 +1174,157 @@ function extractNames(code: string, lines: string[], langKey: string, lang: L): 
     return 4;
   };
   return [...found.values()].sort((a, b) => order(a) - order(b) || a.line - b.line).slice(0, 16);
+}
+
+
+/* ---------- explicit parts: key/value, index/value, element, parameter/argument ---------- */
+
+function extractParts(lines: string[], langKey: string, lang: L): GuidePart[] {
+  if (langKey !== "python" && langKey !== "javascript") return [];
+  const say = (he: string, en: string) => pick(lang, he, en);
+  const parts: GuidePart[] = [];
+  const env = new Map<string, Value>();
+  const defs = new Map<string, string[]>();
+
+  lines.forEach((raw, i) => {
+    const lineNo = i + 1;
+    const clean = splitCodeComment(raw, langKey).code.trim().replace(/;$/, "");
+    const indent = raw.length - raw.trimStart().length;
+    let m: RegExpMatchArray | null;
+
+    if ((m = clean.match(/^(?:async\s+)?def\s+(\w+)\s*\(([^)]*)\)/)) ||
+        (m = clean.match(/^function\s+(\w+)\s*\(([^)]*)\)/))) {
+      defs.set(m[1], m[2].split(",").map((x) => x.trim().split(/[:=]/)[0].trim()).filter(Boolean));
+    }
+
+    if (indent === 0 && parts.length < 6) {
+      const assign = splitAssignment(clean.replace(/^(?:const|let|var)\s+/, ""));
+      // Dictionary literal: show every key and its value explicitly.
+      if (assign && /^[A-Za-z_$][\w$]*$/.test(assign.lhs) && assign.op === "=") {
+        try {
+          const value = evalExpr(assign.rhs, env);
+          if (isDict(value) && Object.keys(value).length > 0) {
+            parts.push({
+              title: say(`המילון ${assign.lhs}: מה המפתח ומה הערך`, `Dictionary ${assign.lhs}: the key and the value`),
+              line: lineNo,
+              rows: Object.entries(value).slice(0, 10).map(([k, v]) => [
+                say(`מפתח ${formatValue(undictKey(k))}`, `key ${formatValue(undictKey(k))}`),
+                say(`הערך: ${formatValue(v)}`, `value: ${formatValue(v)}`),
+              ]),
+              note: say(
+                `קוראים לפי המפתח, למשל ${assign.lhs}[${formatValue(undictKey(Object.keys(value)[0]))}] נותן ${formatValue(Object.values(value)[0])}. המפתח הוא השם, הערך הוא מה ששמור תחתיו.`,
+                `You read by key, e.g. ${assign.lhs}[${formatValue(undictKey(Object.keys(value)[0]))}] gives ${formatValue(Object.values(value)[0])}. The key is the name, the value is what is stored under it.`),
+            });
+          } else if (Array.isArray(value) && value.length > 0 && /^\[/.test(assign.rhs)) {
+            parts.push({
+              title: say(`הרשימה ${assign.lhs}: מה האינדקס ומה הערך`, `List ${assign.lhs}: the index and the value`),
+              line: lineNo,
+              rows: value.slice(0, 10).map((v, idx) => [
+                say(`אינדקס ${idx}`, `index ${idx}`),
+                say(`הערך: ${formatValue(v)}`, `value: ${formatValue(v)}`),
+              ]),
+              note: say(
+                `הספירה מתחילה מ־0, אז ${assign.lhs}[0] הוא הפריט הראשון ו־${assign.lhs}[-1] הוא האחרון.`,
+                `Counting starts at 0, so ${assign.lhs}[0] is the first item and ${assign.lhs}[-1] is the last.`),
+            });
+          } else if (isSet(value) && /^\{|^set\(/.test(assign.rhs)) {
+            // Which literal elements were duplicates that disappeared?
+            const inner = assign.rhs.replace(/^\{|^set\(\[?/, "").replace(/\]\s*\)$|\}$/, "");
+            const rawItems = splitArgs(inner).map((x) => { try { return formatValue(evalExpr(x, env)); } catch { return x; } });
+            const seen = new Set<string>();
+            const dupes = rawItems.filter((x) => (seen.has(x) ? true : (seen.add(x), false)));
+            parts.push({
+              title: say(`הסט ${assign.lhs}: מה האיבר ולמה כפילות נעלמת`, `Set ${assign.lhs}: the element and why duplicates vanish`),
+              line: lineNo,
+              rows: value.__set.slice(0, 10).map((v) => [
+                say(`איבר ${formatValue(v)}`, `element ${formatValue(v)}`),
+                say("נשמר פעם אחת בלבד", "stored only once"),
+              ]),
+              note: dupes.length
+                ? say(
+                    `בקוד נכתבו גם ${[...new Set(dupes)].join(", ")} שוב, אבל בסט כל איבר קיים פעם אחת, אז הכפילויות נעלמו ונשארו ${value.__set.length} איברים. לסט אין אינדקס ואין סדר, בודקים חברות עם in.`,
+                    `The code also wrote ${[...new Set(dupes)].join(", ")} again, but in a set each element exists once, so duplicates vanished and ${value.__set.length} elements remain. A set has no index and no order; check membership with in.`)
+                : say(
+                    "בסט כל איבר קיים פעם אחת בלבד. אין אינדקס ואין סדר, בודקים חברות עם in.",
+                    "In a set each element exists only once. There is no index and no order; check membership with in."),
+            });
+          }
+        } catch { /* not safely evaluable */ }
+      }
+      // Subscript assignment: update existing key vs add new key, explicitly.
+      if ((m = clean.match(/^([A-Za-z_]\w*)\s*\[([^\]]+)\]\s*=(?!=)\s*(.+)$/))) {
+        const container = env.get(m[1]);
+        if (isDict(container)) {
+          try {
+            const key = evalExpr(m[2], env);
+            const newVal = evalExpr(m[3], env);
+            const exists = dictKey(key) in container;
+            parts.push({
+              title: exists
+                ? say(`עדכון מפתח קיים במילון ${m[1]}`, `Updating an existing key in dictionary ${m[1]}`)
+                : say(`הוספת מפתח חדש למילון ${m[1]}`, `Adding a new key to dictionary ${m[1]}`),
+              line: lineNo,
+              rows: [
+                [say(`המפתח: ${formatValue(key)}`, `the key: ${formatValue(key)}`),
+                 exists
+                   ? say(`הערך הישן: ${formatValue(container[dictKey(key)])}, הערך החדש: ${formatValue(newVal)}`,
+                         `old value: ${formatValue(container[dictKey(key)])}, new value: ${formatValue(newVal)}`)
+                   : say(`הערך שנוסף: ${formatValue(newVal)}`, `the added value: ${formatValue(newVal)}`)],
+              ],
+              note: exists
+                ? say("אותה שורת השמה מעדכנת מפתח קיים, כי המפתח כבר היה במילון. לא נוצר מפתח שני עם אותו שם.",
+                      "The same assignment line updates an existing key, because the key was already in the dictionary. No second key with the same name is created.")
+                : say("אותה שורת השמה מוסיפה מפתח חדש, כי המפתח עוד לא היה במילון.",
+                      "The same assignment line adds a new key, because the key was not in the dictionary yet."),
+            });
+          } catch { /* skip */ }
+        } else if (Array.isArray(container)) {
+          try {
+            const idx = evalExpr(m[2], env);
+            const newVal = evalExpr(m[3], env);
+            if (typeof idx === "number") {
+              const real = idx < 0 ? container.length + idx : idx;
+              parts.push({
+                title: say(`החלפת ערך ברשימה ${m[1]}`, `Replacing a value in list ${m[1]}`),
+                line: lineNo,
+                rows: [[
+                  say(`האינדקס: ${idx}`, `the index: ${idx}`),
+                  say(`הערך הישן: ${formatValue(container[real])}, הערך החדש: ${formatValue(newVal)}`,
+                      `old value: ${formatValue(container[real])}, new value: ${formatValue(newVal)}`),
+                ]],
+                note: say("ברשימה מחליפים לפי אינדקס, המקום נשאר והערך מתחלף.",
+                          "In a list you replace by index; the position stays and the value changes."),
+              });
+            }
+          } catch { /* skip */ }
+        }
+      }
+      // Function call: which parameter receives which argument.
+      if ((m = clean.match(/(?:^|=\s*)([A-Za-z_]\w*)\s*\(([^()]*)\)/)) && defs.has(m[1])) {
+        const params = defs.get(m[1])!.filter((p) => p !== "self");
+        const args = m[2].trim() ? splitArgs(m[2]) : [];
+        if (params.length && args.length) {
+          parts.push({
+            title: say(`הקריאה ל־${m[1]}: מה הפרמטר ומה הארגומנט`, `Calling ${m[1]}: the parameter and the argument`),
+            line: lineNo,
+            rows: params.slice(0, 8).map((param, idx) => {
+              const arg = args[idx];
+              let shown = arg ?? say("לא עבר, יש ברירת מחדל או שגיאה", "not passed, default or error");
+              if (arg) { try { shown = `${arg} = ${formatValue(evalExpr(arg, env))}`; } catch { shown = arg; } }
+              return [
+                say(`הפרמטר ${param} בהגדרה`, `parameter ${param} in the definition`),
+                say(`הארגומנט שעובר: ${shown}`, `argument passed: ${shown}`),
+              ] as [string, string];
+            }),
+            note: say("הפרמטר הוא השם בהגדרת הפונקציה, הארגומנט הוא הערך שעובר בקריאה. הם נפגשים לפי הסדר.",
+                      "The parameter is the name in the function definition, the argument is the value passed in the call. They meet in order."),
+          });
+        }
+      }
+    }
+    if (indent === 0) applyStatement(raw, env, langKey);
+  });
+  return parts.slice(0, 6);
 }
 
 /* ---------- why this way ---------- */
@@ -935,48 +1566,607 @@ function extractWhy(lines: string[], langKey: string, lang: L): GuideWhy[] {
 
 /* ---------- inline comments ---------- */
 
-function lineComment(raw: string, langKey: string, lang: L): string | null {
-  const clean = stripStringsAndComments(raw, langKey).trim();
-  if (!clean || clean.length < 2) return null;
-  if (/^(#|\/\/|\/\*|<!--|--)/.test(clean)) return null;
-  const rules: [RegExp, string, string][] = [
-    [/^def\s+(\w+)/, "הגדרת פונקציה בשם $1", "defines function $1"],
-    [/^class\s+(\w+)/, "הגדרת מחלקה $1, תבנית לאובייקטים", "defines class $1, an object template"],
-    [/^return\b/, "מחזיר תוצאה למי שקרא ומסיים", "returns a result to the caller and ends"],
-    [/^for\s+(\w+)\s+in\b/, "לולאה: $1 מקבל כל פריט בתורו", "loop: $1 receives each item in turn"],
-    [/^while\b/, "לולאה כל עוד התנאי נכון", "loop while the condition holds"],
-    [/^(if|elif)\b/, "בדיקת תנאי, הבלוק רץ רק אם נכון", "condition check, block runs only if true"],
-    [/^else\b/, "רץ כששום תנאי קודם לא התאים", "runs when no earlier condition matched"],
-    [/^(import|from)\b/, "ייבוא מודול מוכן", "imports a ready-made module"],
-    [/^try\b/, "מנסים, שגיאה תיתפס למטה", "trying, an error will be caught below"],
-    [/^(except|catch)\b/, "כאן מטפלים בשגיאה אם קרתה", "here the error is handled if it happened"],
-    [/^(print|console\.log|System\.out|printf|Console\.Write)/, "הדפסה למסך", "prints to the screen"],
-    [/^(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/, "הגדרת משתנה $1 עם הערך מימין", "defines variable $1 with the value on the right"],
-    [/^for\s*\(\s*(?:const|let|var)\s+(\w+)\s+of\b/, "לולאה: $1 מקבל כל פריט בתורו", "loop: $1 receives each item in turn"],
-    [/^([A-Za-z_]\w*)\s*=(?!=)/, "השמה: $1 מקבל את הערך מימין", "assignment: $1 receives the value on the right"],
-    [/^([A-Za-z_]\w*)\s*(\+|-|\*|\/)=/, "עדכון: $1 משתנה לפי הערך הנוכחי", "update: $1 changes based on its current value"],
-    [/^\w+\.append\(/, "הוספת פריט לסוף הרשימה", "adds an item to the end of the list"],
-    [/^\w+\s*\(/, "קריאה לפונקציה", "a function call"],
-  ];
-  for (const [re, he, en] of rules) {
-    const m = clean.match(re);
-    if (m) return pick(lang, he, en).replace("$1", m[1] ?? "");
+/**
+ * Split a line into code and its trailing comment, string-aware.
+ * The comment text is returned without its marker.
+ */
+function splitCodeComment(raw: string, langKey: string): { code: string; comment: string | null; marker: string } {
+  const markers: Record<string, string[]> = {
+    python: ["#"], shell: ["#"], yaml: ["#"], sql: ["--"],
+    html: ["<!--", "//"], css: ["/*"],
+  };
+  const list = markers[langKey] ?? ["//", "/*"];
+  let quote = "";
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (quote) { if (ch === quote && raw[i - 1] !== "\\") quote = ""; continue; }
+    if (ch === '"' || ch === "'" || ch === "`") { quote = ch; continue; }
+    for (const marker of list) {
+      if (!raw.startsWith(marker, i)) continue;
+      if (marker === "#" && langKey === "css") continue;
+      let text = raw.slice(i + marker.length);
+      if (marker === "<!--") text = text.replace(/-->\s*$/, "");
+      if (marker === "/*") text = text.replace(/\*\/\s*$/, "");
+      return { code: raw.slice(0, i).replace(/\s+$/, ""), comment: text.trim(), marker };
+    }
   }
+  return { code: raw, comment: null, marker: list[0] };
+}
+
+const COMMENT_MARKER: Record<string, [string, string]> = {
+  python: ["#", ""], shell: ["#", ""], yaml: ["#", ""], sql: ["--", ""],
+  html: ["<!--", " -->"], css: ["/*", " */"],
+};
+
+/** Exact translations for comments that appear in the lessons. [English, Hebrew] */
+const COMMENT_TRANSLATIONS: [string, string][] = [
+  ["update an existing key", "עדכון מפתח קיים במילון"],
+  ["add a new key", "הוספת מפתח חדש למילון"],
+  ["safe read with a default", "קריאה בטוחה עם ערך ברירת מחדל"],
+  ["set: duplicates disappear", "סט: הכפילויות נעלמות"],
+  ["smaller problem", "בעיה קטנה יותר"],
+  ["last in, first out", "אחרון נכנס, ראשון יוצא"],
+  ["first in, first out", "ראשון נכנס, ראשון יוצא"],
+  ["peek", "הצצה בלי להוציא"],
+  ["must be sorted", "חייב להיות ממוין"],
+  ["right half", "החצי הימני"],
+  ["left half", "החצי השמאלי"],
+  ["not present", "לא נמצא"],
+  ["base case", "מקרה בסיס, כאן עוצרים"],
+  ["base case: stop recursing", "מקרה בסיס: עוצרים את הרקורסיה"],
+  ["overflow-safe midpoint", "נקודת אמצע בטוחה מגלישה"],
+  ["cached answer", "תשובה מהמטמון"],
+  ["copy, original untouched", "עותק, המקור לא נגע"],
+  ["sole owner", "בעלים יחיד"],
+  ["infinite, but lazy", "אינסופי, אבל עצלן"],
+  ["sort by length", "מיון לפי אורך"],
+  ["dangling pointer made harmless", "מצביע תלוי שנעשה לא מזיק"],
+  ["fresh fixture per test", "הכנה חדשה לכל בדיקה"],
+  ["changed through b", "שונה דרך b"],
+  ["write through the pointer", "כתיבה דרך המצביע"],
+  ["amortized O(1)", "בממוצע O(1)"],
+  ["shifts right, O(n)", "מזיז ימינה, O(n)"],
+  ["overwrite same key", "דריסת אותו מפתח"],
+  ["owned", "בבעלות"],
+  ["mutual exclusion", "הדרה הדדית, רק אחד בפנים"],
+  ["lock-free atomic", "אטומי בלי נעילה"],
+  ["enqueue at the back", "הכנסה לסוף התור"],
+  ["enqueue", "הכנסה לתור"],
+  ["target is in the right half", "היעד בחצי הימני"],
+  ["target is in the left half", "היעד בחצי השמאלי"],
+  ["look, do not remove", "מסתכלים, לא מוציאים"],
+  ["Basic print", "הדפסה בסיסית"],
+  ["Classic for", "לולאת for קלאסית"],
+  ["Default parameters", "פרמטרים עם ברירת מחדל"],
+  ["Unordered list", "רשימה בלי סדר"],
+  ["Ordered list", "רשימה עם סדר"],
+  ["Link opens new tab", "קישור שנפתח בלשונית חדשה"],
+  ["Print with formatting", "הדפסה עם עיצוב"],
+  ["Print multiple values", "הדפסת כמה ערכים"],
+  ["No type declaration needed", "לא צריך להצהיר על טיפוס"],
+  ["Multiple assignment", "השמה לכמה משתנים"],
+  ["Type checking", "בדיקת טיפוס"],
+  ["Range loop", "לולאה על טווח"],
+  ["Iterate over a list", "מעבר על רשימה"],
+  ["enumerate gives index + value", "enumerate נותן מיקום וערך"],
+  ["Basic function", "פונקציה בסיסית"],
+  ["Lambda (anonymous function)", "למבדה, פונקציה בלי שם"],
+  ["Ternary (one-liner)", "תנאי מקוצר בשורה אחת"],
+  ["List comprehension", "בניית רשימה בלולאה קצרה"],
+  ["String formatting", "עיצוב מחרוזת"],
+  ["Without cache — exponential time", "בלי מטמון, זמן מעריכי"],
+  ["With cache — linear time", "עם מטמון, זמן לינארי"],
+  ["Print first 10 Fibonacci numbers", "הדפסת 10 מספרי פיבונאצ'י ראשונים"],
+  ["Basic log", "הדפסה לקונסול"],
+  ["Template literal", "מחרוזת תבנית עם ערכים בתוכה"],
+  ["Multiple values", "כמה ערכים"],
+  ["Objects", "אובייקטים"],
+  ["const: immutable binding", "const: קישור שלא משתנה"],
+  ["let: block-scoped, reassignable", "let: בתוך הבלוק, אפשר לשנות"],
+  ["Dynamic typing", "טיפוס דינמי"],
+  ["Access", "גישה לפריט"],
+  ["Modify", "שינוי פריט"],
+  ["Slice", "חיתוך חלק"],
+  ["cherry (last)", "האחרון"],
+];
+
+/** Programming vocabulary for translating comment titles word by word. */
+const COMMENT_WORDS: Record<string, string> = {
+  a: "", an: "", the: "", of: "של", to: "ל", in: "בתוך", on: "על", with: "עם",
+  without: "בלי", and: "ו", or: "או", is: "הוא", are: "הם", be: "להיות",
+  this: "זה", that: "ש", it: "זה", we: "אנחנו", you: "אתה", each: "כל",
+  all: "כל", any: "כל", no: "אין", not: "לא", only: "רק", same: "אותו",
+  new: "חדש", old: "ישן", first: "ראשון", last: "אחרון", next: "הבא",
+  basic: "בסיסי", simple: "פשוט", classic: "קלאסי", common: "נפוץ",
+  print: "הדפסה", prints: "מדפיס", log: "הדפסה לקונסול", output: "פלט",
+  input: "קלט", function: "פונקציה", functions: "פונקציות", method: "מתודה",
+  methods: "מתודות", class: "מחלקה", object: "אובייקט", objects: "אובייקטים",
+  variable: "משתנה", variables: "משתנים", value: "ערך", values: "ערכים",
+  type: "טיפוס", types: "טיפוסים", string: "מחרוזת", strings: "מחרוזות",
+  number: "מספר", numbers: "מספרים", list: "רשימה", lists: "רשימות",
+  array: "מערך", arrays: "מערכים", dict: "מילון", dictionary: "מילון",
+  set: "סט", tuple: "טאפל", key: "מפתח", keys: "מפתחות", item: "פריט",
+  items: "פריטים", element: "איבר", elements: "איברים", index: "מיקום",
+  loop: "לולאה", loops: "לולאות", iterate: "מעבר", iteration: "סיבוב",
+  condition: "תנאי", conditions: "תנאים", check: "בדיקה", checks: "בודק",
+  checking: "בדיקה", return: "החזרה", returns: "מחזיר", call: "קריאה",
+  calling: "קריאה", define: "הגדרה", defines: "מגדיר", create: "יצירה",
+  creates: "יוצר", creating: "יצירה", add: "הוספה", adds: "מוסיף",
+  adding: "הוספה", remove: "הסרה", removes: "מסיר", removing: "הסרה",
+  delete: "מחיקה", update: "עדכון", updates: "מעדכן", change: "שינוי",
+  changes: "משנה", modify: "שינוי", read: "קריאה", reading: "קריאה",
+  write: "כתיבה", writing: "כתיבה", open: "פתיחה", close: "סגירה",
+  file: "קובץ", files: "קבצים", error: "שגיאה", errors: "שגיאות",
+  exception: "חריגה", handle: "טיפול", handling: "טיפול", try: "ניסיון",
+  sort: "מיון", sorting: "מיון", sorted: "ממוין", search: "חיפוש",
+  find: "מציאה", finds: "מוצא", found: "נמצא", count: "ספירה",
+  length: "אורך", size: "גודל", empty: "ריק", full: "מלא",
+  true: "אמת", false: "שקר", boolean: "בוליאני", compare: "השוואה",
+  comparison: "השוואה", equal: "שווה", greater: "גדול", less: "קטן",
+  more: "יותר", most: "הכי", least: "הכי פחות", max: "מקסימום",
+  min: "מינימום", sum: "סכום", total: "סך הכול", average: "ממוצע",
+  example: "דוגמה", examples: "דוגמאות", result: "תוצאה", results: "תוצאות",
+  name: "שם", names: "שמות", text: "טקסט", word: "מילה", words: "מילים",
+  line: "שורה", lines: "שורות", code: "קוד", program: "תוכנית",
+  user: "משתמש", data: "נתונים", table: "טבלה", tables: "טבלאות",
+  row: "שורה", rows: "שורות", column: "עמודה", query: "שאילתה",
+  database: "מסד נתונים", server: "שרת", client: "לקוח", request: "בקשה",
+  response: "תשובה", network: "רשת", memory: "זיכרון", pointer: "מצביע",
+  pointers: "מצביעים", address: "כתובת", reference: "הפניה",
+  copy: "עותק", original: "מקור", clone: "שכפול", cache: "מטמון",
+  cached: "מהמטמון", time: "זמן", fast: "מהיר", slow: "איטי",
+  linear: "לינארי", exponential: "מעריכי", recursion: "רקורסיה",
+  recursive: "רקורסיבי", base: "בסיס", case: "מקרה", problem: "בעיה",
+  smaller: "קטנה יותר", bigger: "גדולה יותר", half: "חצי",
+  left: "שמאל", right: "ימין", middle: "אמצע", start: "התחלה",
+  end: "סוף", beginning: "התחלה", stop: "עצירה", stops: "עוצר",
+  while: "כל עוד", until: "עד", before: "לפני", after: "אחרי",
+  then: "אז", now: "עכשיו", here: "כאן", there: "שם", where: "איפה",
+  when: "כש", why: "למה", how: "איך", what: "מה", which: "איזה",
+  if: "אם", else: "אחרת", because: "כי", so: "אז", but: "אבל",
+  must: "חייב", should: "כדאי", can: "אפשר", cannot: "אי אפשר",
+  need: "צריך", needs: "צריך", needed: "נדרש", use: "שימוש",
+  using: "שימוש", used: "בשימוש", way: "דרך", ways: "דרכים",
+  safe: "בטוח", safely: "בבטחה", default: "ברירת מחדל",
+  existing: "קיים", missing: "חסר", duplicate: "כפילות",
+  duplicates: "כפילויות", disappear: "נעלמות", unique: "ייחודי",
+  order: "סדר", ordered: "עם סדר", unordered: "בלי סדר",
+  parameter: "פרמטר", parameters: "פרמטרים", argument: "ארגומנט",
+  arguments: "ארגומנטים", default_: "ברירת מחדל",
+  anonymous: "בלי שם", lambda: "למבדה", declaration: "הצהרה",
+  needed_: "נדרש", assignment: "השמה", multiple: "כמה",
+  formatting: "עיצוב", format: "עיצוב", template: "תבנית",
+  literal: "ליטרל", dynamic: "דינמי", static: "סטטי",
+  immutable: "לא משתנה", mutable: "משתנה", binding: "קישור",
+  scoped: "בתחום", reassignable: "אפשר לשנות", access: "גישה",
+  slice: "חיתוך", range: "טווח", gives: "נותן", give: "נותן",
+  gets: "מקבל", get: "קבלת", set_: "הגדרה", make: "יצירה",
+  makes: "יוצר", build: "בנייה", builds: "בונה", store: "שמירה",
+  stores: "שומר", save: "שמירה", load: "טעינה", import: "ייבוא",
+  module: "מודול", library: "ספרייה", package: "חבילה",
+  test: "בדיקה", tests: "בדיקות", testing: "בדיקות",
+  thread: "חוט", threads: "חוטים", lock: "נעילה", atomic: "אטומי",
+  owner: "בעלים", owned: "בבעלות", shared: "משותף", unique_: "ייחודי",
+  queue: "תור", stack: "מחסנית", tree: "עץ", graph: "גרף",
+  node: "צומת", leaf: "עלה", root: "שורש", parent: "הורה",
+  child: "ילד", children: "ילדים", depth: "עומק", height: "גובה",
+  path: "נתיב", directory: "תיקייה", folder: "תיקייה",
+  permission: "הרשאה", permissions: "הרשאות", command: "פקודה",
+  terminal: "טרמינל", shell: "מעטפת", process: "תהליך",
+  wait: "המתנה", async: "אסינכרוני", promise: "הבטחה",
+  event: "אירוע", click: "לחיצה", button: "כפתור", page: "דף",
+  link: "קישור", image: "תמונה", title: "כותרת", heading: "כותרת",
+  paragraph: "פסקה", style: "עיצוב", color: "צבע", width: "רוחב",
+  layout: "פריסה", flex: "flex", grid: "גריד", mobile: "נייד",
+  screen: "מסך", window: "חלון", browser: "דפדפן",
+  note: "הערה", warning: "אזהרה", important: "חשוב",
+  remember: "לזכור", careful: "זהירות", avoid: "להימנע",
+  instead: "במקום", rather: "במקום", also: "גם", still: "עדיין",
+  already: "כבר", always: "תמיד", never: "אף פעם", often: "לעתים קרובות",
+  usually: "בדרך כלל", sometimes: "לפעמים", once: "פעם אחת",
+  twice: "פעמיים", again: "שוב", back: "אחורה", forward: "קדימה",
+  up: "למעלה", down: "למטה", out: "החוצה", into: "לתוך",
+  from: "מ", by: "על ידי", for: "עבור", about: "על",
+  over: "מעל", under: "מתחת", between: "בין", through: "דרך",
+  per: "לכל", via: "דרך", within: "בתוך", without_: "בלי",
+  work: "עבודה", works: "עובד", run: "הרצה", runs: "רץ",
+  running: "רץ", start_: "התחלה", finish: "סיום",
+  step: "צעד", steps: "צעדים", part: "חלק", parts: "חלקים",
+  whole: "שלם", single: "יחיד", double: "כפול",
+  integer: "שלם", float: "עשרוני", decimal: "עשרוני",
+  character: "תו", characters: "תווים", letter: "אות",
+  digit: "ספרה", digits: "ספרות", sign: "סימן",
+  positive: "חיובי", negative: "שלילי", zero: "אפס",
+  random: "אקראי", choose: "בחירה", choice: "בחירה",
+  pick: "בחירה", select: "בחירה", filter: "סינון",
+  map: "מיפוי", transform: "המרה", convert: "המרה",
+  conversion: "המרה", parse: "ניתוח", validate: "אימות",
+  valid: "תקין", invalid: "לא תקין", correct: "נכון",
+  wrong: "שגוי", mistake: "טעות", bug: "באג",
+  fix: "תיקון", fixed: "תוקן", break_: "עצירה",
+  continue_: "המשך", skip: "דילוג", include: "כולל",
+  includes: "כולל", exclude: "לא כולל", contains: "מכיל",
+  contain: "מכיל", present: "נמצא", absent: "חסר",
+  target: "יעד", source: "מקור", destination: "יעד",
+  current: "נוכחי", previous: "קודם", following: "הבא",
+  above: "למעלה", below: "למטה", inside: "בפנים",
+  outside: "בחוץ", around: "מסביב", together: "יחד",
+  separate: "נפרד", another: "אחר", other: "אחר",
+  others: "אחרים", both: "שניהם", either: "או זה או זה",
+  neither: "לא זה ולא זה", own: "שלנו", itself: "עצמו",
+  themselves: "עצמם", helper: "עוזר", utility: "כלי עזר",
+  main: "ראשי", entry: "כניסה", point_: "נקודה",
+  setup: "הכנה", cleanup: "ניקוי", init: "אתחול",
+  initialize: "אתחול", reset: "איפוס", clear: "ניקוי",
+  append: "הוספה לסוף", insert: "הכנסה", push: "דחיפה",
+  pop: "הוצאה", peek_: "הצצה", enqueue: "הכנסה לתור",
+  dequeue: "הוצאה מהתור", front: "חזית", rear: "אחורי",
+  top: "עליון", bottom: "תחתון", head: "ראש", tail: "זנב",
+  grow: "גדילה", grows: "גדל", shrink: "התכווצות",
+  increase: "הגדלה", decrease: "הקטנה", increment: "הגדלה באחד",
+  decrement: "הקטנה באחד", multiply: "כפל", divide: "חילוק",
+  add_: "חיבור", subtract: "חיסור", calculate: "חישוב",
+  compute: "חישוב", calculation: "חישוב", formula: "נוסחה",
+  area: "שטח", radius: "רדיוס", circle: "מעגל",
+  square: "ריבוע", rectangle: "מלבן", triangle: "משולש",
+  age: "גיל", price: "מחיר", cost: "עלות", amount: "כמות",
+  quantity: "כמות", score: "ציון", grade: "ציון",
+  student: "תלמיד", students: "תלמידים", teacher: "מורה",
+  person: "אדם", people: "אנשים", friend: "חבר",
+  city: "עיר", country: "מדינה", home: "בית",
+  day: "יום", days: "ימים", week: "שבוע", year: "שנה",
+  today: "היום", tomorrow: "מחר", yesterday: "אתמול",
+  hello: "שלום", world: "עולם", welcome: "ברוכים הבאים",
+  good: "טוב", bad: "רע", big: "גדול", small: "קטן",
+  long: "ארוך", short: "קצר", high: "גבוה", low: "נמוך",
+  open_: "פתוח", closed: "סגור", free: "חופשי",
+  available: "זמין", ready: "מוכן", done: "בוצע",
+  complete: "מושלם", finished: "הסתיים", pending: "ממתין",
+  active: "פעיל", inactive: "לא פעיל", enabled: "מופעל",
+  disabled: "מושבת", visible: "נראה", hidden: "מוסתר",
+  public: "ציבורי", private: "פרטי", protected: "מוגן",
+  internal: "פנימי", external: "חיצוני", global: "גלובלי",
+  local: "מקומי", constant: "קבוע", final: "סופי",
+  abstract: "מופשט", interface: "ממשק", extends: "יורש",
+  implements: "מממש", override: "דורס", virtual: "וירטואלי",
+  constructor: "בנאי", destructor: "הורס", property: "מאפיין",
+  properties: "מאפיינים", field: "שדה", fields: "שדות",
+  attribute: "מאפיין", attributes: "מאפיינים", tag: "תגית",
+  tags: "תגיות", element_: "אלמנט", selector: "בורר",
+  rule: "כלל", rules: "כללים", declaration_: "הצהרה",
+  statement: "הוראה", statements: "הוראות", expression: "ביטוי",
+  operator: "אופרטור", operand: "אופרנד", syntax: "תחביר",
+  keyword: "מילת מפתח", identifier: "מזהה", scope: "תחום",
+  block: "בלוק", nested: "מקונן", inner: "פנימי",
+  outer: "חיצוני", level: "רמה", version: "גרסה",
+  release: "שחרור", build_: "בנייה", deploy: "פריסה",
+  install: "התקנה", update_: "עדכון", upgrade: "שדרוג",
+  config: "הגדרות", settings: "הגדרות", option: "אפשרות",
+  options: "אפשרויות", flag: "דגל", mode: "מצב",
+  debug: "דיבוג", log_: "לוג", trace: "מעקב",
+  profile: "פרופיל", measure: "מדידה", performance: "ביצועים",
+  optimize: "אופטימיזציה", efficient: "יעיל", complexity: "סיבוכיות",
+  algorithm: "אלגוריתם", structure: "מבנה", pattern: "תבנית",
+  design: "עיצוב", architecture: "ארכיטקטורה", system: "מערכת",
+  application: "אפליקציה", service: "שירות", tool: "כלי",
+  tools: "כלים", feature: "תכונה", features: "תכונות",
+};
+
+const KNOWN_LATIN = new Set([
+  "python", "javascript", "java", "html", "css", "sql", "api", "http", "https",
+  "json", "xml", "url", "id", "ok", "o", "n", "x", "y", "z", "i", "j", "k",
+  "true", "false", "none", "null", "undefined", "print", "len", "range",
+  "enumerate", "sorted", "append", "get", "items", "keys", "values",
+  "const", "let", "var", "def", "class", "return", "for", "while", "if",
+  "else", "import", "from", "try", "except", "finally", "with", "as",
+  "in", "is", "not", "and", "or", "lambda", "yield", "async", "await",
+  "git", "linux", "windows", "mac", "node", "npm", "pip", "docker",
+  "fibonacci", "main", "self", "this", "super", "new", "void", "int",
+  "string", "bool", "char", "double", "float", "long", "short",
+]);
+
+/**
+ * Translate an existing code comment into the display language.
+ * Returns null when it cannot be translated confidently; the caller
+ * then substitutes a generated explanation of the line itself, so no
+ * comment is ever shown in the wrong language.
+ */
+function translateComment(text: string, lang: L): string | null {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (!clean) return clean;
+  const hasHebrew = /[\u0590-\u05FF]/.test(clean);
+  if (lang === "he" && hasHebrew) return clean;
+  if (lang === "en" && !hasHebrew) return clean;
+  const lower = clean.toLowerCase().replace(/[.!]+$/, "");
+  for (const [en, he] of COMMENT_TRANSLATIONS) {
+    if (lang === "he" && lower === en.toLowerCase()) return he;
+    if (lang === "en" && clean === he) return en;
+  }
+  if (lang === "en") return null;
+  // Word-by-word for comment titles, keeping identifiers and code terms.
+  let translated = 0;
+  let unknown = 0;
+  const out = clean.replace(/[A-Za-z][A-Za-z'-]*/g, (word) => {
+    const key = word.toLowerCase();
+    const he = COMMENT_WORDS[key] ?? COMMENT_WORDS[`${key}_`];
+    if (he !== undefined) { translated++; return he; }
+    if (KNOWN_LATIN.has(key) || /^[A-Z]/.test(word) || word.length <= 2) return word;
+    unknown++;
+    return word;
+  }).replace(/\s+([,.:;])/g, "$1").replace(/\s+/g, " ").trim();
+  if (unknown === 0 && translated > 0) return out;
+  if (translated >= 2 && unknown <= 1) return out;
   return null;
 }
 
-function annotate(code: string, lines: string[], langKey: string, lang: L): string {
-  if (langKey === "html" || langKey === "css" || langKey === "sql" || langKey === "yaml") return code;
-  const marker = langKey === "python" || langKey === "shell" ? "#" : "//";
+const METHOD_COMMENTS: Record<string, [string, string]> = {
+  append: ["הוספת פריט לסוף הרשימה", "adds an item to the end of the list"],
+  extend: ["הוספת כל הפריטים לסוף הרשימה", "adds all items to the end of the list"],
+  insert: ["הכנסת פריט במיקום שנבחר", "inserts an item at the chosen position"],
+  remove: ["הסרת הפריט הראשון שמתאים", "removes the first matching item"],
+  pop: ["הוצאת פריט והחזרתו", "takes an item out and returns it"],
+  add: ["הוספה לסט, כפילות לא תיכנס", "adds to the set, a duplicate will not enter"],
+  discard: ["הסרה מהסט בלי שגיאה אם חסר", "removes from the set, no error if missing"],
+  update: ["עדכון עם כמה ערכים בבת אחת", "updates with several values at once"],
+  get: ["קריאה בטוחה עם ערך ברירת מחדל", "safe read with a default value"],
+  keys: ["כל המפתחות של המילון", "all the dictionary keys"],
+  values: ["כל הערכים של המילון", "all the dictionary values"],
+  items: ["כל זוגות המפתח והערך", "all key and value pairs"],
+  sort: ["מיון במקום, הרשימה עצמה משתנה", "sorts in place, the list itself changes"],
+  reverse: ["היפוך הסדר במקום", "reverses the order in place"],
+  clear: ["ריקון כל התוכן", "empties all content"],
+  push: ["הוספת פריט לסוף המערך", "adds an item to the end of the array"],
+  shift: ["הוצאת הפריט הראשון", "takes out the first item"],
+  unshift: ["הוספת פריט להתחלה", "adds an item at the start"],
+  split: ["פיצול טקסט לחלקים", "splits text into parts"],
+  join: ["חיבור חלקים לטקסט אחד", "joins parts into one text"],
+  strip: ["הסרת רווחים מהקצוות", "removes spaces from the edges"],
+  trim: ["הסרת רווחים מהקצוות", "removes spaces from the edges"],
+  upper: ["המרה לאותיות גדולות", "converts to uppercase"],
+  lower: ["המרה לאותיות קטנות", "converts to lowercase"],
+  replace: ["החלפת חלק בטקסט", "replaces a part of the text"],
+  startswith: ["בדיקה אם מתחיל כך", "checks whether it starts like this"],
+  endswith: ["בדיקה אם מסתיים כך", "checks whether it ends like this"],
+  find: ["חיפוש מיקום, מינוס אחד אם לא נמצא", "finds a position, minus one if absent"],
+  count: ["ספירת הופעות", "counts occurrences"],
+  index: ["מציאת המיקום של הערך", "finds the position of the value"],
+  copy: ["עותק, המקור לא נגע", "a copy, the original untouched"],
+  setdefault: ["ערך קיים או ברירת מחדל שנשמרת", "existing value or a stored default"],
+  union: ["איחוד שני סטים בלי כפילויות", "union of two sets without duplicates"],
+  intersection: ["רק מה שמשותף לשני הסטים", "only what both sets share"],
+  difference: ["מה שיש כאן ואין בשני", "what is here and not in the other"],
+  map: ["הפעלת פעולה על כל פריט", "applies an operation to each item"],
+  filter: ["השארת רק מה שעובר את הבדיקה", "keeps only what passes the check"],
+  reduce: ["צמצום כל הפריטים לערך אחד", "reduces all items to one value"],
+  forEach: ["מעבר על כל פריט", "goes over each item"],
+  includes: ["בדיקת חברות", "membership check"],
+  slice: ["חיתוך חלק בלי לשנות מקור", "cuts a part without changing the original"],
+  splice: ["הסרה והכנסה בתוך המערך", "removes and inserts inside the array"],
+  read: ["קריאת תוכן", "reads content"],
+  write: ["כתיבת תוכן", "writes content"],
+  close: ["סגירה וסיום", "closes and finishes"],
+};
+
+function isStructureLine(clean: string): boolean {
+  return /^(async\s+)?(def|class|function)\b/.test(clean)
+    || /^(for|while|if|elif|else|try|except|finally|with|switch|case|default)\b/.test(clean)
+    || /^for\s*\(/.test(clean) || /^foreach\b/.test(clean)
+    || /^@\w+/.test(clean);
+}
+
+function lineComment(raw: string, langKey: string, lang: L, env?: Map<string, Value>): string | null {
+  const clean = splitCodeComment(raw, langKey).code.trim().replace(/;$/, "");
+  if (!clean || clean.length < 2) return null;
+  const say = (he: string, en: string) => pick(lang, he, en);
+  let m: RegExpMatchArray | null;
+
+  // Structure lines first: for / if / def / class and friends.
+  if ((m = clean.match(/^(?:async\s+)?def\s+(\w+)\s*\(([^)]*)\)/)))
+    return say(`הגדרת פונקציה ${m[1]}: הבלוק המוזח מתחת רץ רק כשקוראים לה`,
+               `defines function ${m[1]}: the indented block below runs only when called`);
+  if ((m = clean.match(/^class\s+(\w+)(?:\(([^)]*)\))?/)))
+    return say(`הגדרת מחלקה ${m[1]}: תבנית לאובייקטים${m[2] ? `, יורשת מ־${m[2]}` : ""}`,
+               `defines class ${m[1]}: an object template${m[2] ? `, inheriting from ${m[2]}` : ""}`);
+  if ((m = clean.match(/^for\s+([\w,\s]+?)\s+in\s+(.+?):?$/))) {
+    const vars = m[1].trim();
+    const over = m[2].replace(/:$/, "");
+    if (/\.items\(\)$/.test(over))
+      return say(`לולאה על המילון: ${vars} מקבלים כל זוג מפתח וערך בתורו`,
+                 `loop over the dictionary: ${vars} receive each key and value pair in turn`);
+    if (/^range\(/.test(over))
+      return say(`לולאה על טווח מספרים: ${vars} מקבל כל מספר בתורו`,
+                 `loop over a number range: ${vars} receives each number in turn`);
+    if (/^enumerate\(/.test(over))
+      return say(`לולאה עם מיקום וערך: ${vars} מקבלים זוג בכל סיבוב`,
+                 `loop with position and value: ${vars} receive a pair each round`);
+    return say(`לולאה: ${vars} מקבל כל פריט בתורו`, `loop: ${vars} receives each item in turn`);
+  }
+  if ((m = clean.match(/^for\s*\(\s*(?:const|let|var)?\s*(\w+)\s+(?:of|in)\b/)))
+    return say(`לולאה: ${m[1]} מקבל כל פריט בתורו`, `loop: ${m[1]} receives each item in turn`);
+  if (/^for\s*\(/.test(clean))
+    return say("לולאה עם מונה: התחלה, תנאי המשך ועדכון", "counter loop: start, continue condition and update");
+  if (/^foreach\b/.test(clean))
+    return say("לולאה על כל פריט באוסף", "loop over each item in the collection");
+  if (/^while\b/.test(clean))
+    return say("לולאה כל עוד התנאי נכון, נבדק בכל סיבוב", "loop while the condition holds, checked each round");
+  if (/^(if|elif)\b/.test(clean))
+    return say("בדיקת תנאי: הבלוק מתחת רץ רק אם נכון", "condition check: the block below runs only if true");
+  if (/^else\b/.test(clean))
+    return say("רץ כששום תנאי קודם לא התאים", "runs when no earlier condition matched");
+  if (/^try\b/.test(clean))
+    return say("מנסים: שגיאה כאן תיתפס בבלוק שלמטה", "trying: an error here is caught in the block below");
+  if (/^(except|catch)\b/.test(clean))
+    return say("כאן מטפלים בשגיאה אם קרתה", "here the error is handled if it happened");
+  if (/^finally\b/.test(clean))
+    return say("רץ תמיד, גם אם הייתה שגיאה", "always runs, even if there was an error");
+  if ((m = clean.match(/^with\s+.+\bas\s+(\w+)/)))
+    return say(`פתיחה בטוחה: ${m[1]} נסגר אוטומטית בסוף הבלוק`, `safe opening: ${m[1]} closes automatically at the block end`);
+  if (/^with\b/.test(clean) && langKey === "python")
+    return say("בלוק with: המשאב נסגר אוטומטית בסוף הבלוק", "with block: the resource closes automatically at the block end");
+  if ((m = clean.match(/^@(\w+)/)))
+    return say(`דקורטור ${m[1]}: עוטף את ההגדרה שמתחת ומוסיף לה התנהגות`,
+               `decorator ${m[1]}: wraps the definition below and adds behavior`);
+  if (/^return\b/.test(clean))
+    return say("מחזיר תוצאה למי שקרא ומסיים את הפונקציה", "returns a result to the caller and ends the function");
+  if (/^yield\b/.test(clean))
+    return say("מחזיר ערך ועוצר כאן עד הבקשה הבאה", "yields a value and pauses here until the next request");
+  if (/^(break|continue)\b/.test(clean))
+    return say(clean.startsWith("break") ? "יציאה מהלולאה מיד" : "דילוג לסיבוב הבא בלולאה",
+               clean.startsWith("break") ? "exits the loop immediately" : "skips to the next loop round");
+  if (/^pass\b/.test(clean))
+    return say("לא עושה כלום, ממלא מקום ריק", "does nothing, fills an empty spot");
+  if (/^(raise|throw)\b/.test(clean))
+    return say("זורק שגיאה בכוונה", "raises an error on purpose");
+  if (/^(import|from)\b/.test(clean) || /^#include\b/.test(clean) || /^using\s+[\w.]+;/.test(clean))
+    return say("ייבוא מודול מוכן כדי להשתמש במה שיש בו", "imports a ready-made module to use what is inside");
+  if (/^(print|console\.log|System\.out|printf|Console\.Write|echo\b)/.test(clean))
+    return say("הדפסה למסך", "prints to the screen");
+
+  // Subscript assignment: person["age"] = 19, fruits[0] = "pear"
+  if ((m = clean.match(/^([A-Za-z_]\w*)\s*\[([^\]]+)\]\s*(\+|-|\*|\/)?=(?!=)/))) {
+    const [, name, keyExpr, aug] = m;
+    const container = env?.get(name);
+    if (aug) return say(`עדכון בתוך ${name} לפי הערך הנוכחי`, `updates inside ${name} based on the current value`);
+    if (isDict(container)) {
+      let key: Value | null = null;
+      try { key = evalExpr(keyExpr, env ?? new Map()); } catch { key = null; }
+      if (key !== null && dictKey(key) in container)
+        return say(`עדכון מפתח קיים ${keyExpr} במילון ${name}`, `updates the existing key ${keyExpr} in dictionary ${name}`);
+      if (key !== null)
+        return say(`הוספת מפתח חדש ${keyExpr} למילון ${name}`, `adds a new key ${keyExpr} to dictionary ${name}`);
+    }
+    if (Array.isArray(container))
+      return say(`החלפת הפריט במיקום ${keyExpr} ברשימה ${name}`, `replaces the item at position ${keyExpr} in list ${name}`);
+    return say(`השמה לתוך ${name} לפי מפתח או מיקום: עדכון אם קיים, הוספה אם לא`,
+               `assignment into ${name} by key or position: update if present, add if not`);
+  }
+  if ((m = clean.match(/^([A-Za-z_$][\w$]*)\.(\w+)\s*=(?!=)/)))
+    return say(`השמה למאפיין ${m[2]} של ${m[1]}`, `assigns to property ${m[2]} of ${m[1]}`);
+  if ((m = clean.match(/^del\s+(\w+)\s*\[(.+)\]/)))
+    return say(`מחיקת ${m[2]} מתוך ${m[1]}`, `deletes ${m[2]} from ${m[1]}`);
+
+  // Method calls with a known meaning
+  if ((m = clean.match(/\.(\w+)\s*\(/)) && METHOD_COMMENTS[m[1]])
+    return say(...METHOD_COMMENTS[m[1]]);
+
+  // Assignments, by the shape of the right-hand side
+  const assign = splitAssignment(clean.replace(/^(?:const|let|var)\s+/, ""));
+  if (assign && /^[A-Za-z_$][\w$]*$/.test(assign.lhs)) {
+    const name = assign.lhs;
+    const rhs = assign.rhs;
+    if (assign.op !== "=")
+      return say(`עדכון: ${name} משתנה לפי הערך הנוכחי שלו`, `update: ${name} changes based on its current value`);
+    if (/^\{\s*\}$/.test(rhs) || /^\{[^}]*:[^}]*\}/.test(rhs) || /^dict\(/.test(rhs))
+      return say(`מילון ${name}: ערכים תחת מפתחות עם שמות`, `dictionary ${name}: values under named keys`);
+    if (/^\{/.test(rhs) || /^set\(/.test(rhs))
+      return say(`סט ${name}: ערכים ייחודיים, כפילויות נעלמות`, `set ${name}: unique values, duplicates disappear`);
+    if (/^\[/.test(rhs) && /\bfor\b/.test(rhs))
+      return say(`רשימה ${name} שנבנית בלולאה קצרה`, `list ${name} built in a short loop`);
+    if (/^\[/.test(rhs) || /^list\(/.test(rhs))
+      return say(`רשימה ${name}: אוסף מסודר עם מיקומים`, `list ${name}: an ordered collection with positions`);
+    if (/^\(.*,.+\)$/.test(rhs) || /^tuple\(/.test(rhs))
+      return say(`טאפל ${name}: רצף קבוע שלא משתנה`, `tuple ${name}: a fixed sequence that does not change`);
+    if (/^f["']/.test(rhs) || /^`/.test(rhs))
+      return say(`מחרוזת ${name} עם ערכים בתוכה`, `string ${name} with values inside`);
+    if (/^"[^"]*"$/.test(rhs) || /^'[^']*'$/.test(rhs))
+      return say(`מחרוזת ${name}: טקסט במרכאות`, `string ${name}: text in quotes`);
+    if (/^-?\d+$/.test(rhs))
+      return say(`משתנה ${name} עם מספר שלם`, `variable ${name} with a whole number`);
+    if (/^-?\d+\.\d+$/.test(rhs))
+      return say(`משתנה ${name} עם מספר עשרוני`, `variable ${name} with a decimal number`);
+    if (/^(True|False|true|false)$/.test(rhs))
+      return say(`משתנה ${name} של אמת או שקר`, `variable ${name} holding true or false`);
+    if (/^input\(/.test(rhs))
+      return say(`${name} מקבל קלט מהמשתמש, תמיד כטקסט`, `${name} receives user input, always as text`);
+    if (/^lambda\b/.test(rhs) || /=>/.test(rhs))
+      return say(`פונקציה קצרה בשם ${name}`, `a short function named ${name}`);
+    return say(`השמה: ${name} מקבל את הערך מימין`, `assignment: ${name} receives the value on the right`);
+  }
+  if ((m = clean.match(/^([\w,\s]+?)\s*=(?!=)/)) && m[1].includes(","))
+    return say("פירוק לכמה משתנים בשורה אחת", "unpacking into several variables in one line");
+  if ((m = clean.match(/^(?:const|let|var)\s+([A-Za-z_$][\w$]*)/)))
+    return say(`הגדרת משתנה ${m[1]}`, `defines variable ${m[1]}`);
+  if ((m = clean.match(/^([A-Za-z_]\w*)\s*\(/)))
+    return say(`קריאה לפונקציה ${m[1]}`, `calls function ${m[1]}`);
+  if ((m = clean.match(/^(?:public|private|protected|static|final|const|\s)*([A-Z]\w*|int|double|float|long|char|bool|boolean|var|auto|string)\s+(\w+)\s*(?:=|;|\()/)))
+    return say(`הגדרת ${m[2]} מטיפוס ${m[1]}`, `defines ${m[2]} of type ${m[1]}`);
+  if (/^\}\s*(else|catch|finally)?/.test(clean))
+    return say("סגירת הבלוק", "closes the block");
+  return null;
+}
+
+function annotate(code: string, lines: string[], langKey: string, lang: L, addGenerated = true): string {
+  const [marker, closing] = COMMENT_MARKER[langKey] ?? ["//", ""];
+  const localizeOnly = ["html", "css", "sql", "yaml"].includes(langKey);
+  const env = new Map<string, Value>();
   let added = 0;
-  return lines.map((raw) => {
-    if (added >= 14) return raw;
-    if (raw.includes(marker === "#" ? "  #" : "  //")) return raw;
-    const comment = lineComment(raw, langKey, lang);
-    if (!comment) return raw;
-    added++;
-    return `${raw}  ${marker} ${comment}`;
+  let inBlockComment = false;
+  let inScript = false;
+  return lines.map((raw, i) => {
+    const trimmed = raw.trim();
+    const scriptLine = langKey === "html" && inScript && !trimmed.startsWith("</script");
+    if (langKey === "html" && /^<script[\s>]/.test(trimmed)) inScript = true;
+    if (langKey === "html" && trimmed.startsWith("</script")) inScript = false;
+    const lineMarker = scriptLine ? "//" : marker;
+    const lineClosing = scriptLine ? "" : closing;
+    // Continuation of a /* ... */ block comment
+    if (inBlockComment) {
+      const end = trimmed.includes("*/");
+      const text = trimmed.replace(/^\*\s?/, "").replace(/\*\/\s*$/, "");
+      if (end) inBlockComment = false;
+      const translated = translateComment(text, lang);
+      if (!translated || translated === text) return raw;
+      const indent = raw.slice(0, raw.length - raw.trimStart().length);
+      return `${indent}* ${translated}${end ? " */" : ""}`;
+    }
+    const { code: codePart, comment } = splitCodeComment(raw, langKey);
+    const clean = codePart.trim();
+    let result = raw;
+    if (comment !== null) {
+      if (marker === "/*" && !raw.includes("*/")) inBlockComment = true;
+      const translated = translateComment(comment, lang);
+      if (translated !== null && translated !== comment) {
+        result = clean
+          ? `${codePart}  ${lineMarker} ${translated}${lineClosing}`
+          : `${raw.slice(0, raw.length - raw.trimStart().length)}${lineMarker} ${translated}${lineClosing}`;
+      } else if (translated === null) {
+        // Never show a comment in the wrong language: explain the line instead.
+        const generated = clean ? lineComment(codePart, langKey, lang, env) : null;
+        const nextCode = lines.slice(i + 1).find((l) => l.trim() && !splitCodeComment(l, langKey).comment);
+        const header = !clean && nextCode ? lineComment(nextCode, langKey, lang, env) : null;
+        const replacement = generated ?? header;
+        if (replacement) {
+          result = clean
+            ? `${codePart}  ${lineMarker} ${replacement}${lineClosing}`
+            : `${raw.slice(0, raw.length - raw.trimStart().length)}${lineMarker} ${replacement}${lineClosing}`;
+        } else if (clean) {
+          result = codePart;
+        } else {
+          result = `${raw.slice(0, raw.length - raw.trimStart().length)}${lineMarker} ${lang === "he" ? "הערה" : "note"}${lineClosing}`;
+        }
+      }
+    } else if (addGenerated && (!localizeOnly || scriptLine) && clean) {
+      const structure = isStructureLine(clean);
+      if (structure || added < 40) {
+        const generated = lineComment(raw, langKey, lang, env);
+        if (generated) {
+          if (!structure) added++;
+          result = `${raw.replace(/\s+$/, "")}  ${lineMarker} ${generated}${lineClosing}`;
+        }
+      }
+    }
+    // Keep the trace environment current so subscript comments know
+    // whether a key already exists (update) or is new (add).
+    const indent = raw.length - raw.trimStart().length;
+    if (indent === 0) applyStatement(raw, env, langKey);
+    return result;
   }).join("\n");
+}
+
+/** Existing comments translated to the display language, nothing added. */
+export function localizeCodeComments(code: string, language: string, lang: L): string {
+  const langKey = normalizeLang(language);
+  return annotate(code, code.split("\n"), langKey, lang, false);
 }
 
 /* ---------- variant and counter-example ---------- */
@@ -1075,6 +2265,7 @@ export function buildLearningGuide(
   const langKey = normalizeLang(language);
   const lines = code.split("\n");
   const names = extractNames(code, lines, langKey, lang);
+  const parts = extractParts(lines, langKey, lang);
   const why = extractWhy(lines, langKey, lang);
   const { rows: trace } = traceAssignments(lines, langKey);
   const variant = buildVariant(code, lines, langKey, lang);
@@ -1139,6 +2330,7 @@ export function buildLearningGuide(
 
   const searchText = [
     ...names.map((n) => `${n.name} ${n.kind} ${n.meaning}`),
+    ...parts.map((p) => `${p.title} ${p.rows.flat().join(" ")} ${p.note}`),
     ...why.map((w) => `${w.title} ${w.what} ${w.why} ${w.alternative} ${w.mistake}`),
     ...terms.map((t) => `${t.term} ${t.definition}`),
     variant?.result ?? "",
@@ -1148,6 +2340,7 @@ export function buildLearningGuide(
 
   return {
     names,
+    parts,
     why,
     trace,
     variant,

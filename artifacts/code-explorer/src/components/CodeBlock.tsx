@@ -334,7 +334,9 @@ export async function copyText(text: string): Promise<boolean> {
 export function CodeBlock({ code, language, title, description, guide = true }: CodeBlockProps) {
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  // Comments follow the display language; copying still gives the raw code.
+  const displayCode = localizeCodeComments(code, language, lang);
 
   const handleCopy = async () => {
     if (await copyText(code)) {
@@ -363,7 +365,7 @@ export function CodeBlock({ code, language, title, description, guide = true }: 
         </Button>
       </div>
       <div className="p-4 overflow-x-auto text-sm font-mono leading-relaxed">
-        <HighlightedCode code={code} language={language} />
+        <HighlightedCode code={displayCode} language={language} />
       </div>
       {guide && <GuideSlot code={code} language={language} title={title} description={description} />}
     </div>
@@ -371,6 +373,7 @@ export function CodeBlock({ code, language, title, description, guide = true }: 
 }
 
 import { LearningGuide } from "./LearningGuide";
+import { localizeCodeComments } from "@/lib/learningGuide";
 function GuideSlot(props: { code: string; language: string; title?: string; description?: string }) {
   return <LearningGuide {...props} />;
 }

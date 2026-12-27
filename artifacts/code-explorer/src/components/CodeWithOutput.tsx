@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
 import { LearningGuide } from "./LearningGuide";
-import { buildLearningGuide } from "@/lib/learningGuide";
+import { buildLearningGuide, localizeCodeComments } from "@/lib/learningGuide";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 interface CodeWithOutputProps {
@@ -32,12 +32,17 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const stepsId = `steps-${instanceId}`;
   const hasOutput = !!(output || htmlPreview);
-  const annotatedCode = useMemo(
-    () => (guide ? buildLearningGuide(code, language, lang, { title, description, steps }).annotatedCode : code),
-    [guide, code, language, lang, title, description, steps],
+  // Even with added comments off, existing comments follow the display language.
+  const localizedCode = useMemo(
+    () => localizeCodeComments(code, language, lang),
+    [code, language, lang],
   );
-  const hasAnnotations = annotatedCode !== code;
-  const displayCode = showComments && hasAnnotations ? annotatedCode : code;
+  const annotatedCode = useMemo(
+    () => (guide ? buildLearningGuide(code, language, lang, { title, description, steps }).annotatedCode : localizedCode),
+    [guide, code, language, lang, title, description, steps, localizedCode],
+  );
+  const hasAnnotations = annotatedCode !== localizedCode;
+  const displayCode = showComments && hasAnnotations ? annotatedCode : localizedCode;
   const view = showOutput && hasOutput ? (htmlPreview ? "preview" : "output") : "code";
 
   const handleCopy = async () => {
