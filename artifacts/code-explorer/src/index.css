@@ -179,6 +179,17 @@
   ::selection {
     background: hsl(var(--primary) / 0.28);
   }
+  /* Isolated code/English runs inside Hebrew prose (and the
+     reverse): symbols stay attached to the code, sentence
+     punctuation stays with the sentence. */
+  .bidi-isolate {
+    unicode-bidi: isolate;
+  }
+  /* A short code run must not split across lines, or its second
+     half lands on the wrong side of the Hebrew sentence. */
+  .bidi-nowrap {
+    white-space: nowrap;
+  }
   /* Code is always left-to-right, even in the Hebrew (RTL) interface. */
   pre,
   code {

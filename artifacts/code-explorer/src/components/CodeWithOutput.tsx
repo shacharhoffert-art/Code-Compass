@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { BiText } from "./BiText";
 import { Check, Copy, Terminal, Eye, ChevronDown, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -264,11 +265,11 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
                           const m = step.match(
                             /^((?:Line|Lines) [^:]{1,30}:|Before the code:|שור(?:ה|ות) [^:]{1,30}:|לפני הקוד:)\s*/,
                           );
-                          if (!m) return step;
+                          if (!m) return <BiText text={step} />;
                           return (
                             <>
                               <strong className="font-semibold text-[#89b4fa]">{m[1]}</strong>{" "}
-                              {step.slice(m[0].length)}
+                              <BiText text={step.slice(m[0].length)} />
                             </>
                           );
                         })()}

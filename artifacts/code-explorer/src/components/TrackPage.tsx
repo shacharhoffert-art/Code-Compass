@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
+import { BiText } from "./BiText";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Dumbbell, ChevronLeft, ChevronRight, Home, Map, ListOrdered } from "lucide-react";
@@ -128,7 +129,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
         {prerequisite && (
           <p className="mt-3 md:mt-4 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm leading-relaxed" dir="auto" data-testid="track-prerequisite">
             <span className="font-semibold text-primary">{t("prerequisiteLabel")}: </span>
-            <span className="text-muted-foreground">{loc(prerequisite.text)} </span>
+            <span className="text-muted-foreground"><BiText text={loc(prerequisite.text)} /> </span>
             <Link href={prerequisite.href} className="font-semibold text-primary hover:underline">{loc(prerequisite.linkLabel)}</Link>
           </p>
         )}
@@ -153,7 +154,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
               }`}
             >
               <span className="flex-none font-bold">{index + 1}</span>
-              <span dir="auto" className="truncate">{loc(lesson.title)}</span>
+              <span dir="auto" className="truncate"><BiText text={loc(lesson.title)} /></span>
             </button>
           ))}
         </div>
@@ -182,7 +183,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
                   <li key={lesson.id}>
                     <button type="button" onClick={() => jumpTo(lesson.id)} className="w-full text-start rounded-lg px-3 py-2 text-sm hover:bg-muted transition-colors flex gap-2.5">
                       <span className="flex-none font-bold" style={{ color }}>{index + 1}.</span>
-                      <span dir="auto" className="min-w-0">{loc(lesson.title)}</span>
+                      <span dir="auto" className="min-w-0"><BiText text={loc(lesson.title)} /></span>
                     </button>
                   </li>
                 ))}
@@ -237,7 +238,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
             <motion.section key={lesson.id} id={`lesson-${lesson.id}`} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} className="lesson-section scroll-mt-24">
               <div className="flex flex-wrap items-center gap-3 mb-2">
                 <span className="flex-none w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
-                <h2 className="text-2xl font-bold" dir="auto">{loc(lesson.title)}</h2>
+                <h2 className="text-2xl font-bold" dir="auto"><BiText text={loc(lesson.title)} /></h2>
                 <Badge variant="outline" className={`text-xs ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
               </div>
               <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">
@@ -246,20 +247,20 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
               <div className="mb-5 h-1.5 rounded-full bg-muted overflow-hidden" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={lessons.length} aria-label={`${t("lessonLabel")} ${index + 1} ${t("of")} ${lessons.length}`}>
                 <div className="h-full rounded-full" style={{ width: `${((index + 1) / lessons.length) * 100}%`, backgroundColor: color }} />
               </div>
-              <p className="text-muted-foreground mb-6 leading-8 text-base" dir="auto">{loc(lesson.description)}</p>
+              <p className="text-muted-foreground mb-6 leading-8 text-base" dir="auto"><BiText text={loc(lesson.description)} /></p>
               <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
               <div className="mt-5 flex gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5">
                 <Dumbbell className="h-5 w-5 shrink-0 mt-0.5 text-primary" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold mb-1">{t("exerciseLabel")}</p>
-                  <p className="text-sm text-muted-foreground leading-relaxed" dir="auto">{loc(lesson.exercise)}</p>
+                  <p className="text-sm text-muted-foreground leading-relaxed" dir="auto"><BiText text={loc(lesson.exercise)} /></p>
                 </div>
               </div>
               <nav aria-label={`${t("prevLesson")} / ${t("nextLesson")}`} className="mt-6 grid gap-3 sm:grid-cols-2">
                 {prev ? (
                   <button type="button" onClick={() => jumpTo(prev.id)} data-testid="btn-prev-lesson" className="rounded-xl border border-border/60 bg-card px-4 py-3 text-start hover:border-primary/50 transition-colors">
                     <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><PrevIcon className="h-4 w-4" /> {t("prevLesson")} · {index}</span>
-                    <span dir="auto" className="mt-1 block font-semibold">{loc(prev.title)}</span>
+                    <span dir="auto" className="mt-1 block font-semibold"><BiText text={loc(prev.title)} /></span>
                   </button>
                 ) : (
                   <Link href="/learning-path" className="rounded-xl border border-border/60 bg-card px-4 py-3 hover:border-primary/50 transition-colors">
@@ -270,7 +271,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
                 {next ? (
                   <button type="button" onClick={() => jumpTo(next.id)} data-testid="btn-next-lesson" className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-start hover:border-primary transition-colors">
                     <span className="flex items-center gap-1 text-xs font-semibold text-primary">{t("nextLesson")} · {index + 2} <NextIcon className="h-4 w-4" /></span>
-                    <span dir="auto" className="mt-1 block font-semibold">{loc(next.title)}</span>
+                    <span dir="auto" className="mt-1 block font-semibold"><BiText text={loc(next.title)} /></span>
                   </button>
                 ) : (
                   <Link href="/learning-path" data-testid="btn-back-learning-path" className="rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 hover:border-primary transition-colors">

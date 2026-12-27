@@ -1,4 +1,5 @@
 import { memo, useId, useMemo, useState, type ReactNode } from "react";
+import { BiText } from "./BiText";
 import { Link } from "wouter";
 import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Puzzle, Shapes, TriangleAlert, Waypoints } from "lucide-react";
 import { buildLearningGuide } from "@/lib/learningGuide";
@@ -78,7 +79,7 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
                   </span>
                 )}
                 <span dir="auto" className="min-w-0 basis-full text-[#a6adc8] sm:basis-auto sm:flex-1">
-                  {n.meaning}
+                  <BiText text={n.meaning} />
                 </span>
               </li>
             ))}
@@ -96,18 +97,18 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
             {guide.parts.map((part, i) => (
               <div key={i}>
                 <p className="font-semibold">
-                  {lineRef(part.line)} · <span dir="auto">{part.title}</span>
+                  {lineRef(part.line)} · <span dir="auto"><BiText text={part.title} /></span>
                 </p>
                 <ul className="mt-1.5 space-y-1">
                   {part.rows.map(([label, value], j) => (
                     <li key={j} dir="auto" className="flex flex-wrap items-baseline gap-x-2">
                       <code dir="ltr" className="rounded bg-[#313244] px-1.5 py-0.5 font-mono text-[13px] text-[#f9e2af]">{label}</code>
                       <span aria-hidden="true" className="text-[#6c7086]">{he ? "←" : "→"}</span>
-                      <span className="min-w-0 text-[#a6adc8]">{value}</span>
+                      <span className="min-w-0 text-[#a6adc8]"><BiText text={value} /></span>
                     </li>
                   ))}
                 </ul>
-                <p dir="auto" className="mt-1.5 text-[#a6adc8]">{part.note}</p>
+                <p dir="auto" className="mt-1.5 text-[#a6adc8]"><BiText text={part.note} /></p>
               </div>
             ))}
           </div>
@@ -124,20 +125,20 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
             {guide.why.map((w) => (
               <div key={w.title}>
                 <p className="font-semibold">
-                  {lineRef(w.line)} · <span dir="auto">{w.title}</span>
+                  {lineRef(w.line)} · <span dir="auto"><BiText text={w.title} /></span>
                 </p>
-                <p dir="auto" className="mt-1 text-[#a6adc8]">{w.what}</p>
+                <p dir="auto" className="mt-1 text-[#a6adc8]"><BiText text={w.what} /></p>
                 <p dir="auto" className="mt-1">
                   <strong className="text-[#a6e3a1]">{he ? "למה ככה: " : "Why this way: "}</strong>
-                  {w.why}
+                  <BiText text={w.why} />
                 </p>
                 <p dir="auto" className="mt-1">
                   <strong className="text-[#89b4fa]">{he ? "החלופה: " : "The alternative: "}</strong>
-                  {w.alternative}
+                  <BiText text={w.alternative} />
                 </p>
                 <p dir="auto" className="mt-1">
                   <strong className="text-[#f38ba8]">{he ? "טעות נפוצה: " : "Common mistake: "}</strong>
-                  {w.mistake}
+                  <BiText text={w.mistake} />
                 </p>
               </div>
             ))}
@@ -188,19 +189,19 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
           <div className="space-y-4">
             {guide.variant && (
               <div>
-                <p className="font-semibold" dir="auto">{guide.variant.title}</p>
+                <p className="font-semibold" dir="auto"><BiText text={guide.variant.title} /></p>
                 <pre dir="ltr" className="mt-1.5 overflow-x-auto rounded-md bg-[#181825] px-3 py-2 text-left font-mono text-[13px] text-[#cdd6f4]">{guide.variant.code}</pre>
-                <p dir="auto" className="mt-1.5 text-[#a6adc8]">{guide.variant.result}</p>
+                <p dir="auto" className="mt-1.5 text-[#a6adc8]"><BiText text={guide.variant.result} /></p>
               </div>
             )}
             {guide.counter && (
               <div>
                 <p className="flex items-center gap-1.5 font-semibold" dir="auto">
                   <TriangleAlert className="h-4 w-4 shrink-0 text-[#f38ba8]" />
-                  {guide.counter.title}
+                  <BiText text={guide.counter.title} />
                 </p>
                 <pre dir="ltr" className="mt-1.5 overflow-x-auto rounded-md bg-[#181825] px-3 py-2 text-left font-mono text-[13px] text-[#f38ba8]">{guide.counter.code}</pre>
-                <p dir="auto" className="mt-1.5 text-[#a6adc8]">{guide.counter.result}</p>
+                <p dir="auto" className="mt-1.5 text-[#a6adc8]"><BiText text={guide.counter.result} /></p>
               </div>
             )}
           </div>
@@ -218,9 +219,9 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
               <li key={t.term} dir="auto">
                 {lineRef(t.line)}{" "}
                 <code dir="ltr" className="rounded bg-[#313244] px-1.5 py-0.5 font-mono text-[13px] text-[#f9e2af]">{t.term}</code>{" "}
-                <span className="text-[#a6adc8]">{t.definition}. </span>
+                <span className="text-[#a6adc8]"><BiText text={t.definition} />. </span>
                 <Link href={t.href} className="font-semibold text-[#89b4fa] hover:underline">
-                  {t.linkLabel}
+                  <BiText text={t.linkLabel} />
                 </Link>
               </li>
             ))}
@@ -243,10 +244,10 @@ function CheckQuestion({ question, answer, he }: { question: string; answer: str
   const [shown, setShown] = useState(false);
   return (
     <div>
-      <p dir="auto" className="font-medium">{question}</p>
+      <p dir="auto" className="font-medium"><BiText text={question} /></p>
       {shown ? (
         <p dir="auto" className="mt-2 rounded-lg border border-[#a6e3a1]/30 bg-[#a6e3a1]/10 px-3 py-2 text-[#cdd6f4]">
-          {answer}
+          <BiText text={answer} />
         </p>
       ) : (
         <button

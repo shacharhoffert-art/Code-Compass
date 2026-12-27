@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { BiText } from "@/components/BiText";
 import { Link } from "wouter";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import {
@@ -284,7 +285,7 @@ export default function Home() {
                       {language.name}
                     </h3>
                     <p dir="auto" className="text-sm leading-relaxed text-muted-foreground">
-                      {language.description}
+                      <BiText text={language.description} />
                     </p>
                   </CardContent>
                 </Card>

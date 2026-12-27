@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { BiText } from "@/components/BiText";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, GraduationCap, Terminal, Bot, Network } from "lucide-react";
@@ -344,11 +345,11 @@ export default function SearchPage() {
                                 className="text-xs border-border bg-background"
                                 style={hit.color ? { color: hit.color, borderColor: hit.color } : undefined}
                               >
-                                <span dir="auto">{hit.badge}</span>
+                                <span dir="auto"><BiText text={hit.badge} /></span>
                               </Badge>
                             </div>
-                            <h3 className="text-lg font-semibold text-foreground mb-1" dir="auto">{hit.title}</h3>
-                            <p className="text-sm text-muted-foreground" dir="auto">{hit.description}</p>
+                            <h3 className="text-lg font-semibold text-foreground mb-1" dir="auto"><BiText text={hit.title} /></h3>
+                            <p className="text-sm text-muted-foreground" dir="auto"><BiText text={hit.description} /></p>
                           </div>
                           <Chevron className="w-5 h-5 text-muted-foreground opacity-50 shrink-0" />
                         </CardContent>

@@ -1,4 +1,5 @@
 import { GraduationCap, Rocket, Sparkles, Terminal } from "lucide-react";
+import { BiText } from "@/components/BiText";
 import { TrackPage } from "@/components/TrackPage";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
@@ -56,7 +57,7 @@ export default function PythonTrackPage() {
             Python
           </p>
           {language.tagline && (
-            <p className="mt-1 text-xs font-semibold uppercase tracking-widest" style={{ color: language.color }}>
+            <p className="mt-1 text-xs font-semibold uppercase tracking-widest" dir="ltr" style={{ color: language.color }}>
               {language.tagline}
             </p>
           )}
@@ -85,7 +86,7 @@ export default function PythonTrackPage() {
                       >
                         {i + 1}
                       </span>
-                      <span dir="auto" className="min-w-0">{loc(step)}</span>
+                      <span dir="auto" className="min-w-0"><BiText text={loc(step)} /></span>
                     </li>
                   ))}
                 </ol>
@@ -108,7 +109,7 @@ export default function PythonTrackPage() {
                 <h3 className="mb-3 text-base font-semibold">{t("notes")}</h3>
                 <ul className="list-disc space-y-2 ps-5 text-sm text-muted-foreground">
                   {start.notes.map((note, i) => (
-                    <li key={i} dir="auto">{loc(note)}</li>
+                    <li key={i} dir="auto"><BiText text={loc(note)} /></li>
                   ))}
                 </ul>
               </div>
@@ -137,7 +138,7 @@ export default function PythonTrackPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h4 className="mb-1 text-xl font-semibold">{op.name}</h4>
-                    <p className="mb-4 text-sm text-muted-foreground">{op.description}</p>
+                    <p className="mb-4 text-sm text-muted-foreground" dir="auto"><BiText text={op.description} /></p>
                   </div>
                   <FavoriteButton langId="python" opId={op.id} />
                 </div>
@@ -168,8 +169,8 @@ export default function PythonTrackPage() {
           <div className="space-y-10">
             {uniques.map((feature, i) => (
               <div key={`python-unique-${i}`}>
-                <h4 className="mb-1 text-xl font-semibold" dir="auto">{loc(feature.title)}</h4>
-                <p className="mb-4 text-sm text-muted-foreground" dir="auto">{loc(feature.description)}</p>
+                <h4 className="mb-1 text-xl font-semibold" dir="auto"><BiText text={loc(feature.title)} /></h4>
+                <p className="mb-4 text-sm text-muted-foreground" dir="auto"><BiText text={loc(feature.description)} /></p>
                 <CodeWithOutput
                   code={feature.code}
                   language="Python"

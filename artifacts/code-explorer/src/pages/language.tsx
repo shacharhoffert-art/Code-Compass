@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { BiText } from "@/components/BiText";
 import { useRoute, Link } from "wouter";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, BookOpen, Rocket, Sparkles, Terminal } from "lucide-react";
@@ -119,6 +120,7 @@ export default function LanguagePage() {
 
               {language.tagline && (
                 <motion.p
+                  dir="ltr"
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: 0.15 }}
@@ -210,7 +212,7 @@ export default function LanguagePage() {
                           >
                             {i + 1}
                           </span>
-                          <span dir="auto" className="min-w-0">{loc(step)}</span>
+                          <span dir="auto" className="min-w-0"><BiText text={loc(step)} /></span>
                         </li>
                       ))}
                     </ol>
@@ -236,7 +238,7 @@ export default function LanguagePage() {
                     <h3 className="text-base font-semibold mb-3">{t("notes")}</h3>
                     <ul className="space-y-2 text-sm text-muted-foreground list-disc ps-5">
                       {start.notes.map((note, i) => (
-                        <li key={i} dir="auto">{loc(note)}</li>
+                        <li key={i} dir="auto"><BiText text={loc(note)} /></li>
                       ))}
                     </ul>
                   </div>
@@ -264,7 +266,7 @@ export default function LanguagePage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3 className="text-xl font-semibold mb-1">{op.name}</h3>
-                        <p className="text-muted-foreground mb-4 text-sm">{op.description}</p>
+                        <p className="text-muted-foreground mb-4 text-sm" dir="auto"><BiText text={op.description} /></p>
                       </div>
                       <FavoriteButton langId={language.id} opId={op.id} />
                     </div>
@@ -302,8 +304,8 @@ export default function LanguagePage() {
               <div className="space-y-10">
                 {uniques.map((feature, i) => (
                   <div key={`${feature.langId}-${i}`}>
-                    <h3 className="text-xl font-semibold mb-1" dir="auto">{loc(feature.title)}</h3>
-                    <p className="text-muted-foreground mb-4 text-sm" dir="auto">{loc(feature.description)}</p>
+                    <h3 className="text-xl font-semibold mb-1" dir="auto"><BiText text={loc(feature.title)} /></h3>
+                    <p className="text-muted-foreground mb-4 text-sm" dir="auto"><BiText text={loc(feature.description)} /></p>
                     <CodeWithOutput
                       code={feature.code}
                       language={language.name}
