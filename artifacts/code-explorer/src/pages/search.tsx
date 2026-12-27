@@ -292,7 +292,7 @@ export default function SearchPage() {
                     {data.items.map((item) => (
                       <Link
                         key={`${item.langId}-${item.opId}`}
-                        href={langHref(item.langId, categoryAnchor(item.opCategory))}
+                        href={langHref(item.langId, `op-${item.opId}`)}
                       >
                         <Card className="hover:border-primary/50 hover:bg-muted/30 transition-all cursor-pointer border-border/50 shadow-sm">
                           <CardContent className="p-5 flex items-center justify-between gap-3">

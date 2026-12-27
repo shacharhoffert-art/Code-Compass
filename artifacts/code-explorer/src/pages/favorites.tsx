@@ -96,7 +96,7 @@ export default function FavoritesPage() {
                   description={op.description}
                 />
                 <Link
-                  href={langHref(lang.id, categoryAnchor(op.category))}
+                  href={langHref(lang.id, `op-${op.id}`)}
                   className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
                   data-testid={`fav-view-${lang.id}-${op.id}`}
                 >

@@ -55,9 +55,13 @@ export default function LanguagePage() {
   // Programming languages follow the shared learning order. HTML and CSS
   // have their own real categories (document structure, forms, layout,
   // responsive design), shown in the order they are taught.
+  const OWN_ORDER: Record<string, string[]> = {
+    html: ["Document Structure", "Text & Headings", "Lists", "Links & Media", "Tables & Data", "Forms", "Form Validation", "Semantic Structure & Accessibility", "Styling Hooks", "Media & Files"],
+    css: ["Selectors & Basics", "Layout: Flexbox & Grid", "Typography & Text", "Responsive Design", "Variables & Functions", "Interaction States", "Animation & Transitions"],
+  };
   const categoryOrder = [
-    ...ALL_CATEGORIES,
-    ...language.operations.map((o) => o.category).filter((cat) => !ALL_CATEGORIES.includes(cat)),
+    ...(OWN_ORDER[language.id] ?? ALL_CATEGORIES),
+    ...language.operations.map((o) => o.category),
   ].filter((cat, i, arr) => arr.indexOf(cat) === i);
   const operationsByCategory = categoryOrder.reduce((acc, cat) => {
     const ops = language.operations.filter((o) => o.category === cat);

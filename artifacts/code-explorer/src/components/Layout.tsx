@@ -86,6 +86,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setShowCrumbs(false);
     setCurrentSection(null);
     scrollDeltaRef.current = 0;
+    lastScrollYRef.current = 0;
     if (previousLocationRef.current !== location) {
       previousLocationRef.current = location;
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -95,19 +96,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Header shadow once scrolled, the floating back-to-top button, and the
   // mobile breadcrumb bar that slides in on a small upward scroll.
   useEffect(() => {
+    let ticking = false;
     const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        handleScroll();
+      });
+    };
+    const handleScroll = () => {
       const y = window.scrollY;
       setIsScrolled(y > 8);
       setShowBackToTop(y > 600);
       const dy = y - lastScrollYRef.current;
       lastScrollYRef.current = y;
-      if (Math.sign(dy) !== Math.sign(scrollDeltaRef.current)) scrollDeltaRef.current = 0;
+      if (dy !== 0 && Math.sign(dy) !== Math.sign(scrollDeltaRef.current)) scrollDeltaRef.current = 0;
       scrollDeltaRef.current += dy;
       if (y < 240) setShowCrumbs(false);
       else if (scrollDeltaRef.current <= -28) setShowCrumbs(true);
       else if (scrollDeltaRef.current >= 28) setShowCrumbs(false);
       // Which lesson is at the top of the screen right now, for the crumbs.
-      const sections = document.querySelectorAll<HTMLElement>('[id^="lesson-"]');
+      const sections = document.querySelectorAll<HTMLElement>('[id^="lesson-"], [id^="cat-"], [id^="op-"], #getting-started, #unique-features');
       let current: { id: string; title: string } | null = null;
       sections.forEach((section) => {
         if (section.getBoundingClientRect().top <= 160) {
@@ -117,7 +127,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       });
       setCurrentSection((prev) => (prev?.id === current?.id && prev?.title === current?.title ? prev : current));
     };
-    onScroll();
+    handleScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
