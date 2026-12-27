@@ -244,7 +244,7 @@ export default function ComparePage() {
                     {opData && <span className="ms-auto"><FavoriteButton langId={lang.id} opId={opData.id} /></span>}
                   </div>
                   {opData ? (
-                    <CodeWithOutput code={opData.code} language={lang.name} output={opData.output} steps={opData.steps} />
+                    <CodeWithOutput code={opData.code} language={lang.name} output={opData.output} steps={opData.steps} title={opData.name} description={opData.description} />
                   ) : (
                     <div dir="auto" className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/50 bg-muted/20 p-6 text-center">
                       <Info className="h-5 w-5 text-muted-foreground/60" />

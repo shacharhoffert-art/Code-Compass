@@ -7,6 +7,9 @@ import { useI18n } from "@/lib/i18n";
 interface CodeBlockProps {
   code: string;
   language: string;
+  title?: string;
+  description?: string;
+  guide?: boolean;
 }
 
 /** Normalize display names and ids ("C++", "C#", "JavaScript") to a tokenizer key. */
@@ -328,7 +331,7 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CodeBlock({ code, language }: CodeBlockProps) {
+export function CodeBlock({ code, language, title, description, guide = true }: CodeBlockProps) {
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
   const { t } = useI18n();
@@ -362,6 +365,12 @@ export function CodeBlock({ code, language }: CodeBlockProps) {
       <div className="p-4 overflow-x-auto text-sm font-mono leading-relaxed">
         <HighlightedCode code={code} language={language} />
       </div>
+      {guide && <GuideSlot code={code} language={language} title={title} description={description} />}
     </div>
   );
+}
+
+import { LearningGuide } from "./LearningGuide";
+function GuideSlot(props: { code: string; language: string; title?: string; description?: string }) {
+  return <LearningGuide {...props} />;
 }

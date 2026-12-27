@@ -401,7 +401,7 @@ export default function QuizPage() {
               />
               <span className="text-sm font-semibold" dir="ltr">{qLang?.name ?? q.language}</span>
             </div>
-            <CodeBlock code={q.code} language={qLang?.name ?? q.language} />
+            <CodeBlock code={q.code} language={qLang?.name ?? q.language} guide={false} />
           </div>
 
           <h2 className="text-xl font-bold mb-6">{q.question}</h2>

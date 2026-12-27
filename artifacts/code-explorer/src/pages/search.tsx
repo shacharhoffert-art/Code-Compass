@@ -19,6 +19,7 @@ import { craftTrack } from "@/data/craft";
 import type { TrackLesson } from "@/data/track";
 import { useI18n } from "@/lib/i18n";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
+import { guideSearchText } from "@/lib/learningGuide";
 
 interface OperationHit {
   langId: string;
@@ -71,7 +72,7 @@ export default function SearchPage() {
           matchType = "title";
         } else if (matchesQuery(op.description, terms)) {
           matchType = "desc";
-        } else if (matchesQuery(op.code, terms)) {
+        } else if (matchesQuery(`${op.code} ${guideSearchText(op.code, lang.name, { title: op.name, description: op.description })}`, terms)) {
           matchType = "code";
         }
         if (matchType) {
@@ -92,7 +93,7 @@ export default function SearchPage() {
     const uniqueHits: LearningHit[] = [...uniqueFeatures, ...advancedFeatures]
       .filter((f) =>
         matchesQuery(
-          `${f.title.en} ${f.title.he} ${f.description.en} ${f.description.he} ${f.code}`,
+          `${f.title.en} ${f.title.he} ${f.description.en} ${f.description.he} ${f.code} ${guideSearchText(f.code, getLanguage(f.langId)?.name ?? f.langId, { title: f.title.en, description: f.description.en })}`,
           terms,
         ),
       )
@@ -112,7 +113,7 @@ export default function SearchPage() {
       .filter((p) =>
         matchesQuery(
           `${p.title.en} ${p.title.he} ${p.description.en} ${p.description.he} ${p.implementations
-            .map((impl) => `${impl.code} ${impl.note.en} ${impl.note.he}`)
+            .map((impl) => `${impl.code} ${impl.note.en} ${impl.note.he} ${guideSearchText(impl.code, getLanguage(impl.langId)?.name ?? impl.langId, { title: p.title.en, description: p.description.en })}`)
             .join(" ")}`,
           terms,
         ),
@@ -145,7 +146,7 @@ export default function SearchPage() {
     const pythonHits: LearningHit[] = [...pythonBasicsLessons, ...pythonTrack, ...pythonAdvancedLessons]
       .filter((lesson) =>
         matchesQuery(
-          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")} ${guideSearchText(lesson.code, "language" in lesson ? String((lesson as { language?: string }).language ?? "Python") : "Python", { title: lesson.title.en, description: lesson.description.en })}`,
           terms,
         ),
       )
@@ -160,7 +161,7 @@ export default function SearchPage() {
     const envHits: LearningHit[] = linuxTrack
       .filter((lesson) =>
         matchesQuery(
-          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")} ${guideSearchText(lesson.code, "language" in lesson ? String((lesson as { language?: string }).language ?? "Python") : "Python", { title: lesson.title.en, description: lesson.description.en })}`,
           terms,
         ),
       )
@@ -175,7 +176,7 @@ export default function SearchPage() {
     const automationHits: LearningHit[] = automationTrack
       .filter((lesson) =>
         matchesQuery(
-          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
+          `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")} ${guideSearchText(lesson.code, "language" in lesson ? String((lesson as { language?: string }).language ?? "Python") : "Python", { title: lesson.title.en, description: lesson.description.en })}`,
           terms,
         ),
       )
@@ -197,7 +198,7 @@ export default function SearchPage() {
       group.lessons
         .filter((lesson) =>
           matchesQuery(
-            `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")}`,
+            `${lesson.title.en} ${lesson.title.he} ${lesson.description.en} ${lesson.description.he} ${lesson.code} ${lesson.exercise.en} ${lesson.exercise.he} ${(lesson.steps ?? []).map((step) => `${step.en} ${step.he}`).join(" ")} ${guideSearchText(lesson.code, "language" in lesson ? String((lesson as { language?: string }).language ?? "Python") : "Python", { title: lesson.title.en, description: lesson.description.en })}`,
             terms,
           ),
         )

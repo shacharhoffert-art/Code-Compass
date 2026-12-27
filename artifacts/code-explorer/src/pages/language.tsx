@@ -178,7 +178,7 @@ export default function LanguagePage() {
 
                 <div>
                   <h3 className="text-xl font-semibold mb-3">{t("firstProgram")}</h3>
-                  <CodeBlock code={start.firstProgram} language={language.name} />
+                  <CodeBlock code={start.firstProgram} language={language.name} title={t("firstProgram")} description={language.description} />
                 </div>
 
                 {start.runCommand && (
@@ -233,6 +233,8 @@ export default function LanguagePage() {
                       output={op.output}
                       htmlPreview={op.htmlPreview}
                       steps={op.steps}
+                      title={op.name}
+                      description={op.description}
                     />
                   </div>
                 ))}
@@ -265,6 +267,8 @@ export default function LanguagePage() {
                       code={feature.code}
                       language={language.name}
                       output={feature.output}
+                      title={loc(feature.title)}
+                      description={loc(feature.description)}
                     />
                   </div>
                 ))}

@@ -1,9 +1,11 @@
-import { useId, useState } from "react";
-import { Check, Copy, Terminal, Eye, ChevronDown } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { Check, Copy, Terminal, Eye, ChevronDown, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
+import { LearningGuide } from "./LearningGuide";
+import { buildLearningGuide } from "@/lib/learningGuide";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 interface CodeWithOutputProps {
@@ -12,11 +14,17 @@ interface CodeWithOutputProps {
   output?: string;
   htmlPreview?: string;
   steps?: string[];
+  /** Context for the learning layers under the code. */
+  title?: string;
+  description?: string;
+  /** Set false where the guide would spoil the answer, e.g. the quiz. */
+  guide?: boolean;
 }
 
-export function CodeWithOutput({ code, language, output, htmlPreview, steps }: CodeWithOutputProps) {
+export function CodeWithOutput({ code, language, output, htmlPreview, steps, title, description, guide = true }: CodeWithOutputProps) {
   const [showOutput, setShowOutput] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [showComments, setShowComments] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
   const { t, lang } = useI18n();
@@ -24,6 +32,12 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const stepsId = `steps-${instanceId}`;
   const hasOutput = !!(output || htmlPreview);
+  const annotatedCode = useMemo(
+    () => (guide ? buildLearningGuide(code, language, lang, { title, description, steps }).annotatedCode : code),
+    [guide, code, language, lang, title, description, steps],
+  );
+  const hasAnnotations = annotatedCode !== code;
+  const displayCode = showComments && hasAnnotations ? annotatedCode : code;
   const view = showOutput && hasOutput ? (htmlPreview ? "preview" : "output") : "code";
 
   const handleCopy = async () => {
@@ -52,7 +66,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
 
   return (
     <div className="rounded-xl overflow-hidden border border-border/50 bg-[#1e1e2e]">
-      <div dir="ltr" className="flex items-center justify-between gap-2 px-4 py-2 bg-[#181825] border-b border-[#313244] text-xs text-[#a6adc8]">
+      <div dir="ltr" className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-[#181825] border-b border-[#313244] text-xs text-[#a6adc8]">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-mono uppercase tracking-wider">{language}</span>
           {hasOutput && (
@@ -94,6 +108,21 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
             </div>
           )}
         </div>
+        <div className="flex items-center gap-1">
+        {hasAnnotations && (
+          <button
+            type="button"
+            onClick={() => setShowComments((v) => !v)}
+            aria-pressed={showComments}
+            data-testid="btn-toggle-comments"
+            className={`flex min-h-9 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#89b4fa] ${
+              showComments ? "bg-[#313244] text-white" : "text-[#6c7086] hover:text-white"
+            }`}
+          >
+            <MessageSquareText className="h-3.5 w-3.5" />
+            {lang === "he" ? "הערות בקוד" : "Code comments"}
+          </button>
+        )}
         <Button
           variant="ghost"
           size="icon"
@@ -116,6 +145,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
             </motion.span>
           </AnimatePresence>
         </Button>
+        </div>
       </div>
 
       <div className="relative">
@@ -129,7 +159,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
           >
             {view === "code" ? (
               <div dir="ltr" className="p-4 overflow-x-auto text-sm font-mono leading-relaxed text-left [unicode-bidi:isolate]">
-                <HighlightedCode code={code} language={language} />
+                <HighlightedCode code={displayCode} language={language} />
               </div>
             ) : view === "preview" ? (
               <div className="w-full bg-white" style={{ minHeight: 160 }}>
@@ -226,6 +256,9 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps }: C
             )}
           </AnimatePresence>
         </div>
+      )}
+      {guide && (
+        <LearningGuide code={code} language={language} title={title} description={description} steps={steps} />
       )}
     </div>
   );

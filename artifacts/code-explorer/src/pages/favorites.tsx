@@ -92,6 +92,8 @@ export default function FavoritesPage() {
                   output={op.output}
                   htmlPreview={op.htmlPreview}
                   steps={op.steps}
+                  title={op.name}
+                  description={op.description}
                 />
                 <Link
                   href={`/languages/${lang.id}#${categoryAnchor(op.category)}`}

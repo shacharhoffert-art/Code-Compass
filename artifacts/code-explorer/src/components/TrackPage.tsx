@@ -147,7 +147,7 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
                 <div className="h-full rounded-full" style={{ width: `${((index + 1) / lessons.length) * 100}%`, backgroundColor: color }} />
               </div>
               <p className="text-muted-foreground mb-6 leading-8 text-base" dir="auto">{loc(lesson.description)}</p>
-              <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} />
+              <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
               <div className="mt-5 flex gap-3 rounded-xl border border-primary/30 bg-primary/5 p-5">
                 <Dumbbell className="h-5 w-5 shrink-0 mt-0.5 text-primary" />
                 <div className="min-w-0">

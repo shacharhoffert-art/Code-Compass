@@ -66,7 +66,7 @@ function ProgramCard({ program }: { program: CrossProgram }) {
             transition={{ duration: 0.18 }}
             className="p-4 md:p-5 pt-3 space-y-4"
           >
-            <CodeBlock code={active.code} language={activeLanguage?.name ?? active.langId} />
+            <CodeBlock code={active.code} language={activeLanguage?.name ?? active.langId} title={loc(program.title)} description={`${loc(program.description)} ${loc(active.note)}`} />
             <div className="flex gap-3 rounded-xl border border-border/50 bg-muted/20 p-4">
               <Sparkles
                 className="h-5 w-5 shrink-0 mt-0.5"

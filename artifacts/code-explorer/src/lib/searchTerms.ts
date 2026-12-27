@@ -57,30 +57,29 @@ export const HEBREW_TERM_MAP: Record<string, string> = {
 };
 
 /**
- * Expand a raw query into the set of lowercase terms to match against:
- * the query itself, each word in it, and the English concept behind any
- * Hebrew word it contains.
+ * Expand a raw query into one term group per query word. Each group holds
+ * the word itself and the English concept behind it, joined with "|".
+ * A haystack matches only when every group hits, so a multi-word Hebrew
+ * query narrows results instead of matching any single common word.
  */
 export function expandQuery(query: string): string[] {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) return [];
-  const terms = new Set<string>([trimmed]);
-  for (const word of trimmed.split(/\s+/)) {
-    if (word) terms.add(word);
+  return trimmed.split(/\s+/).filter(Boolean).map((word) => {
+    const alternatives = new Set<string>([word]);
     const mapped = HEBREW_TERM_MAP[word];
     if (mapped) {
-      terms.add(mapped.toLowerCase());
-      // Also match individual words of multi-word categories, e.g. "sorting".
+      alternatives.add(mapped.toLowerCase());
       for (const part of mapped.toLowerCase().split(/[^a-z]+/)) {
-        if (part.length > 2) terms.add(part);
+        if (part.length > 2) alternatives.add(part);
       }
     }
-  }
-  return [...terms];
+    return [...alternatives].join("|");
+  });
 }
 
-/** True when any expanded term appears in the haystack. */
+/** True when every query word group has a hit in the haystack. */
 export function matchesQuery(haystack: string, terms: string[]): boolean {
   const lower = haystack.toLowerCase();
-  return terms.some((term) => lower.includes(term));
+  return terms.every((group) => group.split("|").some((term) => lower.includes(term)));
 }
