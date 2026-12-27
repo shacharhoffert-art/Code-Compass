@@ -20,7 +20,7 @@ export default function CraftPage() {
       trackId="/craft"
       titleKey="craftTitle"
       subtitleKey="craftSubtitle"
-      documentTitle="Software Craft | Code Compass"
+      documentTitle="Software Craft | CodeBridge"
       icon={Hammer}
       color="hsl(340, 82%, 52%)"
       lessons={lessons}

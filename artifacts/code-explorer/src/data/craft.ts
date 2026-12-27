@@ -187,7 +187,7 @@ class AppConfig {
     // initialization is thread-safe, so no locks are needed.
     private static final AppConfig INSTANCE = new AppConfig();
 
-    private final String appName = "Code Compass";
+    private final String appName = "CodeBridge";
 
     private AppConfig() {
         // Private: nobody outside can write new AppConfig().
@@ -246,7 +246,7 @@ public class Main {
     }
 }`,
     output: `Same instance: true
-App: Code Compass
+App: CodeBridge
 Email: Welcome!
 SMS: Your code is 1234`,
     exercise: {

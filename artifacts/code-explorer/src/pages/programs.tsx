@@ -98,7 +98,7 @@ export default function ProgramsPage() {
   const { t, loc } = useI18n();
 
   useEffect(() => {
-    document.title = "Programs | Code Compass";
+    document.title = "Programs | CodeBridge";
     const hash = window.location.hash.slice(1);
     if (!hash) return;
     const timer = window.setTimeout(() => {

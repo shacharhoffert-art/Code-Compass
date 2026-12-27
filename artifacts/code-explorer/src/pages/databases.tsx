@@ -22,7 +22,7 @@ export default function DatabasesPage() {
       trackId="/databases"
       titleKey="databasesTitle"
       subtitleKey="databasesSubtitle"
-      documentTitle="Databases & SQL | Code Compass"
+      documentTitle="Databases & SQL | CodeBridge"
       icon={Database}
       color="hsl(160, 84%, 39%)"
       lessons={lessons}

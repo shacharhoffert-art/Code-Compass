@@ -60,7 +60,7 @@ export default function QuizPage() {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
-    document.title = "Quiz | Code Compass";
+    document.title = "Quiz | CodeBridge";
   }, []);
 
   const pool = useMemo(

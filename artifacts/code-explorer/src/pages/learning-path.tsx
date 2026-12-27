@@ -195,7 +195,7 @@ export default function LearningPathPage() {
   const [done, setDone] = useState<string[]>(loadDone);
 
   useEffect(() => {
-    document.title = "Learning Path | Code Compass";
+    document.title = "Learning Path | CodeBridge";
   }, []);
 
   const toggle = (id: string) => {

@@ -165,7 +165,7 @@ export default function PythonTrackPage() {
       trackId="/python-track"
       titleKey="pythonTrackTitle"
       subtitleKey="pythonTrackSubtitle"
-      documentTitle="Python | Code Compass"
+      documentTitle="Python | CodeBridge"
       icon={GraduationCap}
       color="hsl(207, 44%, 49%)"
       heroName="Python"

@@ -16,7 +16,7 @@ export default function AlgorithmsPage() {
       trackId="/algorithms"
       titleKey="algorithmsTitle"
       subtitleKey="algorithmsSubtitle"
-      documentTitle="Data Structures & Algorithms | Code Compass"
+      documentTitle="Data Structures & Algorithms | CodeBridge"
       icon={Network}
       color="hsl(199, 89%, 48%)"
       lessons={lessons}

@@ -48,7 +48,7 @@ export default function SearchPage() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    document.title = "Search | Code Compass";
+    document.title = "Search | CodeBridge";
   }, []);
 
   const { operationHits, uniqueHits, programHits, syntaxHits, pythonHits, envHits, automationHits, trackHits } = useMemo(() => {

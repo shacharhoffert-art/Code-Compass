@@ -443,11 +443,11 @@ export function TrackPage({
               backgroundColor: color,
               boxShadow: `0 14px 32px -12px ${color}`,
             }}
-            className="fixed end-4 z-40 flex min-h-12 items-center gap-2 rounded-full px-4 py-2.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:end-6"
+            className="fixed end-4 z-40 flex min-h-10 items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:end-6"
           >
-            <ListOrdered className="h-5 w-5 flex-none" />
-            <span className="whitespace-nowrap text-sm">
-              {t("allLessons")} · {currentIndex + 1}/{lessons.length}
+            <ListOrdered className="h-[18px] w-[18px] flex-none" />
+            <span className="whitespace-nowrap text-sm tabular-nums" dir="ltr">
+              {currentIndex + 1}/{lessons.length}
             </span>
           </motion.button>
         )}

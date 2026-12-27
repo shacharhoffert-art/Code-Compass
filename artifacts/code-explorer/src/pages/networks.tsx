@@ -19,7 +19,7 @@ export default function NetworksPage() {
       trackId="/networks"
       titleKey="networksTitle"
       subtitleKey="networksSubtitle"
-      documentTitle="Networks & the Internet | Code Compass"
+      documentTitle="Networks & the Internet | CodeBridge"
       icon={Globe}
       color="hsl(24, 95%, 53%)"
       lessons={lessons}

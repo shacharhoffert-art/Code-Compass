@@ -53,7 +53,7 @@ export default function Home() {
   const lastTrack = last ? TRACK_NAMES[last.trackId] : undefined;
 
   useEffect(() => {
-    document.title = "Code Compass | Cross-Language Reference";
+    document.title = "CodeBridge | Cross-Language Reference";
   }, []);
 
   const container: Variants = {

@@ -210,7 +210,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               className="h-8 w-8 shrink-0 rounded-[8px]"
             />
             <span className="text-lg xl:text-xl font-bold font-mono tracking-tighter text-primary" dir="ltr">
-              <span className="text-foreground">Code</span>Compass
+              <span className="text-foreground">Code</span>Bridge
             </span>
           </Link>
 
@@ -518,7 +518,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <AnimatePresence>
         {/* Learning pages get a next-lesson button instead of back-to-top. */}
         {showBackToTop &&
-          !["/python-track", "/environments", "/automation", "/algorithms", "/databases", "/networks", "/craft"].includes(location) &&
+          !["/python-track", "/environments", "/automation", "/algorithms", "/databases", "/networks", "/craft"].includes(location.replace(/\/$/, "")) &&
           !location.startsWith("/languages/") && (
           <motion.button
             type="button"

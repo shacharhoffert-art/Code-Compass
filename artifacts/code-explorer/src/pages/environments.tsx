@@ -27,7 +27,7 @@ export default function EnvironmentsPage() {
       trackId="/environments"
       titleKey="environmentsTitle"
       subtitleKey="environmentsSubtitle"
-      documentTitle="Linux & Work Environments | Code Compass"
+      documentTitle="Linux & Work Environments | CodeBridge"
       icon={Terminal}
       color="hsl(32, 95%, 44%)"
       lessons={lessons}

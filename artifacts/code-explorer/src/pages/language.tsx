@@ -35,7 +35,7 @@ export default function LanguagePage() {
 
   useEffect(() => {
     if (language) {
-      document.title = `${language.name} | Code Compass`;
+      document.title = `${language.name} | CodeBridge`;
     }
   }, [language]);
 

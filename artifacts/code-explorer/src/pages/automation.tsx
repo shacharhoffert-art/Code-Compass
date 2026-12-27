@@ -19,7 +19,7 @@ export default function AutomationPage() {
       trackId="/automation"
       titleKey="automationTitle"
       subtitleKey="automationSubtitle"
-      documentTitle="Automations & Scripts | Code Compass"
+      documentTitle="Automations & Scripts | CodeBridge"
       icon={Bot}
       color="hsl(262, 83%, 58%)"
       lessons={lessons}
