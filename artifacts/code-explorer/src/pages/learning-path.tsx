@@ -48,7 +48,7 @@ const STAGES: Stage[] = [
       en: "Nothing. This stage starts from zero.",
       he: "כלום. השלב הזה מתחיל מאפס.",
     },
-    meta: { en: "39 lessons", he: "39 שיעורים" },
+    meta: { en: "41 lessons", he: "41 שיעורים" },
   },
   {
     id: "linux",
