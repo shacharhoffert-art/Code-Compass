@@ -48,7 +48,7 @@ const STAGES: Stage[] = [
       en: "Nothing. This stage starts from zero.",
       he: "כלום. השלב הזה מתחיל מאפס.",
     },
-    meta: { en: "41 lessons", he: "41 שיעורים" },
+    meta: { en: "47 lessons", he: "47 שיעורים" },
   },
   {
     id: "linux",
@@ -64,7 +64,7 @@ const STAGES: Stage[] = [
       en: "Python foundations: running a program, files and functions.",
       he: "יסודות Python: הרצת תוכנית, קבצים ופונקציות.",
     },
-    meta: { en: "12 lessons", he: "12 שיעורים" },
+    meta: { en: "14 lessons", he: "14 שיעורים" },
   },
   {
     id: "algorithms",
@@ -80,7 +80,7 @@ const STAGES: Stage[] = [
       en: "Python lists, dicts, functions and loops.",
       he: "רשימות, מילונים, פונקציות ולולאות ב-Python.",
     },
-    meta: { en: "12 lessons", he: "12 שיעורים" },
+    meta: { en: "19 lessons", he: "19 שיעורים" },
   },
   {
     id: "databases",
@@ -96,7 +96,7 @@ const STAGES: Stage[] = [
       en: "Python basics and how data is organized in lists and dicts.",
       he: "יסודות Python ואיך נתונים מאורגנים ברשימות ובמילונים.",
     },
-    meta: { en: "10 lessons", he: "10 שיעורים" },
+    meta: { en: "12 lessons", he: "12 שיעורים" },
   },
   {
     id: "networks",
@@ -112,7 +112,7 @@ const STAGES: Stage[] = [
       en: "Python functions, files and basic error handling.",
       he: "פונקציות, קבצים וטיפול בסיסי בחריגות ב-Python.",
     },
-    meta: { en: "10 lessons", he: "10 שיעורים" },
+    meta: { en: "14 lessons", he: "14 שיעורים" },
   },
   {
     id: "automation",
@@ -128,7 +128,7 @@ const STAGES: Stage[] = [
       en: "Python, Linux basics, and what an API is from the networks stage.",
       he: "Python, יסודות לינוקס, ומה זה API משלב הרשתות.",
     },
-    meta: { en: "14 lessons", he: "14 שיעורים" },
+    meta: { en: "19 lessons", he: "19 שיעורים" },
   },
   {
     id: "craft",
@@ -144,7 +144,7 @@ const STAGES: Stage[] = [
       en: "Comfort writing Python or Java, and basic Git from the Linux stage.",
       he: "נוחות בכתיבת Python או Java, ו-Git בסיסי משלב הלינוקס.",
     },
-    meta: { en: "12 lessons", he: "12 שיעורים" },
+    meta: { en: "23 lessons", he: "23 שיעורים" },
   },
   {
     id: "compare",

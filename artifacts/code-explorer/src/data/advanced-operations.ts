@@ -9,8 +9,9 @@ import type { Operation } from "./languages";
  * them into each language page and the search index.
  *
  * Topics: references/pointers, dynamic lists, hash maps, deep OOP,
- * generics/templates, memory management, concurrency, lambdas/streams and
- * custom sorting/searching, across Python, JavaScript, Java, C++, C and C#.
+ * generics/templates, memory management, concurrency, lambdas, collection
+ * pipelines, custom sorting and binary search, across Python, JavaScript,
+ * Java, C++, C and C#.
  */
 const advancedTopics: Record<string, Operation>[] = [
   // ------------------------------------------------------------------
@@ -21,7 +22,7 @@ const advancedTopics: Record<string, Operation>[] = [
       id: "references-and-pointers",
       category: "Advanced",
       name: "References: Names Point at Objects",
-      description: "Python has no pointers you can do arithmetic on. Every name is a label attached to an object on the heap, assignment copies the label, not the object, so two names can mutate the same list. Immutable values like ints and strings behave like copies because rebinding a name never changes the object. None is a real object meaning 'no value', tested with 'is'.",
+      description: "מה זה? בפייתון משתנה הוא שם (תווית) שמצביע על אובייקט, לא קופסה שמכילה את הערך עצמו. אובייקט הוא יחידת נתונים בזיכרון, למשל רשימה או מספר. למה זה קיים? כדי שאפשר יהיה להעביר ולשתף מבני נתונים גדולים בלי להעתיק אותם בכל השמה או קריאה לפונקציה. איזו בעיה זה פותר, ומה קורה בלי זה? אם כל השמה הייתה מעתיקה, שינוי ברשימה דרך שם אחד לא היה נראה דרך שם אחר, וכל העברה הייתה יקרה. איך זה עובד? השמה מעתיקה את ההפניה (הכתובת הפנימית לאובייקט), לא את האובייקט. לכן שני שמות יכולים להצביע על אותה רשימה, ושינוי (mutation) דרך אחד נראה דרך השני. מה הייחוד בפייתון? אין מצביעים (pointers) שאפשר לעשות עליהם חשבון כתובות, ואין דרך לקבל כתובת גולמית. ערכים שלא ניתנים לשינוי במקום (immutable), כמו int ומחרוזת, מרגישים כמו העתק כי השמה מחדש רק מחברת את השם לאובייקט אחר. None הוא אובייקט יחיד שמשמעותו אין ערך. מתי כן ומתי לא? שתפו הפניה כשאתם רוצים ששני שמות יראו אותם שינויים; העתיקו במפורש עם list(a) כשאתם רוצים עצמאות, וזכרו שזו העתקה רדודה (shallow): הרשימה החיצונית חדשה אבל האיברים בפנים עדיין משותפים.\n\nEnglish: Python names are labels pointing at objects. Assignment copies the reference, not the object, so two names can mutate one shared list. There is no pointer arithmetic. Immutable values feel like copies because rebinding only moves the label. None is a single object meaning no value, tested with is. Copy explicitly with list(a) for independence; that copy is shallow.",
       code: `# Names are labels pointing at objects, not boxes holding them
 a = [1, 2, 3]
 b = a              # b points at the SAME list, nothing is copied
@@ -46,18 +47,23 @@ True
 10 20
 True`,
       steps: [
-        "Line 3: Assignment copies the reference (the label), never the object itself",
-        "Lines 4-5: Mutating through one name is visible through every other name for that object",
-        "Line 8: list(a), a[:] or copy.copy make a real, separate copy when you need one",
-        "Lines 12-15: Immutable values (int, str, tuple) feel like copies because they cannot change in place",
-        "Lines 17-18: Test for None with 'is None', not equality, because None is a single shared object",
+        "שורות 1–2: הערה שמסכמת את הרעיון, ואז נוצרת רשימה אחת [1,2,3] והשם a מחובר אליה. / Lines 1-2: A comment states the idea, then one list [1,2,3] is created and the name a is bound to it.",
+        "שורה 3: b = a מעתיק את ההפניה בלבד: b ו-a מצביעים כעת על אותה רשימה ממש, שום איבר לא הועתק. / Line 3: b = a copies only the reference: b and a now point at the very same list, nothing is copied.",
+        "שורה 4: b.append(4) משנה את הרשימה עצמה ל-[1,2,3,4]. מכיוון ש-a מצביע עליה גם, השינוי ייראה דרכו. / Line 4: b.append(4) mutates the list itself to [1,2,3,4]; since a points at it too, a sees the change.",
+        "שורה 5: מדפיס את a ומקבל [1, 2, 3, 4], ההוכחה שהשינוי דרך b נראה דרך a. / Line 5: Printing a gives [1, 2, 3, 4], proving the change through b is visible through a.",
+        "שורה 6: a is b בודק זהות, כלומר האם זה אותו אובייקט בזיכרון, ומחזיר True. זה שונה מ-== שמשווה תוכן. / Line 6: a is b tests identity, literally the same object, and returns True; == would compare contents instead.",
+        "שורה 8: c = list(a) יוצר רשימה חדשה עם אותם איברים [1,2,3,4]. מעכשיו c עצמאית מ-a ברמה החיצונית. / Line 8: c = list(a) creates a new list holding [1,2,3,4]; c is now independent of a at the outer level.",
+        "שורות 9–10: c.append(5) הופך את c ל-[1,2,3,4,5] בלי לגעת ב-a, וההדפסה מראה a ואחריה c. / Lines 9-10: c.append(5) makes c [1,2,3,4,5] without touching a, and the print shows a then c.",
+        "שורות 12–13: x מחובר למספר 10, ו-y = x מחבר את y לאותו אובייקט מספר. עדיין אין העתקה של ערך. / Lines 12-13: x is bound to the int 10 and y = x binds y to that same int object; still no value copy.",
+        "שורות 14–15: y = 20 לא משנה את 10 (מספרים לא ניתנים לשינוי במקום), אלא מחבר את y לאובייקט 20. לכן מודפס 10 20. / Lines 14-15: y = 20 cannot change 10 (ints are immutable); it rebinds y to the object 20, so it prints 10 20.",
+        "שורות 17–18: nothing מחובר ל-None, האובייקט היחיד שמשמעותו אין ערך. הבדיקה הנכונה היא is None, ומודפס True. / Lines 17-18: nothing is bound to None, the single no-value object. The correct test is is None, printing True.",
       ],
     },
     javascript: {
       id: "references-and-pointers",
       category: "Advanced",
       name: "References: Objects vs Primitives",
-      description: "Primitives (number, string, boolean) are copied by value, while objects and arrays are handled through references: assignment copies the reference, so two variables can mutate one shared object. There is no pointer arithmetic and no way to take an address. null means 'intentionally empty', undefined means 'not set yet', and typeof null === 'object' is a famous historical bug.",
+      description: "מה זה? ב-JavaScript יש שני סוגי ערכים: פרימיטיבים (primitive), ערכים פשוטים כמו number, string ו-boolean, ואובייקטים (כולל מערכים ופונקציות). למה ההבחנה קיימת? כי אובייקט יכול להיות גדול ומשותף, והעתקתו בכל השמה הייתה יקרה ומונעת שיתוף מכוון. איזו בעיה זה פותר, ומה קורה בלי זה? בלי הפניות, כל פונקציה שמקבלת מערך הייתה מקבלת עותק, ושינוייה לא היו חוזרים לקורא. איך זה עובד? פרימיטיב מועתק לפי ערך: y = x נותן עותק עצמאי. אובייקט מועבר בהפניה: ההשמה מעתיקה את ההפניה, כך ששני משתנים חולקים אובייקט אחד ושינוי דרך אחד נראה דרך השני. מה הייחוד? אין מצביעים ואין כתובות, ויש שני ערכי ריק שונים: null פירושו ריק במכוון, undefined פירושו לא הוגדר עדיין. typeof null מחזיר object, באג היסטורי שנשמר לתאימות. מתי כן ומתי לא? שתפו אובייקט כששיתוף הוא הכוונה; כשצריך עצמאות העתיקו עם spread, למשל [...a], אבל זו העתקה רדודה: אובייקטים מקוננים עדיין משותפים. שימו לב ש-const מונע השמה מחדש של המשתנה, לא שינוי תוכן האובייקט.\n\nEnglish: Primitives (number, string, boolean) copy by value; objects and arrays are handled through references, so assignment shares one object. There are no pointers or addresses. null means intentionally empty, undefined means not set, and typeof null === 'object' is a legacy bug. Spread [...a] makes a shallow copy. const prevents rebinding, not mutation.",
       code: `// Objects and arrays are shared by reference
 const a = [1, 2, 3];
 const b = a;           // same array, not a copy
@@ -84,18 +90,23 @@ true
 10 20
 true object`,
       steps: [
-        "Line 3: Assignment of an object or array copies the reference, so both names share one object",
-        "Line 8: Spread [...a] or {...obj} makes a shallow copy: nested objects are still shared",
-        "Lines 13-16: Primitives are copied by value, changing the copy never touches the original",
-        "Line 6: === on objects compares identity, not contents; two equal-looking arrays are not ===",
-        "Lines 19-20: Use null for 'deliberately no value' and check it with === null",
+        "שורות 1–2: הערה, ואז נוצר מערך אחד [1,2,3] והמשתנה הקבוע a מצביע עליו. / Lines 1-2: A comment, then one array [1,2,3] is created and the constant a points at it.",
+        "שורה 3: const b = a מעתיק את ההפניה: b ו-a חולקים את אותו מערך, לא נוצר עותק. / Line 3: const b = a copies the reference: b and a share the same array, no copy is made.",
+        "שורות 4–5: b.push(4) מוסיף 4 למערך המשותף, ולכן הדפסת a מראה [ 1, 2, 3, 4 ]. / Lines 4-5: b.push(4) appends 4 to the shared array, so printing a shows [ 1, 2, 3, 4 ].",
+        "שורה 6: a === b משווה זהות אצל אובייקטים, לא תוכן, ומחזיר true כי זה אותו מערך. / Line 6: a === b compares identity for objects, not contents, and returns true for the same array.",
+        "שורה 8: [...a] בונה מערך חדש עם אותם איברים [1,2,3,4]. זו העתקה רדודה: איברים שהם אובייקטים היו נשארים משותפים. / Line 8: [...a] builds a new array with [1,2,3,4]. It is shallow: object elements would still be shared.",
+        "שורות 9–10: c.push(5) משנה רק את c, וההדפסה מראה a בלי 5 ואת c עם 5. / Lines 9-10: c.push(5) changes only c; the print shows a without 5 and c with 5.",
+        "שורות 12–14: x מקבל 10, ו-y = x מעתיק את הערך הפרימיטיבי עצמו, כך ש-y הוא עותק עצמאי של 10. / Lines 12-14: x gets 10 and y = x copies the primitive value itself, so y is an independent 10.",
+        "שורות 15–16: y = 20 משנה רק את y, ומודפס 10 20. / Lines 15-16: y = 20 changes only y, printing 10 20.",
+        "שורות 18–19: הערה שמבחינה בין null ל-undefined, ואז nothing מקבל null, כלומר ריק במכוון. / Lines 18-19: A comment distinguishing null from undefined, then nothing is set to null, deliberately empty.",
+        "שורה 20: nothing === null מחזיר true, ו-typeof nothing מחזיר object בגלל באג היסטורי, לא כי null הוא אובייקט. / Line 20: nothing === null is true, and typeof nothing is object due to a legacy bug, not because null is an object.",
       ],
     },
     java: {
       id: "references-and-pointers",
       category: "Advanced",
       name: "References, Heap and null",
-      description: "Java splits the world in two: primitives (int, double, boolean) live as plain values and are copied on assignment, while every object lives on the heap and variables hold references to it, copied by value. That is why a method can mutate your list but can never reseat your variable. == compares references, equals compares contents, and null is a reference pointing at nothing, the source of NullPointerException.",
+      description: "מה זה? ב-Java העולם מתחלק לשניים: פרימיטיבים (int, double, boolean ועוד) שהם ערכים פשוטים, ואובייקטים שחיים תמיד בערימה (heap, אזור הזיכרון לאובייקטים). משתנה של אובייקט לא מכיל את האובייקט אלא הפניה אליו. למה זה קיים? כדי שאובייקטים גדולים יוכלו להיות משותפים ולהשתנות במקום אחד בלי העתקות. איזו בעיה זה פותר, ומה קורה בלי זה? בלי הפניות, מתודה שמקבלת רשימה לא הייתה יכולה לשנות את הרשימה של הקורא. איך זה עובד? השמה של פרימיטיב מעתיקה ערך. השמה של אובייקט מעתיקה את ההפניה לפי ערך: שתי הפניות לאובייקט אחד. לכן מתודה יכולה לשנות את תוכן הרשימה שלכם, אבל לא יכולה להחליף את המשתנה שלכם באובייקט אחר. מה הייחוד? אין מצביעים ואין חשבון כתובות. == משווה הפניות (האם זה אותו אובייקט), ו-equals משווה תוכן. null הוא הפניה שלא מצביעה על כלום, וקריאת מתודה עליה זורקת NullPointerException. מתי כן ומתי לא? השתמשו ב-== לפרימיטיבים ולבדיקת זהות או null, וב-equals להשוואת תוכן של אובייקטים, במיוחד מחרוזות. העתיקו רשימה במפורש עם new ArrayList<>(a) כשצריך עצמאות.\n\nEnglish: Primitives are plain values copied on assignment; objects live on the heap and variables hold references, copied by value. A method can mutate your list but cannot reseat your variable. == compares references, equals compares contents, and null points at nothing, causing NullPointerException when dereferenced.",
       code: `import java.util.*;
 
 public class Main {
@@ -134,18 +145,26 @@ true
 false true
 true`,
       steps: [
-        "Lines 6-9: Primitives are values: assignment and method calls copy them",
-        "Lines 12-13: Objects are always on the heap; a variable holds a reference, and that reference is copied by value",
-        "Lines 14-15: Mutating an object through one reference is visible through all references to it",
-        "Lines 16 and 25: Use == only for identity and primitives; use equals for content comparison",
-        "Lines 27-29: null means 'points at nothing'; calling a method on it throws NullPointerException",
+        "שורה 1: ייבוא java.util.* מביא את List, ArrayList ו-List.of שישמשו בהמשך. / Line 1: Importing java.util.* brings in List, ArrayList and List.of used below.",
+        "שורות 3–4: הגדרת המחלקה Main והמתודה main, נקודת הכניסה שממנה התוכנית רצה. args הם ארגומנטים משורת הפקודה, לא בשימוש כאן. / Lines 3-4: The Main class and main method, the entry point. args holds command-line arguments, unused here.",
+        "שורות 5–7: x מקבל 10, ו-y = x מעתיק את הערך הפרימיטיבי, כך ש-y עצמאי. / Lines 5-7: x gets 10 and y = x copies the primitive value, so y is independent.",
+        "שורות 8–9: y = 20 משנה רק את y, ומודפס 10 20. / Lines 8-9: y = 20 changes only y, printing 10 20.",
+        "שורות 11–12: נוצר אובייקט ArrayList בערימה עם Dana ו-Noam, ו-a מחזיק הפניה אליו. List הוא הממשק, ArrayList המימוש. / Lines 11-12: An ArrayList object with Dana and Noam is created on the heap; a holds a reference. List is the interface, ArrayList the implementation.",
+        "שורה 13: b = a מעתיק את ההפניה: b ו-a מצביעים על אותה רשימה. / Line 13: b = a copies the reference: b and a point at the same list.",
+        "שורות 14–15: b.add מוסיף Maya לרשימה המשותפת, ולכן הדפסת a מראה [Dana, Noam, Maya]. / Lines 14-15: b.add appends Maya to the shared list, so printing a shows [Dana, Noam, Maya].",
+        "שורה 16: a == b בודק אם ההפניות שוות, כלומר אותו אובייקט, ומחזיר true. / Line 16: a == b checks whether the references are equal, the same object, returning true.",
+        "שורות 18–20: new ArrayList<>(a) יוצר רשימה חדשה עם אותם איברים. הוספת Tom ל-c לא משפיעה על a, וההדפסה מראה את שתיהן. / Lines 18-20: new ArrayList<>(a) creates a new list with the same elements. Adding Tom to c leaves a unchanged; both are printed.",
+        "שורות 22–24: הערה על == מול equals, ואז נוצרות שתי מחרוזות hi נפרדות במפורש עם new String. / Lines 22-24: A comment on == versus equals, then two separate hi strings are created explicitly with new String.",
+        "שורה 25: s1 == s2 הוא false כי אלה שני אובייקטים, אבל s1.equals(s2) הוא true כי התוכן שווה. מודפס false true. / Line 25: s1 == s2 is false (two objects) but s1.equals(s2) is true (same content), printing false true.",
+        "שורות 27–28: nothing מקבל null, הפניה שלא מצביעה על אובייקט, והבדיקה nothing == null מחזירה true. / Lines 27-28: nothing is set to null, a reference to no object, and nothing == null returns true.",
+        "שורות 29–31: הערה מזהירה שקריאת length על null הייתה זורקת NullPointerException, ואז נסגרים main והמחלקה. / Lines 29-31: A comment warns that calling length on null would throw NullPointerException, then main and the class close.",
       ],
     },
     cpp: {
       id: "references-and-pointers",
       category: "Advanced",
       name: "Values, References and Pointers",
-      description: "C++ gives you all three: values that copy, references that alias an existing object and can never be reseated or null, and raw pointers that hold an address, can be null, can be reseated and support arithmetic. Local values live on the stack and die at scope exit, new allocates on the heap until delete, and modern code prefers smart pointers and references over raw owning pointers.",
+      description: "מה זה? ב-C++ יש שלוש דרכים להחזיק נתון: ערך (value) ששייך למשתנה ומועתק בהשמה, הפניה (reference) שהיא כינוי קבוע לאובייקט קיים, ומצביע (pointer) שמחזיק כתובת בזיכרון. למה שלושתן קיימות? כי C++ נותנת שליטה מלאה: לפעמים רוצים העתק עצמאי, לפעמים גישה לאותו אובייקט בלי העתקה, ולפעמים מבנה דינמי שיכול להצביע על כלום או לעבור לאובייקט אחר. איזו בעיה זה פותר, ומה קורה בלי זה? בלי הפניות ומצביעים, כל העברה לפונקציה הייתה מעתיקה, ופונקציה לא הייתה יכולה לשנות את נתוני הקורא. איך זה עובד? משתנה מקומי חי במחסנית (stack) ונהרס ביציאה מהתחום. הפניה חייבת להיקשר לאובייקט ביצירתה, לא יכולה להיות null ולא יכולה לעבור לאובייקט אחר. מצביע יכול להיות nullptr, יכול להשתנות, ו-*p ניגש לערך שבכתובת. new מקצה אובייקט בערימה (heap) שחי עד delete. מה הייחוד? השליטה והסיכון בידיכם: מצביע לאובייקט שנמחק הוא dangling pointer, ושימוש בו הוא התנהגות לא מוגדרת. מתי כן ומתי לא? העדיפו ערכים והפניות; השתמשו במצביע חכם כמו unique_ptr לבעלות על אובייקט בערימה, ובמצביע גולמי רק לצפייה בלי בעלות או כשה-null הוא מצב לגיטימי.\n\nEnglish: C++ offers values that copy, references that permanently alias an object (never null, never reseated), and pointers holding an address (nullable, reseatable, dereferenced with *). Locals live on the stack; new allocates on the heap until delete. Prefer values, references and smart pointers; raw owning pointers risk dangling pointers.",
       code: `#include <iostream>
 #include <vector>
 using namespace std;
@@ -184,18 +203,26 @@ int main() {
 true
 7`,
       steps: [
-        "Lines 8-11: A value variable owns its data; assignment copies it",
-        "Lines 14-17: A reference is a permanent alias: no null, no reseating, no dereference syntax",
-        "Lines 20-22: A pointer stores an address; & takes an address and * follows it",
-        "Lines 8 and 28-30: Stack objects die at scope exit, heap objects from new live until delete",
-        "Lines 15 and 27: Prefer references and smart pointers; raw pointers should not own memory",
+        "שורות 1–3: ייבוא iostream להדפסה ו-vector לרשימה דינמית, ו-using namespace std חוסך כתיבת std:: לפני כל שם. / Lines 1-3: Including iostream for printing and vector for a dynamic list; using namespace std avoids writing std:: everywhere.",
+        "שורות 5–6: תחילת main, ו-boolalpha גורם לערכי bool להיות מודפסים כ-true/false במקום 1/0. / Lines 5-6: main begins; boolalpha makes bool values print as true/false instead of 1/0.",
+        "שורות 7–9: הערה, ואז x מקבל 10 ו-y = x מעתיק את הערך, כך ש-y עצמאי. / Lines 7-9: A comment, then x gets 10 and y = x copies the value, so y is independent.",
+        "שורות 10–11: y = 20 משנה רק את y, ומודפס 10 20. / Lines 10-11: y = 20 changes only y, printing 10 20.",
+        "שורות 13–14: הערה, ואז נוצר vector עם 1,2,3 בשם a. זה אובייקט ערך: a עצמו הבעלים של הנתונים. / Lines 13-14: A comment, then a vector holding 1,2,3 named a. It is a value object: a itself owns the data.",
+        "שורה 15: vector<int>& ref = a יוצר הפניה, כינוי קבוע ל-a. מעכשיו ref ו-a הם אותו אובייקט בשני שמות. / Line 15: vector<int>& ref = a creates a reference, a permanent alias for a; ref and a are one object with two names.",
+        "שורות 16–17: ref.push_back(4) מוסיף דרך הכינוי, ולכן a.size הוא 4 ו-a.back הוא 4. / Lines 16-17: ref.push_back(4) appends through the alias, so a.size is 4 and a.back is 4.",
+        "שורות 19–20: הערה, ואז int* p = &x שומר ב-p את הכתובת של x. & פירושו כתובת של. / Lines 19-20: A comment, then int* p = &x stores the address of x in p; & means address of.",
+        "שורות 21–22: *p = 42 כותב 42 לכתובת ש-p מחזיק, כלומר לתוך x עצמו, ולכן מודפס 42. / Lines 21-22: *p = 42 writes 42 to the address p holds, that is into x itself, so 42 is printed.",
+        "שורות 24–25: nothing מקבל nullptr, המצביע שלא מצביע על כלום, וההשוואה ל-nullptr מחזירה true. / Lines 24-25: nothing gets nullptr, the pointer to nothing, and comparing with nullptr returns true.",
+        "שורות 27–28: הערה, ואז new int(7) מקצה מספר בערימה עם הערך 7 ומחזיר את כתובתו ל-heap. / Lines 27-28: A comment, then new int(7) allocates an int on the heap holding 7 and returns its address to heap.",
+        "שורה 29: *heap קורא את הערך שבכתובת, 7, ומדפיס אותו. / Line 29: *heap reads the value at the address, 7, and prints it.",
+        "שורות 30–32: delete heap משחרר את הזיכרון, והשמת nullptr מונעת שימוש בטעות בכתובת הישנה. סוף main. / Lines 30-32: delete heap frees the memory and assigning nullptr prevents accidental use of the old address. main ends.",
       ],
     },
     c: {
       id: "references-and-pointers",
       category: "Advanced",
       name: "Pointers: Addresses You Control",
-      description: "C exposes memory directly: & gives the address of a variable, * follows a pointer to the value, and pointer arithmetic walks arrays element by element. Passing a pointer is how a function mutates the caller's variable. malloc allocates on the heap and every block needs a matching free. NULL marks 'points at nothing' and dereferencing it, or a freed block, is undefined behavior.",
+      description: "מה זה? מצביע (pointer) ב-C הוא משתנה שמחזיק כתובת בזיכרון. &x נותן את הכתובת של x, ו-*p ניגש לערך שבכתובת ש-p מחזיק, פעולה שנקראת dereference. למה זה קיים? כי C מעבירה לפונקציות עותקים של ערכים בלבד, אז הדרך היחידה שפונקציה תשנה משתנה של הקורא היא לקבל את כתובתו. מצביעים גם מאפשרים זיכרון דינמי ומבני נתונים כמו רשימות מקושרות. איזו בעיה זה פותר, ומה קורה בלי זה? בלי מצביעים אין שינוי של נתוני הקורא, אין מערכים בגודל שנקבע בזמן ריצה, ואין מבנים שגדלים. איך זה עובד? חשבון מצביעים זז באיברים, לא בבתים: p + 2 מצביע שני איברים קדימה. malloc מקצה בלוק בערימה (heap) שחי עד free תואם. NULL מסמן לא מצביע על כלום. מה הייחוד והסיכון? אין בדיקות: קריאה דרך NULL או דרך זיכרון ששוחרר היא התנהגות לא מוגדרת (undefined behavior), כלומר התוכנית יכולה לקרוס או להתנהג בכל דרך. מתי כן ומתי לא? השתמשו במצביע כשצריך שינוי אצל הקורא או זיכרון דינמי; אחרת העבירו ערך פשוט. תמיד בדקו ש-malloc לא החזיר NULL, ושחררו כל בלוק פעם אחת בדיוק.\n\nEnglish: A pointer holds a memory address: &x takes an address, *p dereferences it. C passes by value, so passing an address is how a function mutates the caller's variable. Pointer arithmetic steps by element. malloc allocates on the heap until a matching free; NULL means points at nothing, and dereferencing NULL or freed memory is undefined behavior.",
       code: `#include <stdio.h>
 #include <stdlib.h>
 
@@ -232,18 +259,27 @@ int main(void) {
 7
 null`,
       steps: [
-        "Lines 11-12: &x is the address of x; *p is the value stored at the address p holds",
-        "Lines 5-6 and 15: Functions receive copies, so pass &x when the function must change x",
-        "Lines 19-20: Arrays decay to a pointer to element 0, and p + i steps i elements, not i bytes",
-        "Lines 22 and 26: malloc memory lives on the heap until free; leaking or double-freeing is a bug",
-        "Lines 23 and 27: Set freed pointers to NULL and never dereference NULL or freed memory",
+        "שורות 1–2: ייבוא stdio.h ל-printf ו-stdlib.h ל-malloc, free ו-NULL. / Lines 1-2: Including stdio.h for printf and stdlib.h for malloc, free and NULL.",
+        "שורות 4–5: הערה מסבירה ש-C מעבירה עותקים, ואז מוגדרת increment שמקבלת int*, כתובת של מספר. / Lines 4-5: A comment explains C passes copies, then increment is defined taking an int*, an address of an int.",
+        "שורות 6–7: (*n)++ מגדיל את הערך שבכתובת n ב-1. הסוגריים חשובים: קודם ניגשים לערך, אחר כך מגדילים אותו. / Lines 6-7: (*n)++ increments the value at address n by 1; parentheses matter: dereference first, then increment.",
+        "שורות 9–10: תחילת main, ו-x נוצר במחסנית עם הערך 10. / Lines 9-10: main begins and x is created on the stack holding 10.",
+        "שורה 11: int *p = &x שומר ב-p את הכתובת של x. / Line 11: int *p = &x stores the address of x in p.",
+        "שורות 12–13: *p = 42 כותב 42 לתוך x דרך הכתובת, ולכן printf מדפיס 42. / Lines 12-13: *p = 42 writes 42 into x through the address, so printf prints 42.",
+        "שורות 15–16: increment(&x) מעביר את כתובת x, הפונקציה מגדילה את x ל-43, ומודפס 43. / Lines 15-16: increment(&x) passes x's address, the function raises x to 43, and 43 is printed.",
+        "שורות 18–19: נוצר מערך arr עם 1,2,3, ו-first מקבל את arr, שהופך אוטומטית לכתובת האיבר הראשון. / Lines 18-19: An array arr holding 1,2,3 is created; first receives arr, which decays to the address of element 0.",
+        "שורה 20: *first הוא 1, ו-*(first + 2) קופץ שני איברים קדימה וקורא 3. מודפס 1 3. / Line 20: *first is 1 and *(first + 2) steps two elements ahead and reads 3, printing 1 3.",
+        "שורה 22: malloc(sizeof(int)) מקצה בערימה מקום למספר אחד ומחזיר את כתובתו ל-heap. / Line 22: malloc(sizeof(int)) allocates heap space for one int and returns its address to heap.",
+        "שורה 23: אם ההקצאה נכשלה ו-heap הוא NULL, התוכנית יוצאת עם קוד שגיאה 1 במקום לקרוס. / Line 23: If allocation failed and heap is NULL, the program exits with error code 1 instead of crashing.",
+        "שורות 24–25: *heap = 7 כותב 7 לבלוק, ו-printf קורא ומדפיס 7. / Lines 24-25: *heap = 7 writes 7 into the block and printf reads and prints 7.",
+        "שורות 26–27: free(heap) משחרר את הבלוק, ו-heap = NULL מסמן שהמצביע כבר לא תקף. / Lines 26-27: free(heap) releases the block and heap = NULL marks the pointer as no longer valid.",
+        "שורות 28–30: הביטוי התנאי בודק אם heap הוא NULL ומדפיס null, ואז main מחזיר 0, הצלחה. / Lines 28-30: The conditional checks whether heap is NULL and prints null; main returns 0 for success.",
       ],
     },
     csharp: {
       id: "references-and-pointers",
       category: "Advanced",
       name: "Value Types, Reference Types and ref",
-      description: "C# makes the split explicit in the type system: value types (int, double, struct, enum) copy on assignment, reference types (class, string, arrays, List) live on the heap and variables hold references. The ref keyword passes a variable itself so a method can replace the caller's value. Raw pointers exist only inside unsafe blocks; everyday code uses references and null checks.",
+      description: "מה זה? ב-C# הטיפוס עצמו קובע את ההתנהגות: טיפוסי ערך (value types) כמו int, double, struct ו-enum מועתקים בהשמה, וטיפוסי הפניה (reference types) כמו class, string, מערכים ו-List חיים בערימה (heap) והמשתנה מחזיק הפניה אליהם. למה זה קיים? כדי שנתונים קטנים ופשוטים יתנהגו כמו ערכים עצמאיים, ואובייקטים גדולים יוכלו להיות משותפים. איזו בעיה זה פותר, ומה קורה בלי זה? בלי ההבחנה, או שכל השמה הייתה מעתיקה אובייקטים גדולים, או ששינוי מספר דרך משתנה אחד היה משנה אותו אצל כולם. איך זה עובד? השמת טיפוס ערך מעתיקה את הערך; השמת טיפוס הפניה מעתיקה את ההפניה, כך ששני משתנים חולקים אובייקט אחד. מילת המפתח ref מעבירה את המשתנה עצמו למתודה, כך שהמתודה יכולה לשנות את הערך אצל הקורא. מה הייחוד? ההבחנה מפורשת בטיפוס, ויש nullable reference types כמו string? שמאפשרים למהדר להזהיר על null אפשרי. מצביעים גולמיים קיימים רק בתוך בלוק unsafe. מתי כן ומתי לא? struct לנתון קטן שמתנהג כערך, class לאובייקט עם זהות ושיתוף, ו-ref רק כשמתודה באמת צריכה להחליף את משתנה הקורא.\n\nEnglish: Value types (int, struct, enum) copy on assignment; reference types (class, string, arrays, List) live on the heap and variables hold references. ref passes the variable itself so a method can change the caller's value. Raw pointers exist only in unsafe blocks; nullable references like string? let the compiler warn about null.",
       code: `using System;
 using System.Collections.Generic;
 
@@ -281,11 +317,18 @@ True
 11
 True`,
       steps: [
-        "Lines 12-15: Value types (int, struct) copy on assignment and on method calls",
-        "Lines 18-20: Reference types (class, List, string) share one heap object through copied references",
-        "Lines 7 and 24: ref, out and in let a method work on the caller's variable itself",
-        "Line 22: ReferenceEquals tests identity; Equals and == on strings compare contents",
-        "Lines 27-28: Nullable reference types (string?) let the compiler warn about possible null",
+        "שורות 1–2: ייבוא System ל-Console ו-System.Collections.Generic ל-List. / Lines 1-2: Importing System for Console and System.Collections.Generic for List.",
+        "שורות 4–7: הגדרת המחלקה Program, הערה, ומתודה Increment שמקבלת ref int: לא עותק של הערך אלא המשתנה עצמו, ומגדילה אותו ב-1. / Lines 4-7: The Program class, a comment, and Increment taking ref int: the variable itself, not a copy, incremented by 1.",
+        "שורות 9–10: תחילת Main, נקודת הכניסה של התוכנית. / Lines 9-10: Main begins, the program entry point.",
+        "שורות 11–13: הערה, ואז x מקבל 10 ו-y = x מעתיק את ערך ה-int, כך ש-y עצמאי. / Lines 11-13: A comment, then x gets 10 and y = x copies the int value, so y is independent.",
+        "שורות 14–15: y = 20 משנה רק את y, ומודפס 10 20. / Lines 14-15: y = 20 changes only y, printing 10 20.",
+        "שורות 17–18: הערה, ואז נוצרת רשימה בערימה עם Dana ו-Noam ו-a מחזיק הפניה אליה. var אומר שהמהדר מסיק את הטיפוס. / Lines 17-18: A comment, then a heap list with Dana and Noam is created and a references it; var lets the compiler infer the type.",
+        "שורה 19: b = a מעתיק את ההפניה: b ו-a חולקים את אותה רשימה. / Line 19: b = a copies the reference: b and a share the same list.",
+        "שורות 20–21: b.Add מוסיף Maya לרשימה המשותפת, ו-string.Join מחבר את איברי a בפסיקים: Dana, Noam, Maya. / Lines 20-21: b.Add appends Maya to the shared list and string.Join joins a's items with commas: Dana, Noam, Maya.",
+        "שורה 22: object.ReferenceEquals(a, b) בודק זהות, אותו אובייקט ממש, ומחזיר True. / Line 22: object.ReferenceEquals(a, b) tests identity, literally the same object, returning True.",
+        "שורות 24–25: Increment(ref x) מעביר את x עצמו, אז x עולה מ-10 ל-11 אצל הקורא, ומודפס 11. / Lines 24-25: Increment(ref x) passes x itself, so x rises from 10 to 11 in the caller and 11 is printed.",
+        "שורות 27–28: nothing מטיפוס string? מקבל null. סימן השאלה מצהיר ש-null מותר, והבדיקה מחזירה True. / Lines 27-28: nothing of type string? gets null; the question mark declares null is allowed, and the check returns True.",
+        "שורות 29–31: הערה מזהירה שקריאת Length על null הייתה זורקת NullReferenceException, ואז נסגרים Main והמחלקה. / Lines 29-31: A comment warns reading Length on null would throw NullReferenceException, then Main and the class close.",
       ],
     },
   },
@@ -297,7 +340,7 @@ True`,
       id: "dynamic-list",
       category: "Arrays",
       name: "Dynamic List in Depth",
-      description: "A Python list is a dynamic array of references that grows automatically, over-allocating spare capacity so append is amortized O(1). It mixes types freely, supports negative indexes and slicing, and insert/remove in the middle shift elements so they cost O(n). Sorting is in place with sort, or returns a new list with sorted, and a key function decides the order.",
+      description: "מה זה? list בפייתון הוא מערך דינמי: רצף מסודר של הפניות לאובייקטים שיכול לגדול ולהתכווץ בזמן ריצה. דינמי פירושו שהגודל לא נקבע מראש. למה זה קיים? כי מערך רגיל בגודל קבוע לא מתאים כשלא יודעים מראש כמה איברים יהיו. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם צריכים להקצות מחדש ולהעתיק ידנית בכל גדילה. איך זה עובד? הרשימה שומרת מקום פנוי מעבר לאיברים (capacity, קיבולת). append בסוף בדרך כלל רק כותב למקום הפנוי, ולכן העלות הממוצעת קבועה, מה שנקרא amortized O(1): מדי פעם נגמר המקום, מוקצה מערך גדול יותר והאיברים מועתקים, אבל זה נדיר. O(1) פירושו זמן שלא גדל עם כמות האיברים, ו-O(n) זמן שגדל ביחס ישר לכמות. הוספה או מחיקה באמצע מזיזה את כל האיברים שאחרי הנקודה, ולכן O(n). מה הייחוד? רשימה יכולה לערבב טיפוסים, אינדקס שלילי סופר מהסוף, ו-slice כמו scores[1:3] יוצר רשימה חדשה מהטווח בלי לכלול את הסוף. מתי כן ומתי לא? list היא ברירת המחדל לרצף; לתור שמוציא מההתחלה השתמשו ב-collections.deque, ולחיפוש מהיר לפי מפתח השתמשו ב-dict או set.\n\nEnglish: A list is a dynamic array of references that grows automatically, over-allocating spare capacity so append is amortized O(1): occasionally it reallocates and copies, but rarely. Insert and remove in the middle shift elements, costing O(n). It mixes types, supports negative indexes and slicing. Use deque for queues and dict or set for fast key lookup.",
       code: `names = ["Dana", "Noam", "Maya"]
 names.append("Tom")          # amortized O(1): spare capacity is preallocated
 names.insert(1, "Lior")      # O(n): everything after shifts right
@@ -321,18 +364,25 @@ index of 80: 2
 slice: [95, 80]
 [1, 'two', 3.0]`,
       steps: [
-        "Line 2: append is amortized O(1) because the list over-allocates capacity as it grows",
-        "Lines 3-4: insert and remove in the middle are O(n): elements after the gap shift",
-        "Line 5: pop() from the end is O(1), pop(0) is O(n); use collections.deque for queues",
-        "Lines 7 and 13: Negative indexes count from the end and slices copy a range, end excluded",
-        "Line 10: sort mutates in place, sorted returns a new list; both accept key and reverse",
+        "שורה 1: נוצרת רשימה names עם Dana, Noam, Maya לפי הסדר. / Line 1: The list names is created with Dana, Noam, Maya in order.",
+        "שורה 2: append מוסיף Tom בסוף. זה מהיר בממוצע כי יש מקום פנוי מוכן מראש. / Line 2: append adds Tom at the end, fast on average because spare capacity is preallocated.",
+        "שורה 3: insert(1, Lior) דוחף את Lior לאינדקס 1 ומזיז את Noam, Maya, Tom ימינה. ההזזה עולה O(n). / Line 3: insert(1, Lior) puts Lior at index 1, shifting Noam, Maya, Tom right; shifting costs O(n).",
+        "שורה 4: remove(Noam) מחפש את המופע הראשון של Noam, מוחק אותו ומזיז את שאחריו שמאלה. / Line 4: remove(Noam) finds the first Noam, deletes it and shifts the rest left.",
+        "שורה 5: pop() מוציא ומחזיר את האיבר האחרון, Tom, ושומר אותו ב-last. הוצאה מהסוף היא O(1). / Line 5: pop() removes and returns the last item, Tom, into last; popping from the end is O(1).",
+        "שורה 6: מודפסת הרשימה [Dana, Lior, Maya] והערך שהוצא, Tom. / Line 6: The list [Dana, Lior, Maya] and the popped Tom are printed.",
+        "שורה 7: len נותן 3, names[0] הוא Dana, ו-names[-1] סופר מהסוף ונותן Maya. / Line 7: len gives 3, names[0] is Dana, and names[-1] counts from the end giving Maya.",
+        "שורה 9: נוצרת רשימת ציונים scores עם 70, 95, 80, 95. / Line 9: The scores list is created with 70, 95, 80, 95.",
+        "שורות 10–11: sort(reverse=True) ממיין את scores במקום, מהגדול לקטן: 95, 95, 80, 70, ומדפיס אותה. sorted(scores) היה מחזיר רשימה חדשה בלי לשנות את המקור. / Lines 10-11: sort(reverse=True) sorts scores in place descending: 95, 95, 80, 70, and prints it. sorted(scores) would return a new list instead.",
+        "שורה 12: index(80) מחפש את 80 מההתחלה ומחזיר את האינדקס הראשון שבו הוא נמצא, 2. / Line 12: index(80) searches from the start and returns the first index of 80, which is 2.",
+        "שורה 13: scores[1:3] הוא slice: רשימה חדשה מהאינדקס 1 עד לפני 3, כלומר [95, 80]. המקור לא משתנה. / Line 13: scores[1:3] is a slice: a new list from index 1 up to before 3, [95, 80]; the original is untouched.",
+        "שורות 15–16: רשימה מעורבת עם מספר, מחרוזת ומספר עשרוני. זה מותר אבל בדרך כלל סימן לעיצוב מבלבל, ומודפסת הרשימה. / Lines 15-16: A mixed list of int, string and float: allowed, but usually a design smell; the list is printed.",
       ],
     },
     javascript: {
       id: "dynamic-list",
       category: "Arrays",
       name: "Dynamic Array in Depth",
-      description: "A JavaScript array is a dynamic, heterogeneous list backed by the engine's own growable storage. push/pop at the end are fast, splice inserts and removes anywhere at O(n) shifting cost, and slice copies a range without mutating. The classic trap is sort: without a comparator it converts to strings, so [10, 9] sorts as [10, 9]. at(-1) reads from the end.",
+      description: "מה זה? מערך ב-JavaScript הוא רשימה דינמית: רצף מסודר שגדל ומתכווץ בזמן ריצה, והאיברים יכולים להיות מטיפוסים שונים. למה זה קיים? כי לא תמיד יודעים מראש כמה איברים יהיו, ומערך קבוע היה מחייב הקצאה מחדש ידנית. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם מנהלים בעצמכם גודל והעתקות בכל שינוי. איך זה עובד? push ו-pop בסוף מהירים. splice מוסיף או מוחק בכל מקום אבל מזיז את האיברים שאחרי הנקודה, ולכן עולה O(n), זמן שגדל עם כמות האיברים. slice מעתיק טווח בלי לשנות את המקור. מה הייחוד והמלכודת? sort בלי פונקציית השוואה (comparator, פונקציה שמחזירה שלילי, אפס או חיובי לפי הסדר הרצוי) ממיר איברים למחרוזות, אז [10, 9, 100] מתמיין כ-[10, 100, 9]. למספרים חובה להעביר (a, b) => a - b או b - a. at(-1) קורא מהסוף, ו-length הוא מאפיין ולא מתודה. מתי כן ומתי לא? מערך לרצף מסודר; לחיפוש לפי מפתח השתמשו ב-Map, ולאוסף בלי כפילויות ב-Set. הימנעו מ-shift ו-unshift בלולאה כי הם ממספרים מחדש את כל האיברים.\n\nEnglish: A JavaScript array is a dynamic, heterogeneous list. push and pop at the end are fast; splice inserts or removes anywhere at O(n) shifting cost; slice copies a range. The classic trap: sort without a comparator compares string conversions, so [10, 9, 100] sorts as [10, 100, 9]. at(-1) reads from the end and length is a property.",
       code: `const names = ["Dana", "Noam", "Maya"];
 names.push("Tom");              // fast: append at the end
 names.splice(1, 0, "Lior");     // insert at index 1, shifts the rest
@@ -354,18 +404,24 @@ length: 3 last: Maya
 slice: [ 95, 80 ]
 includes 80: true`,
       steps: [
-        "Lines 2 and 5: push and pop at the end are the cheap operations; shift/unshift reindex everything",
-        "Lines 3-4: splice(index, deleteCount, ...items) inserts and removes anywhere, mutating in place",
-        "Line 13: slice copies a range, end excluded, and leaves the original alone",
-        "Lines 10 and 12: Always pass a comparator to sort numbers, the default compares as strings",
-        "Line 7: at(-1) reads the last element; length is a property, not a method",
+        "שורה 1: נוצר מערך names עם Dana, Noam, Maya. const מונע החלפת המשתנה, לא שינוי המערך. / Line 1: The names array is created with Dana, Noam, Maya; const prevents rebinding, not mutation.",
+        "שורה 2: push מוסיף Tom בסוף, פעולה מהירה. / Line 2: push appends Tom at the end, a fast operation.",
+        "שורה 3: splice(1, 0, Lior) אומר: באינדקס 1 מחק 0 איברים והכנס Lior. השאר זז ימינה. / Line 3: splice(1, 0, Lior) means at index 1 delete 0 items and insert Lior; the rest shifts right.",
+        "שורה 4: indexOf מוצא את מיקום Noam, ו-splice מוחק שם איבר אחד. המערך כעת Dana, Lior, Maya, Tom. / Line 4: indexOf finds Noam's position and splice deletes one item there; the array is now Dana, Lior, Maya, Tom.",
+        "שורות 5–6: pop מוציא את Tom מהסוף ל-last, ומודפסים המערך [Dana, Lior, Maya] והערך שהוצא. / Lines 5-6: pop removes Tom from the end into last; the array [Dana, Lior, Maya] and the popped value are printed.",
+        "שורה 7: length נותן 3, ו-at(-1) קורא את האיבר האחרון, Maya. / Line 7: length gives 3 and at(-1) reads the last item, Maya.",
+        "שורה 9: נוצר מערך ציונים scores עם 70, 95, 80, 95. / Line 9: The scores array is created with 70, 95, 80, 95.",
+        "שורות 10–11: sort עם (a, b) => b - a ממיין מספרית מהגדול לקטן במקום: 95, 95, 80, 70, ומדפיס. / Lines 10-11: sort with (a, b) => b - a sorts numerically descending in place: 95, 95, 80, 70, and prints.",
+        "שורה 12: מיון בלי comparator משווה כמחרוזות: 10 לפני 100 לפני 9, כי תו ראשון 1 קטן מ-9. / Line 12: Sorting without a comparator compares as strings: 10 before 100 before 9, since 1 is less than 9.",
+        "שורה 13: slice(1, 3) מעתיק מהאינדקס 1 עד לפני 3: [95, 80], בלי לשנות את scores. / Line 13: slice(1, 3) copies index 1 up to before 3: [95, 80], without changing scores.",
+        "שורה 14: includes(80) בודק אם 80 קיים במערך ומחזיר true. / Line 14: includes(80) checks whether 80 exists and returns true.",
       ],
     },
     java: {
       id: "dynamic-list",
       category: "Arrays",
       name: "ArrayList in Depth",
-      description: "ArrayList is a resizable array: it keeps a backing array with spare capacity and grows by about 1.5x when full, copying elements, so add is amortized O(1) while inserting in the middle shifts elements at O(n). Program against the List interface, use ensureCapacity when you know the final size, and remember remove(int) removes by index while remove(Object) removes by value, a classic overload trap with List<Integer>.",
+      description: "מה זה? ArrayList היא רשימה דינמית ב-Java: מערך פנימי עם מקום פנוי שגדל אוטומטית. List הוא הממשק (החוזה: מה אפשר לעשות), ו-ArrayList הוא המימוש. למה זה קיים? כי מערך רגיל ב-Java קבוע בגודלו, וכשלא יודעים מראש כמה איברים יהיו צריך רשימה שגדלה. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם מקצים מערך חדש ומעתיקים ידנית בכל גדילה. איך זה עובד? כשנגמר המקום, המערך הפנימי גדל בערך פי 1.5 והאיברים מועתקים, לכן add בסוף הוא בממוצע O(1), זמן קבוע בממוצע. הוספה או מחיקה באמצע מזיזה איברים ועולה O(n). מה הייחוד והמלכודת? remove(1) מוחק לפי אינדקס, אבל remove(Integer.valueOf(80)) מוחק לפי ערך. ברשימת Integer זו מלכודת קלאסית כי מספר שלם יכול להתפרש כשניהם. מתי כן ומתי לא? הצהירו על המשתנה כ-List ובחרו ArrayList ביצירה, כך שאפשר להחליף מימוש. כשידוע הגודל הסופי, ensureCapacity חוסך העתקות חוזרות. להוספות תכופות בתחילת הרשימה שקלו מבנה אחר, כי כל הוספה כזו מזיזה הכל.\n\nEnglish: ArrayList is a resizable array: a backing array with spare capacity that grows by about 1.5x when full, so add is amortized O(1) while middle insert or remove shifts elements at O(n). Program against the List interface. Beware remove(int) by index versus remove(Object) by value, and use ensureCapacity when the final size is known.",
       code: `import java.util.*;
 
 public class Main {
@@ -404,18 +460,27 @@ index of 80: 2
 [95, 70]
 [ready]`,
       steps: [
-        "Lines 5-8: ArrayList wraps a backing array and grows it by roughly 1.5x when full",
-        "Lines 6 and 9-11: add at the end is amortized O(1); add/remove in the middle shift elements, O(n)",
-        "Lines 5 and 15: Declare variables as List<T> and choose ArrayList or LinkedList at construction",
-        "Lines 20-22: Beware remove(int) versus remove(Object) on a List<Integer>",
-        "Lines 25-27: ensureCapacity avoids repeated copying when the final size is known",
+        "שורה 1: ייבוא java.util.* מביא List, ArrayList, Collections ו-Comparator. / Line 1: Importing java.util.* brings List, ArrayList, Collections and Comparator.",
+        "שורות 3–4: הגדרת Main ו-main, נקודת הכניסה. / Lines 3-4: The Main class and main entry point.",
+        "שורה 5: נוצרת ArrayList ריקה של מחרוזות, והמשתנה מוצהר כ-List, הממשק, כדי לא להיקשר למימוש. / Line 5: An empty ArrayList of strings is created; the variable is declared as List, the interface, to stay implementation-independent.",
+        "שורות 6–8: שלוש הוספות בסוף: Dana, Noam, Maya. כל add כזה מהיר בממוצע. / Lines 6-8: Three appends at the end: Dana, Noam, Maya; each add is fast on average.",
+        "שורה 9: add(1, Lior) מכניס את Lior באינדקס 1 ומזיז את Noam ו-Maya ימינה. / Line 9: add(1, Lior) inserts Lior at index 1, shifting Noam and Maya right.",
+        "שורה 10: remove(Noam) מוחק לפי ערך את Noam ומזיז את שאחריו שמאלה. / Line 10: remove(Noam) deletes by value and shifts the rest left.",
+        "שורות 11–12: remove(size - 1) מוחק לפי אינדקס את האחרון, Maya, שומר אותו ב-last, ומודפסים [Dana, Lior] ו-Maya. / Lines 11-12: remove(size - 1) deletes the last item, Maya, by index into last; [Dana, Lior] and Maya are printed.",
+        "שורה 13: size נותן 2 ו-get(0) נותן Dana. / Line 13: size gives 2 and get(0) gives Dana.",
+        "שורה 15: נוצרת רשימת ציונים מ-List.of עם 70, 95, 80, 95. List.of לבדו קבוע, לכן עוטפים ב-ArrayList. / Line 15: A scores list is built from List.of with 70, 95, 80, 95; List.of alone is fixed, so it is wrapped in ArrayList.",
+        "שורות 16–17: Collections.sort עם Comparator.reverseOrder ממיין מהגדול לקטן: 95, 95, 80, 70, ומדפיס. / Lines 16-17: Collections.sort with Comparator.reverseOrder sorts descending: 95, 95, 80, 70, and prints.",
+        "שורה 18: indexOf(80) מחזיר את האינדקס הראשון של 80, שהוא 2. / Line 18: indexOf(80) returns the first index of 80, which is 2.",
+        "שורות 20–22: הערה על המלכודת, ואז remove(1) מוחק לפי אינדקס את 95 השני, ו-remove(Integer.valueOf(80)) מוחק לפי ערך את 80. נשאר [95, 70] ומודפס. / Lines 20-22: A comment on the trap, then remove(1) deletes the second 95 by index and remove(Integer.valueOf(80)) deletes 80 by value, leaving [95, 70], printed.",
+        "שורות 25–27: הערה, רשימה חדשה big, ו-ensureCapacity(10000) מקצה מראש מקום ל-10000 איברים כדי למנוע העתקות חוזרות. ההמרה ל-ArrayList נדרשת כי המתודה לא בממשק List. / Lines 25-27: A comment, a new list big, and ensureCapacity(10000) preallocates room for 10000 items to avoid repeated copying; the cast is needed because the method is not on List.",
+        "שורות 28–31: מוסיפים ready ומדפיסים [ready], ואז נסגרים main והמחלקה. / Lines 28-31: ready is added and [ready] printed, then main and the class close.",
       ],
     },
     cpp: {
       id: "dynamic-list",
       category: "Arrays",
       name: "std::vector in Depth",
-      description: "std::vector is a contiguous dynamic array storing elements by value. push_back is amortized O(1) because capacity typically doubles, but growth reallocates and moves every element, invalidating iterators, pointers and references into the vector. reserve prevents reallocations when the size is known, insert/erase in the middle shift elements, and operator[] is unchecked while at() throws.",
+      description: "מה זה? std::vector הוא מערך דינמי רציף ב-C++: האיברים יושבים זה אחרי זה בזיכרון, לפי ערך, והווקטור הוא הבעלים שלהם. למה זה קיים? כי מערך C רגיל קבוע בגודלו ולא מנהל את הזיכרון בעצמו. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם מקצים, מעתיקים ומשחררים ידנית ומסתכנים בדליפות. איך זה עובד? push_back בסוף הוא בממוצע O(1) כי הקיבולת (capacity, המקום המוקצה) בדרך כלל מוכפלת כשנגמר המקום. אבל גדילה מקצה מערך חדש ומעבירה את כל האיברים, ולכן כל מצביע, הפניה או iterator (אובייקט שמצביע על איבר כדי לעבור על הרצף) לתוך הווקטור מתבטל. insert ו-erase באמצע מזיזים איברים ועולים O(n). מה הייחוד? האיברים נשמרים לפי ערך ברצף, אז גישה באינדקס מהירה וידידותית למטמון. operator[] לא בודק גבולות, ו-at() כן וזורק חריגה. מתי כן ומתי לא? vector הוא ברירת המחדל לרצף. קראו reserve כשידוע בערך הגודל כדי למנוע הקצאות חוזרות וביטול מצביעים. להוספות תכופות בהתחלה הוא לא מתאים.\n\nEnglish: std::vector is a contiguous dynamic array storing elements by value. push_back is amortized O(1) because capacity typically doubles, but growth reallocates and moves every element, invalidating iterators, pointers and references. reserve prevents reallocations; middle insert and erase shift elements; operator[] is unchecked while at() throws.",
       code: `#include <algorithm>
 #include <iostream>
 #include <string>
@@ -448,18 +513,26 @@ Dana Lior popped: Maya
 95 95 80 70 
 size: 4 at(1): 95`,
       steps: [
-        "Line 8: vector stores elements contiguously by value, like a smart C array",
-        "Lines 9-14: Growth doubles capacity and moves elements, invalidating iterators and references",
-        "Line 9: reserve(n) allocates once when you know roughly how many elements are coming",
-        "Lines 15-16: insert and erase in the middle shift elements and cost O(n)",
-        "Lines 25-26: operator[] is unchecked and fast; at() bounds-checks and throws",
+        "שורות 1–4: ייבוא algorithm ל-sort, iostream להדפסה, string ו-vector. / Lines 1-4: Including algorithm for sort, iostream for printing, string and vector.",
+        "שורה 5: using namespace std חוסך כתיבת std:: לפני כל שם. / Line 5: using namespace std avoids writing std:: before every name.",
+        "שורות 7–8: תחילת main ויצירת vector ריק של מחרוזות בשם names. / Lines 7-8: main begins and an empty vector of strings named names is created.",
+        "שורות 9–10: reserve(100) מקצה מראש מקום ל-100 איברים בהקצאה אחת, וההדפסה מאשרת שהקיבולת לפחות 100. / Lines 9-10: reserve(100) allocates room for 100 elements in one allocation; the print confirms capacity is at least 100.",
+        "שורות 12–14: שלושה push_back מוסיפים Dana, Noam, Maya בסוף. / Lines 12-14: Three push_back calls append Dana, Noam, Maya.",
+        "שורה 15: insert בתחילת הווקטור פלוס 1 מכניס את Lior באינדקס 1 ומזיז את השאר ימינה. / Line 15: insert at begin plus 1 puts Lior at index 1, shifting the rest right.",
+        "שורה 16: erase בתחילת הווקטור פלוס 2 מוחק את Noam ומזיז את שאחריו שמאלה. / Line 16: erase at begin plus 2 deletes Noam, shifting the rest left.",
+        "שורות 17–18: back קורא את האחרון, Maya, ל-last, ו-pop_back מוחק אותו מהווקטור. / Lines 17-18: back reads the last item, Maya, into last, and pop_back removes it.",
+        "שורות 19–20: לולאה על כל שם מדפיסה Dana Lior, ואז מודפס הערך שהוצא, Maya. / Lines 19-20: A loop over each name prints Dana Lior, then the popped Maya.",
+        "שורה 22: נוצר vector ציונים עם 70, 95, 80, 95. / Line 22: A scores vector is created with 70, 95, 80, 95.",
+        "שורה 23: sort עם greater<int> ממיין מהגדול לקטן: 95, 95, 80, 70. / Line 23: sort with greater<int> sorts descending: 95, 95, 80, 70.",
+        "שורות 24–25: לולאה מדפיסה את הציונים, ואז size נותן 4 ו-at(1) קורא בבדיקת גבולות את 95. / Lines 24-25: A loop prints the scores, then size gives 4 and at(1) bounds-checks and reads 95.",
+        "שורות 26–27: הערה מזהירה ש-scores[99] הוא התנהגות לא מוגדרת בעוד at(99) זורק חריגה, וסוף main. / Lines 26-27: A comment warns scores[99] is undefined behavior while at(99) throws; main ends.",
       ],
     },
     c: {
       id: "dynamic-list",
       category: "Arrays",
       name: "Dynamic Array by Hand (malloc/realloc)",
-      description: "C has no built-in list, so you build one: a struct holding a heap pointer, length and capacity, doubling capacity with realloc when full. That gives the same amortized O(1) append as ArrayList or vector, and shows exactly what they do under the hood. Every path must free the buffer, realloc must go through a temporary pointer, and removing from the middle shifts elements with memmove.",
+      description: "מה זה? ב-C אין רשימה מובנית, אז בונים מערך דינמי ידנית: struct עם מצביע לבלוק בערימה (heap), len לכמות האיברים בשימוש ו-cap לקיבולת המוקצית. למה לבנות? כי מערך רגיל קבוע בגודלו, וכשכמות האיברים לא ידועה מראש צריך מבנה שגדל. איזו בעיה זה פותר, ומה קורה בלי זה? או שמקצים מראש יותר מדי ומבזבזים, או שנגמר המקום באמצע. איך זה עובד? כשהרשימה מלאה, מכפילים את הקיבולת עם realloc, שמקצה בלוק גדול יותר ומעתיק את התוכן. ההכפלה היא הסיבה שהוספה בסוף היא בממוצע O(1): העתקות גדולות קורות לעיתים רחוקות. מחיקה באמצע מזיזה את הזנב שמאלה עם memmove ועולה O(n). מה הייחוד? זה בדיוק מה ש-ArrayList ו-vector עושים מתחת למכסה, רק שכאן הכל ידני: כל נתיב חייב לשחרר את הבלוק ב-free, ו-realloc חייב לעבור דרך מצביע זמני כדי שכישלון לא יאבד את הבלוק הישן. מתי כן ומתי לא? ב-C זו הדרך הסטנדרטית, אבל עטפו אותה בפונקציות כמו כאן ואל תפזרו realloc בקוד. בשפות אחרות השתמשו ברשימה המובנית.\n\nEnglish: C has no built-in list, so you build one: a struct with a heap pointer, length and capacity, doubling capacity with realloc when full. That gives amortized O(1) append, exactly what ArrayList and vector do internally. realloc must go through a temporary pointer, middle removal shifts with memmove, and the buffer needs exactly one free.",
       code: `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -511,18 +584,32 @@ int main(void) {
       output: `len=5 cap=8
 95 95 80 70 `,
       steps: [
-        "Lines 5-9: Keep data, len and cap together; cap is allocated slots, len is elements used",
-        "Lines 12-17: Doubling capacity on growth makes append amortized O(1), same trick as vector",
-        "Lines 14-16: realloc through a temporary pointer so failure does not lose the old buffer",
-        "Lines 23-26: Removing in the middle shifts the tail left with memmove, O(n)",
-        "Lines 45-46: The list owns its buffer: exactly one free, then NULL the pointer",
+        "שורות 1–3: ייבוא stdio להדפסה, stdlib ל-malloc/realloc/free ו-string ל-memmove. / Lines 1-3: Including stdio for printing, stdlib for malloc/realloc/free and string for memmove.",
+        "שורות 5–9: הגדרת IntList: data מצביע לבלוק בערימה, len איברים בשימוש, cap מקומות מוקצים. ההבחנה בין len ל-cap היא לב המבנה. / Lines 5-9: IntList is defined: data points to the heap buffer, len is elements used, cap is allocated slots; that distinction is the heart of the structure.",
+        "שורה 11: תחילת push, שמקבלת מצביע לרשימה וערך להוספה ומחזירה 1 בהצלחה או 0 בכישלון. / Line 11: push begins, taking a pointer to the list and a value, returning 1 on success or 0 on failure.",
+        "שורות 12–13: אם len שווה cap הרשימה מלאה, אז מחשבים קיבולת חדשה: כפול מהקודמת, או 4 בהתחלה כשהקיבולת 0. / Lines 12-13: If len equals cap the list is full, so the new capacity is double, or 4 at the start when capacity is 0.",
+        "שורה 14: realloc מבקש בלוק בגודל הקיבולת החדשה ומעתיק אליו את האיברים. התוצאה נשמרת ב-tmp, לא ישירות ב-data. / Line 14: realloc requests a block of the new capacity and copies the elements; the result goes to tmp, not straight into data.",
+        "שורה 15: אם realloc נכשל והחזיר NULL, מחזירים 0. הבלוק הישן עדיין תקף כי לא דרסנו את data. / Line 15: If realloc failed with NULL, return 0; the old buffer is still valid because data was not overwritten.",
+        "שורות 16–17: מעדכנים את data לבלוק החדש ואת cap לקיבולת החדשה. / Lines 16-17: data is updated to the new block and cap to the new capacity.",
+        "שורות 19–20: כותבים את הערך במקום len, מגדילים את len ב-1 באותו ביטוי, ומחזירים הצלחה. / Lines 19-20: The value is written at position len, len is incremented in the same expression, and success is returned.",
+        "שורה 23: תחילת remove_at, שמקבלת רשימה ואינדקס למחיקה. / Line 23: remove_at begins, taking the list and an index to delete.",
+        "שורות 24–27: memmove מעתיק את כל האיברים שאחרי האינדקס מקום אחד שמאלה, מעל החור, ואז len קטן ב-1. / Lines 24-27: memmove copies everything after the index one slot left over the gap, then len decreases by 1.",
+        "שורות 29–32: cmp_desc היא פונקציית השוואה ל-qsort: מחזירה חיובי כשהשני גדול יותר, כך שהמיון יורד. החיסור נמנע בכוונה כדי לא לגלוש. / Lines 29-32: cmp_desc is the qsort comparator: positive when the second is larger, giving descending order; subtraction is avoided to prevent overflow.",
+        "שורות 34–35: תחילת main ויצירת רשימה ריקה: data הוא NULL, len ו-cap הם 0. / Lines 34-35: main begins and an empty list is created: data NULL, len and cap zero.",
+        "שורות 36–37: מערך ערכים 70, 95, 80, 95, 60, ולולאה דוחפת את חמשתם לרשימה עם push. / Lines 36-37: A values array 70, 95, 80, 95, 60 and a loop pushing all five into the list.",
+        "שורה 38: מודפס len=5 cap=8: הקיבולת גדלה 4 ואז 8 בהכפלות, ויש 3 מקומות פנויים. / Line 38: len=5 cap=8 is printed: capacity grew 4 then 8 by doubling, with 3 spare slots.",
+        "שורה 40: remove_at באינדקס 4 מוחק את 60 מהסוף. / Line 40: remove_at at index 4 deletes the 60 at the end.",
+        "שורה 41: qsort ממיין את ארבעת האיברים הנותרים מהגדול לקטן לפי cmp_desc. / Line 41: qsort sorts the remaining four elements descending using cmp_desc.",
+        "שורות 42–43: לולאה מדפיסה 95 95 80 70 ואז שורה חדשה. / Lines 42-43: A loop prints 95 95 80 70 then a newline.",
+        "שורות 45–46: free משחרר את הבלוק היחיד שהרשימה בעליו, ו-data מאופס ל-NULL כדי שלא ישתמשו בו בטעות. / Lines 45-46: free releases the one buffer the list owns and data is set to NULL so it cannot be reused by mistake.",
+        "שורות 47–48: main מחזיר 0, הצלחה, והפונקציה נסגרת. / Lines 47-48: main returns 0 for success and closes.",
       ],
     },
     csharp: {
       id: "dynamic-list",
       category: "Arrays",
       name: "List<T> in Depth",
-      description: "List<T> is a resizable array with the same growth strategy as ArrayList: a backing array that doubles when full, amortized O(1) Add, O(n) Insert and Remove in the middle. Capacity is visible and settable, LINQ layers queries on top, and index-from-end syntax ^1 plus ranges make slicing tidy. Prefer List<T> over ArrayList, which is untyped and boxes value types.",
+      description: "מה זה? List<T> היא רשימה דינמית ב-C#: מערך פנימי שגדל אוטומטית, ו-T הוא טיפוס האיברים, למשל List<string>. למה זה קיים? כי מערך רגיל קבוע בגודלו, וכשכמות האיברים לא ידועה מראש צריך מבנה שגדל. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם מקצים מערך חדש ומעתיקים ידנית בכל גדילה. איך זה עובד? כשהמערך הפנימי מתמלא הוא מוכפל והאיברים מועתקים, לכן Add בסוף הוא בממוצע O(1). Insert ו-Remove באמצע מזיזים איברים ועולים O(n). Count הוא כמות האיברים, Capacity הוא המקום המוקצה, ואפשר לקבוע Capacity מראש כשהגודל הסופי ידוע. מה הייחוד? האינדקס ^1 סופר מהסוף, וטווחים כמו list[1..3] חותכים עותק. LINQ מוסיף שאילתות מעל הרשימה. מתי כן ומתי לא? List<T> היא ברירת המחדל. הימנעו מה-ArrayList הישן והלא מטויפס, שעוטף ערכים באובייקטים (boxing) ומאבד בדיקת טיפוסים. לתור שמוציא מההתחלה השתמשו ב-Queue<T>.\n\nEnglish: List<T> is a resizable array whose backing array doubles when full: amortized O(1) Add, O(n) Insert and Remove in the middle. Count is elements used, Capacity is allocated slots and can be preset. ^1 indexes from the end and ranges slice. Prefer List<T> over the old untyped ArrayList, which boxes value types.",
       code: `using System;
 using System.Collections.Generic;
 
@@ -557,11 +644,20 @@ count: 3 first: Dana
 index of 80: 2
 ready, capacity 10000`,
       steps: [
-        "Lines 8-9: List<T> doubles its backing array when full, so Add is amortized O(1)",
-        "Lines 10-11: Insert and Remove in the middle shift elements and cost O(n)",
-        "Lines 15 and 23-24: Count is elements used, Capacity is allocated slots; set it to avoid regrowth",
-        "Line 12: ^1 indexes from the end and ranges like list[1..3] slice a copy",
-        "Lines 8 and 17: Use generic List<T>, never the old untyped ArrayList that boxes values",
+        "שורות 1–2: ייבוא System ל-Console ו-System.Collections.Generic ל-List. / Lines 1-2: Importing System for Console and System.Collections.Generic for List.",
+        "שורות 4–6: הגדרת Program ותחילת Main, נקודת הכניסה. / Lines 4-6: The Program class and Main entry point.",
+        "שורה 8: נוצרת List<string> עם Dana, Noam, Maya. var אומר שהמהדר מסיק את הטיפוס מהצד הימני. / Line 8: A List<string> with Dana, Noam, Maya is created; var lets the compiler infer the type.",
+        "שורה 9: Add מוסיף Tom בסוף, מהיר בממוצע. / Line 9: Add appends Tom at the end, fast on average.",
+        "שורה 10: Insert(1, Lior) מכניס את Lior באינדקס 1 ומזיז את השאר ימינה. / Line 10: Insert(1, Lior) puts Lior at index 1, shifting the rest right.",
+        "שורה 11: Remove(Noam) מוחק לפי ערך. RemoveAt היה מוחק לפי אינדקס. / Line 11: Remove(Noam) deletes by value; RemoveAt would delete by index.",
+        "שורה 12: names[^1] קורא את האחרון, Tom, כי ^1 פירושו אחד מהסוף. / Line 12: names[^1] reads the last item, Tom, because ^1 means one from the end.",
+        "שורות 13–14: RemoveAt(Count - 1) מוחק את Tom מהסוף, ומודפסים Dana, Lior, Maya והערך שהוצא. / Lines 13-14: RemoveAt(Count - 1) deletes Tom from the end; Dana, Lior, Maya and the popped value are printed.",
+        "שורה 15: Count נותן 3 ו-names[0] נותן Dana. / Line 15: Count gives 3 and names[0] gives Dana.",
+        "שורה 17: נוצרת List<int> של ציונים: 70, 95, 80, 95. / Line 17: A List<int> of scores is created: 70, 95, 80, 95.",
+        "שורות 18–19: Sort עם (a, b) => b.CompareTo(a) ממיין במקום מהגדול לקטן, ומודפס 95, 95, 80, 70. / Lines 18-19: Sort with (a, b) => b.CompareTo(a) sorts in place descending, printing 95, 95, 80, 70.",
+        "שורה 20: IndexOf(80) מחזיר את האינדקס הראשון של 80, שהוא 2. / Line 20: IndexOf(80) returns the first index of 80, which is 2.",
+        "שורות 22–24: הערה, רשימה חדשה big, וקביעת Capacity ל-10000 מקצה מראש מקום ומונעת הכפלות חוזרות. / Lines 22-24: A comment, a new list big, and setting Capacity to 10000 preallocates room, avoiding repeated doubling.",
+        "שורות 25–27: מוסיפים ready ומדפיסים אותו עם הקיבולת 10000, ואז נסגרים Main והמחלקה. / Lines 25-27: ready is added and printed with capacity 10000, then Main and the class close.",
       ],
     },
   },
@@ -573,7 +669,7 @@ ready, capacity 10000`,
       id: "hash-map",
       category: "Arrays",
       name: "Dict: Hash Map with Insertion Order",
-      description: "A dict is a hash table: the key's hash picks a bucket, collisions are resolved internally, and lookup, insert and delete are average O(1). Since Python 3.7 dicts remember insertion order, keys must be hashable (strings, numbers, tuples, not lists), and get with a default avoids KeyError. Counter and defaultdict from collections cover counting and grouping without manual checks.",
+      description: "מה זה? dict הוא מפת גיבוב (hash map): מבנה שממפה מפתח לערך, כמו שם לגיל. גיבוב (hash) הוא חישוב שהופך מפתח למספר, והמספר בוחר תא (bucket) בטבלה פנימית. למה זה קיים? כדי למצוא ערך לפי מפתח מיד, בלי לסרוק רשימה שלמה. איזו בעיה זה פותר, ומה קורה בלי זה? חיפוש ברשימה עולה O(n), זמן שגדל עם הכמות, ובמיליון רשומות זה איטי. איך זה עובד? המפתח מגובב, התא נבחר, ובתוך התא משווים מפתחות שוויון כדי לטפל בהתנגשויות (collisions, שני מפתחות שנפלו לאותו תא). בממוצע חיפוש, הכנסה ומחיקה הם O(1). מה הייחוד? מאז Python 3.7 ה-dict זוכר סדר הכנסה. מפתח חייב להיות hashable, כלומר בעל גיבוב קבוע: מחרוזת, מספר ו-tuple כן, רשימה לא, כי תוכנה יכול להשתנות. get עם ברירת מחדל מונע KeyError. מתי כן ומתי לא? dict לספירה, קיבוץ ומיפוי; Counter סופר ו-defaultdict מקבץ בלי בדיקות ידניות. אם צריך רק בדיקת קיום בלי ערך, set מתאים יותר, ואם צריך סדר ממוין לפי מפתח, מיינו את המפתחות במפורש.\n\nEnglish: A dict is a hash table: the key's hash picks a bucket, collisions are resolved inside it, and lookup, insert and delete average O(1) instead of scanning a list. Dicts preserve insertion order. Keys must be hashable (str, int, tuple, not list). get with a default avoids KeyError; Counter counts and defaultdict groups.",
       code: `from collections import Counter, defaultdict
 
 ages = {"Dana": 30, "Noam": 25}
@@ -601,18 +697,25 @@ has Maya: True
 Counter({'the': 3, 'cat': 1, 'dog': 1})
 {'D': ['Dana', 'David'], 'M': ['Maya']}`,
       steps: [
-        "Lines 4 and 7-9: The key's hash selects a bucket, giving average O(1) lookup, insert and delete",
-        "Lines 3-5: Keys must be hashable: str, int and tuple yes, list and dict no",
-        "Lines 5-6: Dicts preserve insertion order; updating a key does not move it",
-        "Lines 7-8: get(key, default) avoids KeyError, and 'key in dict' tests membership",
-        "Lines 14 and 17-19: Counter counts and defaultdict groups without manual existence checks",
+        "שורה 1: ייבוא Counter ו-defaultdict מ-collections, כלים מוכנים לספירה ולקיבוץ. / Line 1: Importing Counter and defaultdict from collections, ready-made counting and grouping tools.",
+        "שורה 3: נוצר dict ages עם Dana בת 30 ו-Noam בן 25. / Line 3: The ages dict is created with Dana 30 and Noam 25.",
+        "שורה 4: הכנסת Maya עם 28: הגיבוב של Maya בוחר תא, והזוג נשמר שם. / Line 4: Inserting Maya 28: the hash of Maya picks a bucket and the pair is stored there.",
+        "שורה 5: השמה לאותו מפתח Dana דורסת את הערך ל-31, בלי ליצור כפילות ובלי לשנות את מיקומה בסדר. / Line 5: Assigning to the existing key Dana overwrites the value to 31, with no duplicate and no change of position.",
+        "שורה 6: הדפסת ה-dict מראה סדר הכנסה: Dana, Noam, Maya. / Line 6: Printing the dict shows insertion order: Dana, Noam, Maya.",
+        "שורה 7: ages[Noam] מחזיר 25, ו-get(Tom, unknown) מחזיר unknown במקום לזרוק KeyError כי Tom לא קיים. / Line 7: ages[Noam] returns 25 and get(Tom, unknown) returns unknown instead of raising KeyError, since Tom is absent.",
+        "שורה 8: המפעיל in בודק קיום מפתח ומחזיר True עבור Maya. / Line 8: The in operator tests key membership and returns True for Maya.",
+        "שורות 9–10: del מוחק את Noam, והדפסת רשימת המפתחות מראה Dana ו-Maya. / Lines 9-10: del removes Noam and printing the key list shows Dana and Maya.",
+        "שורות 12–14: הערה, פיצול המשפט למילים, ו-Counter סופר כל מילה: the מופיעה 3 פעמים, cat ו-dog פעם אחת. / Lines 12-14: A comment, splitting the sentence into words, and Counter counts each: the 3 times, cat and dog once.",
+        "שורות 16–17: הערה, ויצירת defaultdict(list): גישה למפתח חסר יוצרת אוטומטית רשימה ריקה. / Lines 16-17: A comment, and creating defaultdict(list): touching a missing key auto-creates an empty list.",
+        "שורות 18–19: לולאה על השמות: כל שם מתווסף לרשימה של האות הראשונה שלו, כך ש-D מקבל Dana ו-David ו-M מקבל Maya. / Lines 18-19: A loop over names appends each to the list for its first letter, so D gets Dana and David, M gets Maya.",
+        "שורה 20: המרה ל-dict רגיל והדפסה: D עם שני שמות, M עם שם אחד. / Line 20: Converting to a plain dict and printing: D with two names, M with one.",
       ],
     },
     javascript: {
       id: "hash-map",
       category: "Arrays",
       name: "Map vs Object",
-      description: "Map is the real hash map: keys can be any value including objects, size is tracked, and iteration follows insertion order. Plain objects only allow string and symbol keys, inherit prototype properties, and coerce numeric keys to strings, so they suit fixed-shape records while Map suits dynamic key-value data. WeakMap keys must be objects and do not prevent garbage collection.",
+      description: "מה זה? Map הוא מפת הגיבוב האמיתית של JavaScript: מבנה שממפה מפתח לערך ומחפש בממוצע בזמן קבוע O(1) בעזרת גיבוב (hash, חישוב שהופך מפתח למספר שבוחר תא בטבלה). למה זה קיים לצד אובייקט רגיל? כי אובייקט רגיל נועד לרשומה בעלת שדות קבועים, והמפתחות שלו הם רק מחרוזות וסמלים, עם המרות מפתיעות ומאפיינים מורשים מה-prototype. איזו בעיה זה פותר, ומה קורה בלי זה? עם אובייקט רגיל מפתח מספרי הופך למחרוזת, מפתח אובייקט הופך ל-[object Object], ומפתח כמו toString כבר קיים בירושה. איך זה עובד? set מכניס או דורס, get מחזיר undefined למפתח חסר, has בודק קיום, size סופר, והמעבר הוא בסדר הכנסה. מה הייחוד? המפתח יכול להיות כל ערך, כולל אובייקט, וההתאמה היא לפי זהות: צריך את אותו אובייקט ממש. WeakMap הוא גרסה שמפתחותיה אובייקטים בלבד ואינה מונעת איסוף זבל, מתאים למטא-נתונים על אובייקטים. מתי כן ומתי לא? Map לנתוני מפתח-ערך דינמיים, אובייקט רגיל לרשומה קבועה כמו {name, age}.\n\nEnglish: Map is the real hash map: any value can be a key including objects, size is tracked, and iteration follows insertion order. Plain objects only allow string and symbol keys, coerce numbers to strings, and inherit prototype properties, so they suit fixed-shape records while Map suits dynamic key-value data. WeakMap keys must be objects and do not prevent garbage collection.",
       code: `const ages = new Map();
 ages.set("Dana", 30);
 ages.set("Noam", 25);
@@ -646,18 +749,26 @@ Dana 31
 Maya 28
 [ [ 'the', 2 ], [ 'cat', 1 ] ]`,
       steps: [
-        "Lines 6 and 16-18: Map accepts any key type, tracks size, and iterates in insertion order",
-        "Lines 1-25: Plain objects coerce keys to strings and inherit prototype keys like toString",
-        "Lines 7-8: get returns undefined for a missing key; use has to distinguish stored undefined",
-        "Lines 12-14: Object keys in a Map match by identity, so keep the exact object reference",
-        "Lines 1-25: WeakMap holds object keys weakly, ideal for per-object metadata and caches",
+        "שורה 1: נוצרת Map ריקה בשם ages. / Line 1: An empty Map named ages is created.",
+        "שורות 2–4: שלוש הכנסות עם set: Dana 30, Noam 25, Maya 28. / Lines 2-4: Three insertions with set: Dana 30, Noam 25, Maya 28.",
+        "שורה 5: set לאותו מפתח Dana דורס את הערך ל-31 בלי לשנות את מיקומו בסדר ההכנסה. / Line 5: set on the existing key Dana overwrites the value to 31 without moving it in insertion order.",
+        "שורה 6: size הוא מאפיין שמחזיר 3, כמות הזוגות. / Line 6: size is a property returning 3, the number of pairs.",
+        "שורה 7: get(Dana) מחזיר 31, ו-get(Tom) מחזיר undefined כי המפתח חסר. / Line 7: get(Dana) returns 31 and get(Tom) returns undefined because the key is missing.",
+        "שורה 8: has(Maya) בודק קיום ומחזיר true, בניגוד ל-get שלא מבחין בין חסר לבין ערך undefined שמור. / Line 8: has(Maya) tests membership returning true, unlike get which cannot distinguish missing from a stored undefined.",
+        "שורה 9: delete מוחק את הזוג של Noam. / Line 9: delete removes Noam's pair.",
+        "שורות 11–12: הערה, ויצירת אובייקט user עם id 7 שישמש כמפתח. / Lines 11-12: A comment, and creating a user object with id 7 to use as a key.",
+        "שורות 13–14: set עם האובייקט user כמפתח שומר admin, ו-get עם אותו אובייקט ממש מחזיר admin. אובייקט אחר עם אותו id לא היה מתאים. / Lines 13-14: set with the user object as key stores admin, and get with that exact object returns admin; a different object with the same id would not match.",
+        "שורות 16–18: לולאה על זוגות המפה בפירוק [name, age], ומדפיסה רק מפתחות מחרוזת: Dana 31 ואז Maya 28. המפתח user מדולג. / Lines 16-18: A loop destructures each [name, age] pair and prints only string keys: Dana 31 then Maya 28; the user key is skipped.",
+        "שורות 20–21: הערה ויצירת Map חדשה counts לספירת מילים. / Lines 20-21: A comment and a new Map counts for word counting.",
+        "שורות 22–24: לולאה על המילים the, cat, the: get עם ?? 0 נותן 0 כשהמילה חדשה, מוסיפים 1 ושומרים. בסוף the שווה 2 ו-cat שווה 1. / Lines 22-24: A loop over the, cat, the: get with ?? 0 yields 0 for a new word, add 1 and store; finally the is 2 and cat is 1.",
+        "שורה 25: המרת entries למערך והדפסה: זוגות the עם 2 ו-cat עם 1. / Line 25: Converting entries to an array and printing: the with 2 and cat with 1.",
       ],
     },
     java: {
       id: "hash-map",
       category: "Arrays",
       name: "HashMap in Depth",
-      description: "HashMap stores entries in buckets chosen by hashCode, resolving collisions with lists that turn into trees when a bucket gets crowded, for average O(1) operations. Iteration order is deliberately unspecified, so sort keys or use LinkedHashMap for insertion order and TreeMap for sorted order. Correct behavior depends on the equals/hashCode contract: equal objects must have equal hash codes, and mutating a key after insertion loses the entry.",
+      description: "מה זה? HashMap היא מפת גיבוב ב-Java: מבנה שממפה מפתח לערך, כאשר hashCode של המפתח בוחר תא (bucket) בטבלה פנימית ו-equals מאשר שזה המפתח הנכון בתוך התא. למה זה קיים? כדי למצוא ערך לפי מפתח בממוצע בזמן קבוע O(1) במקום לסרוק רשימה ב-O(n). איזו בעיה זה פותר, ומה קורה בלי זה? חיפוש לפי שם ברשימה גדולה היה איטי בכל פעם. איך זה עובד? התנגשויות (שני מפתחות באותו תא) מנוהלות ברשימה בתא, שהופכת לעץ כשהתא צפוף, כדי שהביצועים לא יקרסו. סדר המעבר במפה לא מוגדר בכוונה. מה הייחוד והחוזה? אובייקטים שווים לפי equals חייבים להחזיר אותו hashCode, אחרת החיפוש ילך לתא הלא נכון. שינוי שדות של מפתח אחרי הכנסתו עלול לאבד את הרשומה. מתי כן ומתי לא? HashMap כשלא חשוב סדר, LinkedHashMap לסדר הכנסה, TreeMap לסדר ממוין לפי מפתח במחיר O(log n). getOrDefault, merge ו-computeIfAbsent מכסים את דפוסי הספירה והקיבוץ בלי בדיקות ידניות.\n\nEnglish: HashMap stores entries in buckets chosen by hashCode, confirmed by equals, resolving collisions with lists that become trees when crowded, for average O(1) operations. Iteration order is unspecified: use LinkedHashMap for insertion order and TreeMap for sorted keys. Equal objects must have equal hash codes, and mutating a key after insertion loses the entry.",
       code: `import java.util.*;
 
 public class Main {
@@ -697,18 +808,29 @@ has Maya: true
 the: 3
 {Dana=31, Maya=28}`,
       steps: [
-        "Lines 5-9: hashCode picks the bucket and equals confirms the key inside it",
-        "Lines 6 and 11-13: Average O(1) get/put; a flooded bucket degrades, so good hash codes matter",
-        "Lines 16-19 and 28-30: Iteration order is unspecified in HashMap; LinkedHashMap and TreeMap add order",
-        "Lines 12 and 24: getOrDefault, putIfAbsent, merge and computeIfAbsent cover the common patterns",
-        "Lines 1-32: Never mutate a key's equals/hashCode fields while it sits in the map",
+        "שורה 1: ייבוא java.util.* מביא Map, HashMap, TreeMap, List ו-Collections. / Line 1: Importing java.util.* brings Map, HashMap, TreeMap, List and Collections.",
+        "שורות 3–4: הגדרת Main ו-main, נקודת הכניסה. / Lines 3-4: The Main class and main entry point.",
+        "שורה 5: נוצרת HashMap ריקה ממחרוזת למספר, והמשתנה מוצהר כ-Map, הממשק. / Line 5: An empty HashMap from string to integer is created; the variable is declared as the Map interface.",
+        "שורות 6–8: שלוש הכנסות עם put: Dana 30, Noam 25, Maya 28. Integer הוא עטיפת האובייקט של int. / Lines 6-8: Three insertions with put: Dana 30, Noam 25, Maya 28; Integer is the object wrapper of int.",
+        "שורה 9: put לאותו מפתח Dana דורס את הערך ל-31. / Line 9: put on the existing key Dana overwrites the value to 31.",
+        "שורה 10: size מחזיר 3, כמות הזוגות. / Line 10: size returns 3, the number of pairs.",
+        "שורות 11–12: get(Dana) מחזיר 31, ו-getOrDefault(Tom, -1) מחזיר -1 במקום null כי Tom חסר. / Lines 11-12: get(Dana) returns 31 and getOrDefault(Tom, -1) returns -1 instead of null because Tom is missing.",
+        "שורה 13: containsKey(Maya) בודק קיום מפתח ומחזיר true. / Line 13: containsKey(Maya) tests membership and returns true.",
+        "שורה 14: remove מוחק את הזוג של Noam. / Line 14: remove deletes Noam's pair.",
+        "שורות 16–18: הערה, העתקת המפתחות לרשימה ומיונם, כי סדר ה-HashMap לא מובטח ורוצים פלט יציב. / Lines 16-18: A comment, copying keys to a list and sorting them, because HashMap order is not guaranteed and stable output is wanted.",
+        "שורה 19: מודפסת רשימת המפתחות הממוינת: Dana, Maya. / Line 19: The sorted key list is printed: Dana, Maya.",
+        "שורות 21–22: הערה ויצירת מפת counts לספירת מילים. / Lines 21-22: A comment and creating a counts map for word counting.",
+        "שורות 23–25: לולאה על המילים: merge מכניס 1 למילה חדשה, או מחבר 1 לערך הקיים בעזרת Integer::sum. / Lines 23-25: A loop over words: merge inserts 1 for a new word or adds 1 to the existing value via Integer::sum.",
+        "שורה 26: get(the) מחזיר 3, כי the הופיעה שלוש פעמים. / Line 26: get(the) returns 3, since the appeared three times.",
+        "שורות 28–30: הערה, העתקת המפה ל-TreeMap שממיין לפי מפתח, והדפסה: Dana=31, Maya=28. / Lines 28-30: A comment, copying the map into a TreeMap sorted by key, and printing Dana=31, Maya=28.",
+        "שורות 31–32: סגירת main והמחלקה. / Lines 31-32: main and the class close.",
       ],
     },
     cpp: {
       id: "hash-map",
       category: "Arrays",
       name: "unordered_map in Depth",
-      description: "std::unordered_map is a hash table with average O(1) operations and no iteration order, while std::map is a balanced tree with O(log n) operations and sorted keys. The famous trap is operator[]: reading a missing key silently inserts a default value, so use find or at for lookups. Custom key types need a hash specialization plus operator==.",
+      description: "מה זה? std::unordered_map היא מפת גיבוב ב-C++: מבנה שממפה מפתח לערך, כאשר גיבוב (hash) של המפתח בוחר תא בטבלה. למה זה קיים? כדי למצוא ערך לפי מפתח בממוצע בזמן קבוע O(1) במקום לסרוק רצף ב-O(n). איזו בעיה זה פותר, ומה קורה בלי זה? חיפוש לפי שם ב-vector גדול היה איטי בכל פעם. איך זה עובד? אין סדר מעבר מובטח, כי האיברים מסודרים לפי תאים ולא לפי הכנסה. האח std::map הוא עץ מאוזן: פעולות O(log n) אבל מפתחות ממוינים תמיד. מה הייחוד והמלכודת? operator[] מכניס ערך ברירת מחדל למפתח חסר גם כשקוראים בלבד, אז ages[Tom] יוצר את Tom עם 0 ומגדיל את המפה. לקריאה בטוחה השתמשו ב-find או contains, ו-at זורק חריגה למפתח חסר. בספירה, דווקא ההכנסה האוטומטית של operator[] נוחה. מתי כן ומתי לא? unordered_map למהירות בלי סדר, map כשצריך מעבר ממוין. לטיפוס מפתח מותאם צריך לספק std::hash ו-operator==, אחרת הקוד לא יתקמפל או יחפש לא נכון.\n\nEnglish: std::unordered_map is a hash table with average O(1) operations and no iteration order; std::map is a balanced tree with O(log n) operations and sorted keys. The trap is operator[]: reading a missing key silently inserts a default, so use find or contains for lookups and at to throw. In counting, that auto-insert is exactly what you want.",
       code: `#include <iostream>
 #include <map>
 #include <string>
@@ -750,18 +872,29 @@ Maya found: 28
 the: 3
 Dana=31 Maya=28 `,
       steps: [
-        "Lines 8 and 30-31: unordered_map hashes keys for average O(1); map keeps keys sorted at O(log n)",
-        "Lines 16-17: operator[] inserts a default value for missing keys, even when only reading",
-        "Lines 21-23: Use find or contains for lookups that must not modify the map",
-        "Line 14: at(key) throws out_of_range for a missing key instead of inserting",
-        "Lines 1-34: Custom keys need std::hash and operator==, or lookups silently fail",
+        "שורות 1–4: ייבוא iostream, map, string ו-unordered_map. / Lines 1-4: Including iostream, map, string and unordered_map.",
+        "שורה 5: using namespace std חוסך כתיבת std::. / Line 5: using namespace std avoids writing std::.",
+        "שורות 7–8: תחילת main ויצירת unordered_map ריקה ממחרוזת למספר. / Lines 7-8: main begins and an empty unordered_map from string to int is created.",
+        "שורות 9–10: הכנסת Dana 30 ו-Noam 25 דרך operator[], שיוצר את הזוג ומשים ערך. / Lines 9-10: Inserting Dana 30 and Noam 25 through operator[], which creates the pair and assigns.",
+        "שורה 11: emplace מכניס את Maya 28 ישירות בתוך המפה. / Line 11: emplace inserts Maya 28 directly inside the map.",
+        "שורה 12: השמה לאותו מפתח Dana דורסת את הערך ל-31. / Line 12: Assigning to the existing key Dana overwrites the value to 31.",
+        "שורה 13: size מחזיר 3 ומודפס. / Line 13: size returns 3 and is printed.",
+        "שורה 14: at(Dana) מחזיר 31. בניגוד ל-operator[], הוא לא מכניס כלום וזורק חריגה למפתח חסר. / Line 14: at(Dana) returns 31; unlike operator[] it inserts nothing and throws for a missing key.",
+        "שורות 16–17: הערה על המלכודת, ואז ages[Tom] יוצר את Tom עם 0 ומגדיל את הגודל ל-4, אף שהכוונה הייתה רק לקרוא. / Lines 16-17: A comment on the trap, then ages[Tom] creates Tom with 0 and grows the size to 4, though the intent was only to read.",
+        "שורות 18–19: מחיקת Tom שנוצר בטעות ומחיקת Noam. / Lines 18-19: Erasing the accidentally created Tom and erasing Noam.",
+        "שורות 21–23: הערה, find(Maya) מחפש בלי להכניס ומחזיר iterator, מצביע-מעבר לאיבר או end אם חסר. כאן נמצא 28 ומודפס. / Lines 21-23: A comment; find(Maya) searches without inserting and returns an iterator, or end if missing; here 28 is found and printed.",
+        "שורות 25–26: הערה ויצירת מפת counts לספירה. / Lines 25-26: A comment and creating a counts map.",
+        "שורה 27: לולאה על המילים: counts[w]++ יוצר 0 למילה חדשה ומגדיל ל-1, או מגדיל ערך קיים. כאן ההכנסה האוטומטית רצויה. / Line 27: A loop over words: counts[w]++ creates 0 for a new word and increments to 1, or increments the existing value; here auto-insert is desired.",
+        "שורה 28: counts[the] מחזיר 3 ומודפס. / Line 28: counts[the] returns 3 and is printed.",
+        "שורות 30–32: הערה, העתקת המפה ל-std::map ממוינת, ולולאה עם פירוק [name, age] מדפיסה Dana=31 Maya=28 בסדר ממוין. / Lines 30-32: A comment, copying into a sorted std::map, and a structured-binding loop prints Dana=31 Maya=28 in sorted order.",
+        "שורות 33–34: שורה חדשה וסוף main. / Lines 33-34: A newline and main ends.",
       ],
     },
     c: {
       id: "hash-map",
       category: "Arrays",
       name: "Hash Table by Hand (Chaining)",
-      description: "C has no map type, so libraries build one: an array of buckets, a hash function mapping a key to a bucket index, and a linked list per bucket for collisions, called chaining. This small table shows the whole idea behind dict, HashMap and unordered_map. Real implementations also resize and rehash when the load factor grows, and free every node and key copy on destruction.",
+      description: "מה זה? טבלת גיבוב (hash table) היא המבנה שמאחורי dict ו-HashMap: מערך של תאים (buckets), פונקציית גיבוב שהופכת מפתח למספר, והמספר מודולו כמות התאים בוחר תא. ב-C אין מפה מובנית, אז בונים אותה ידנית. למה זה קיים? כדי למצוא ערך לפי מפתח בממוצע בזמן קבוע O(1) במקום לסרוק רשימה. איזו בעיה זה פותר, ומה קורה בלי זה? חיפוש לפי שם במערך גדול עולה O(n) בכל פעם. איך זה עובד? כששני מפתחות נופלים לאותו תא זו התנגשות (collision), והפתרון כאן הוא שרשור (chaining): כל תא מחזיק רשימה מקושרת של רשומות, והחיפוש עובר על הרשימה הקצרה ומשווה מפתחות עם strcmp. מה הייחוד? הכל ידני: הטבלה בעלת עותקי המפתחות והצמתים, אז ההריסה חייבת לשחרר את כולם. טבלאות אמיתיות גם מגדילות ומגבבות מחדש כשהעומס גדל, כדי שהשרשראות יישארו קצרות. מתי כן ומתי לא? ב-C השתמשו בספרייה מוכחת כשאפשר; בנייה ידנית כמו כאן טובה ללמידה ולמקרים קטנים ומבוקרים.\n\nEnglish: C has no map type, so you build a hash table: an array of buckets, a hash function mapping a key to a bucket index, and a linked list per bucket for collisions, called chaining. This is the idea behind dict and HashMap. Real tables resize and rehash as load grows, and destruction must free every node and key copy.",
       code: `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -833,18 +966,32 @@ int main(void) {
 Maya: 28
 Tom: -1`,
       steps: [
-        "Lines 16-20 and 30: A hash function turns the key into a bucket index: hash % bucket_count",
-        "Lines 10 and 37-38: Collisions share a bucket as a linked list, called chaining",
-        "Lines 41-46: Lookup hashes, then walks one short chain comparing keys with strcmp",
-        "Lines 5 and 30-32: Average O(1) while chains stay short; real tables resize and rehash as they fill",
-        "Lines 35 and 49-53: The table owns copies of keys and nodes, so destroy frees all of them",
+        "שורות 1–3: ייבוא stdio, stdlib ו-string ל-printf, malloc, strcmp ו-memcpy. / Lines 1-3: Including stdio, stdlib and string for printf, malloc, strcmp and memcpy.",
+        "שורה 5: BUCKETS מוגדר כ-16, כמות התאים בטבלה. / Line 5: BUCKETS is defined as 16, the number of table slots.",
+        "שורות 7–11: הגדרת Entry, רשומה אחת: key עותק בבעלות הטבלה, value, ו-next המצביע לרשומה הבאה באותו תא. / Lines 7-11: Entry is defined: key an owned copy, value, and next pointing to the next entry in the same bucket.",
+        "שורה 13: הגדרת Map כמערך של 16 מצביעים, אחד לכל תא, שכל אחד מהם ראש שרשרת. / Line 13: Map is an array of 16 pointers, one per bucket, each the head of a chain.",
+        "שורות 15–20: הערה ופונקציית hash_key מסוג djb2: מתחילה ב-5381 ומערבבת כל תו במכפלה 33 ועוד התו, כדי שמפתחות שונים יתפזרו בין התאים. / Lines 15-20: A comment and the djb2 hash_key: starting at 5381 and mixing each character with multiply by 33 plus the character, spreading keys across buckets.",
+        "שורות 22–27: copy_str מקצה זיכרון ומעתיקה מחרוזת כולל תו הסיום, כדי שהטבלה תהיה בעלת עותק משלה של המפתח. / Lines 22-27: copy_str allocates and copies a string including its terminator, so the table owns its own key copy.",
+        "שורות 29–30: תחילת map_put: חישוב התא כגיבוב המפתח מודולו 16. / Lines 29-30: map_put begins: computing the bucket as the key hash modulo 16.",
+        "שורות 31–33: מעבר על שרשרת התא: אם המפתח כבר קיים, דורסים את ערכו ומסיימים בלי כפילות. / Lines 31-33: Walking the bucket chain: if the key already exists, overwrite its value and finish with no duplicate.",
+        "שורות 34–35: הקצאת רשומה חדשה ושמירת עותק של המפתח בתוכה. / Lines 34-35: Allocating a new entry and storing a copy of the key in it.",
+        "שורות 36–38: שמירת הערך, וחיבור הרשומה בראש השרשרת: next מצביע לראש הישן והתא מצביע לרשומה החדשה. / Lines 36-38: Storing the value and prepending the entry: next points to the old head and the bucket points to the new entry.",
+        "שורות 41–42: תחילת map_get וחישוב אותו תא בדיוק כמו בהכנסה, אחרת לא נמצא את המפתח. / Lines 41-42: map_get begins and computes exactly the same bucket as insertion, otherwise the key would not be found.",
+        "שורות 43–45: מעבר על השרשרת והשוואת מפתחות עם strcmp: התאמה מחזירה את הערך. / Lines 43-45: Walking the chain comparing keys with strcmp: a match returns the value.",
+        "שורות 46–47: אם השרשרת נגמרה בלי התאמה, מחזירים את ערך ברירת המחדל fallback. / Lines 46-47: If the chain ends without a match, the fallback value is returned.",
+        "שורות 49–54: map_destroy עובר על כל התאים וכל השרשראות ומשחרר כל מפתח וכל רשומה. שמירת next לפני free חיונית כי אחרי השחרור אי אפשר לקרוא אותו. / Lines 49-54: map_destroy walks every bucket and chain freeing each key and entry; saving next before free is essential since it cannot be read after freeing.",
+        "שורות 56–57: תחילת main ויצירת מפה ריקה שכל תאיה NULL. / Lines 56-57: main begins and an empty map with all buckets NULL is created.",
+        "שורות 58–60: הכנסת Dana 30, Noam 25, Maya 28. / Lines 58-60: Inserting Dana 30, Noam 25, Maya 28.",
+        "שורה 61: הכנסה חוזרת של Dana עם 31 דורסת את הערך הקיים בלי כפילות. / Line 61: Re-inserting Dana with 31 overwrites the existing value with no duplicate.",
+        "שורות 62–64: שלוש שליפות: Dana מחזירה 31, Maya מחזירה 28, ו-Tom החסר מחזיר את ברירת המחדל -1. / Lines 62-64: Three lookups: Dana returns 31, Maya returns 28, and missing Tom returns the fallback -1.",
+        "שורות 65–67: הריסת המפה משחררת הכל, ו-main מחזיר 0. / Lines 65-67: Destroying the map frees everything and main returns 0.",
       ],
     },
     csharp: {
       id: "hash-map",
       category: "Arrays",
       name: "Dictionary<K,V> in Depth",
-      description: "Dictionary<K,V> is a hash table with average O(1) operations, keyed by GetHashCode and Equals. The indexer throws KeyNotFoundException for a missing key, so TryGetValue is the safe lookup pattern, and TryAdd refuses to overwrite. Iteration order is not part of the contract, so sort keys when order matters, and use ConcurrentDictionary when several threads share the map.",
+      description: "מה זה? Dictionary<K,V> היא מפת גיבוב ב-C#: מבנה שממפה מפתח מטיפוס K לערך מטיפוס V, כאשר GetHashCode של המפתח בוחר תא בטבלה ו-Equals מאשר את המפתח בתוך התא. למה זה קיים? כדי למצוא ערך לפי מפתח בממוצע בזמן קבוע O(1) במקום לסרוק רשימה ב-O(n). איזו בעיה זה פותר, ומה קורה בלי זה? חיפוש לפי שם ברשימה גדולה היה איטי בכל פעם. איך זה עובד? הכנסה דורסת מפתח קיים, TryAdd מכניס רק אם חסר, והאינדקסר ages[Dana] זורק KeyNotFoundException למפתח חסר, לכן TryGetValue הוא דפוס החיפוש הבטוח. סדר המעבר אינו חלק מהחוזה. מה הייחוד? הטיפוסים K ו-V נבדקים בזמן קומפילציה, ו-GetValueOrDefault מקל על ספירה. מתי כן ומתי לא? Dictionary למיפוי רגיל; כשכמה תהליכונים (threads, מסלולי ביצוע מקבילים) חולקים מפה, השתמשו ב-ConcurrentDictionary במקום נעילה ידנית. כשרק בודקים קיום בלי ערך, HashSet מתאים יותר.\n\nEnglish: Dictionary<K,V> is a hash table with average O(1) operations, keyed by GetHashCode and Equals. The indexer throws KeyNotFoundException for a missing key, so TryGetValue is the safe lookup; TryAdd refuses to overwrite. Iteration order is not contractual. Use ConcurrentDictionary when several threads share the map.",
       code: `using System;
 using System.Collections.Generic;
 
@@ -889,11 +1036,21 @@ re-add Tom: False
 Dana, Maya, Tom
 the: 3`,
       steps: [
-        "Lines 8-14: Keys are located by GetHashCode, then confirmed with Equals",
-        "Lines 17-19: The indexer throws for missing keys; TryGetValue returns false instead",
-        "Lines 14 and 21-22: TryAdd inserts only when absent, assignment always overwrites",
-        "Lines 25-28: Iteration order is an implementation detail, sort keys when it matters",
-        "Lines 1-36: Use ConcurrentDictionary for thread-safe access without manual locking",
+        "שורות 1–2: ייבוא System ו-System.Collections.Generic ל-Dictionary ו-List. / Lines 1-2: Importing System and System.Collections.Generic for Dictionary and List.",
+        "שורות 4–6: הגדרת Program ותחילת Main. / Lines 4-6: The Program class and Main entry point.",
+        "שורות 8–12: יצירת Dictionary ממחרוזת למספר עם Dana 30 ו-Noam 25 בתחביר אינדקסר. / Lines 8-12: Creating a Dictionary from string to int with Dana 30 and Noam 25 using indexer syntax.",
+        "שורה 13: הכנסת Maya 28 דרך האינדקסר. / Line 13: Inserting Maya 28 through the indexer.",
+        "שורות 14–15: השמה לאותו מפתח Dana דורסת ל-31, ו-Count מדפיס 3. / Lines 14-15: Assigning to the existing key Dana overwrites to 31 and Count prints 3.",
+        "שורות 17–19: הערה, ו-TryGetValue מחפש את Dana: אם נמצא, הערך 31 נכנס ל-danaAge ומודפס, בלי חריגה. / Lines 17-19: A comment, and TryGetValue looks up Dana: if found, 31 goes into danaAge and is printed, with no exception.",
+        "שורה 20: ContainsKey(Tom) מחזיר False כי Tom עדיין לא במפה. / Line 20: ContainsKey(Tom) returns False because Tom is not in the map yet.",
+        "שורה 21: TryAdd(Tom, 40) מכניס כי Tom חסר ומחזיר True. / Line 21: TryAdd(Tom, 40) inserts because Tom is missing and returns True.",
+        "שורה 22: TryAdd(Tom, 99) מסרב כי Tom כבר קיים, מחזיר False, והערך נשאר 40. / Line 22: TryAdd(Tom, 99) refuses because Tom exists, returns False, and the value stays 40.",
+        "שורה 23: Remove מוחק את הזוג של Noam. / Line 23: Remove deletes Noam's pair.",
+        "שורות 25–27: הערה, העתקת המפתחות לרשימה ומיונם כי סדר המפה לא מובטח. / Lines 25-27: A comment, copying keys to a list and sorting them because map order is not guaranteed.",
+        "שורה 28: הדפסת המפתחות הממוינים: Dana, Maya, Tom. / Line 28: Printing the sorted keys: Dana, Maya, Tom.",
+        "שורות 30–31: הערה ויצירת מפת counts לספירה. / Lines 30-31: A comment and creating a counts map.",
+        "שורות 32–33: לולאה על המילים: GetValueOrDefault מחזיר 0 למילה חדשה, מוסיפים 1 ושומרים חזרה. / Lines 32-33: A loop over words: GetValueOrDefault returns 0 for a new word, add 1 and store back.",
+        "שורות 34–36: counts[the] מחזיר 3 ומודפס, ואז נסגרים Main והמחלקה. / Lines 34-36: counts[the] returns 3 and is printed, then Main and the class close.",
       ],
     },
   },
@@ -905,7 +1062,7 @@ the: 3`,
       id: "classes-oop-deep",
       category: "Classes",
       name: "Classes, Inheritance and Protocols",
-      description: "Python classes combine encapsulation by convention (a leading underscore means private), properties that validate on assignment, inheritance with super, and duck typing: a Protocol describes the required methods structurally, so any class with a speak method qualifies without inheriting anything. dataclasses generate constructors and equality for plain data holders.",
+      description: "מה זה? מחלקה (class) היא תבנית ליצירת אובייקטים עם נתונים והתנהגות יחד. הנושא כאן משלב שלושה רעיונות לפי הסדר: כימוס (encapsulation, הסתרת מצב פנימי מאחורי גישה מבוקרת), ירושה (inheritance, מחלקה שמקבלת התנהגות ממחלקת אב ודורסת חלק ממנה), וחוזה מבני (Protocol). למה זה קיים? כדי שנתון והכללים עליו יחיו במקום אחד: גיל שלילי לא ייכנס לאובייקט. איזו בעיה זה פותר, ומה קורה בלי זה? בלי כימוס כל קוד יכול לשים גיל שלילי, ובלי חוזה פונקציה לא יודעת מה מותר להניח על מה שקיבלה. איך זה עובד? property מיירט קריאה והשמה של age ומאמת. Dog יורש מ-Animal ודורס את speak, וזה פולימורפיזם: אותה קריאה מתנהגת לפי הטיפוס האמיתי. Protocol מתאר מתודות נדרשות בלי ירושה, וזה duck typing מוצהר: אם יש speak, זה מתאים. מה הייחוד? פרטיות היא מוסכמה: קו תחתון מוביל כמו _age אומר פנימי, אבל לא נאכף. dataclass מייצר בנאי, שוויון והדפסה למחלקת נתונים פשוטה. מתי כן ומתי לא? מחלקה כשהנתון וההתנהגות שייכים יחד; לפונקציה פשוטה על נתון פשוט לא צריך מחלקה. העדיפו Protocol על ירושה עמוקה כשכל מה שצריך הוא יכולת אחת.\n\nEnglish: Classes bundle data and behavior. Encapsulation hides state behind a validating property (a leading underscore is private by convention only), inheritance lets Dog override Animal.speak for polymorphism, and a Protocol describes required methods structurally, so anything with speak qualifies without inheriting. dataclass generates constructor, equality and repr for plain data.",
       code: `from dataclasses import dataclass
 from typing import Protocol
 
@@ -957,18 +1114,28 @@ print(isinstance(dog, Animal), Point(1, 2) == Point(1, 2))`,
 Woof
 True True`,
       steps: [
-        "Lines 10-13: __init__ is the constructor; self is the instance, passed explicitly",
-        "Lines 12 and 15-23: A leading underscore marks private by convention, properties add validation",
-        "Lines 29-31: Subclasses override methods and call the parent version through super()",
-        "Lines 5-6 and 40-41: Protocol gives structural typing: matching methods matter, not the family tree",
-        "Lines 34-37: @dataclass generates constructor, repr and equality for data classes",
+        "שורות 1–2: ייבוא dataclass ו-Protocol שישמשו בהמשך. / Lines 1-2: Importing dataclass and Protocol used below.",
+        "שורות 5–6: הגדרת Speaker כ-Protocol: חוזה שאומר שלכל מתאים יש מתודת speak שמחזירה מחרוזת. שלוש הנקודות אומרות אין גוף כאן. / Lines 5-6: Speaker is defined as a Protocol: a contract requiring a speak method returning a string; the ellipsis means no body here.",
+        "שורה 9: תחילת מחלקת Animal, מחלקת האב. / Line 9: The Animal base class begins.",
+        "שורות 10–11: __init__ הוא הבנאי, הרץ ביצירת אובייקט. self הוא האובייקט עצמו, ו-name נשמר עליו. / Lines 10-11: __init__ is the constructor run at creation; self is the instance and name is stored on it.",
+        "שורה 12: _age מאותחל ל-0. הקו התחתון מסמן פנימי לפי מוסכמה, לא אכיפה. / Line 12: _age is initialized to 0; the underscore marks it internal by convention, not enforcement.",
+        "שורה 13: השמת self.age עוברת דרך ה-property המאמת שלמטה, לא ישירות לשדה. / Line 13: Assigning self.age goes through the validating property below, not directly to a field.",
+        "שורות 15–17: ה-property של age: קריאת dog.age מחזירה את _age הפנימי. / Lines 15-17: The age property getter: reading dog.age returns the internal _age.",
+        "שורות 19–23: ה-setter של age: ערך שלילי זורק ValueError, אחרת הערך נשמר ב-_age. כאן נאכף הכלל שגיל לא שלילי. / Lines 19-23: The age setter: a negative value raises ValueError, otherwise it is stored in _age; this enforces the non-negative rule.",
+        "שורות 25–26: מתודת speak ברירת המחדל של Animal מחזירה שלוש נקודות. / Lines 25-26: Animal's default speak method returns three dots.",
+        "שורות 29–31: Dog יורש מ-Animal בסוגריים ודורס את speak להחזיר Woof. את הבנאי והגיל הוא מקבל בירושה. / Lines 29-31: Dog inherits from Animal and overrides speak to return Woof; constructor and age come from inheritance.",
+        "שורות 34–37: Point מסומנת dataclass עם שדות x ו-y, והבנאי, השוויון וההדפסה נוצרים אוטומטית. / Lines 34-37: Point is a dataclass with x and y fields; constructor, equality and repr are generated automatically.",
+        "שורות 40–41: announce מקבלת Speaker, כלומר כל אובייקט עם speak, ומדפיסה את תוצאת speak שלו. / Lines 40-41: announce takes a Speaker, anything with speak, and prints its speak result.",
+        "שורות 44–45: יצירת Dog בשם Rex וגיל 4, והדפסת שמו וגילו: Rex 4. הגיל עבר אימות בבנאי. / Lines 44-45: Creating a Dog named Rex aged 4 and printing Rex 4; the age passed validation in the constructor.",
+        "שורה 46: announce(dog) מדפיסה Woof, כי speak של Dog רץ, לא של Animal. זו פולימורפיות. / Line 46: announce(dog) prints Woof because Dog's speak runs, not Animal's; that is polymorphism.",
+        "שורה 47: isinstance בודק ש-dog הוא גם Animal, True, והשוואת שני Point שווים מחזירה True בזכות שוויון ה-dataclass. / Line 47: isinstance confirms dog is also an Animal, True, and comparing two equal Points returns True thanks to dataclass equality.",
       ],
     },
     javascript: {
       id: "classes-oop-deep",
       category: "Classes",
       name: "Classes, Private Fields and Inheritance",
-      description: "JavaScript classes are syntax over prototypes: extends wires the prototype chain, super calls the parent constructor, and #name fields are truly private, enforced by the engine. There are no interfaces; polymorphism is duck typing, any object with the right method works. Getters and setters validate access, and static members belong to the class itself.",
+      description: "מה זה? מחלקה ב-JavaScript היא תחביר נוח מעל מנגנון ה-prototype: כל אובייקט מקושר לאובייקט אב שממנו הוא יורש מתודות. הנושא משלב כימוס (הסתרת מצב פנימי), ירושה ופולימורפיזם (אותה קריאה מתנהגת לפי הטיפוס האמיתי). למה זה קיים? כדי שנתון והכללים עליו, כמו גיל לא שלילי, יחיו במקום אחד. איזו בעיה זה פותר, ומה קורה בלי זה? בלי כימוס כל קוד יכול לשנות מצב פנימי לערך לא תקין. איך זה עובד? extends מחבר את שרשרת ה-prototype של Dog לזו של Animal, ו-super קורא לבנאי האב. שדה שמתחיל ב-# הוא פרטי באמת ונאכף על ידי המנוע, בניגוד למוסכמת הקו התחתון. getter ו-setter מיירטים גישה למאפיין ומאמתים. static שייך למחלקה עצמה ולא למופע. מה הייחוד? אין ממשקים (interfaces): פולימורפיזם הוא duck typing, כל אובייקט עם המתודה הנכונה מתאים, גם אובייקט פשוט בלי מחלקה. מתי כן ומתי לא? מחלקה כשיש מצב והתנהגות שחוזרים על עצמם; לאובייקט חד-פעמי פשוט אובייקט רגיל מספיק.\n\nEnglish: Classes are syntax over prototypes: extends wires the prototype chain and super calls the parent constructor. #fields are truly private, getters and setters validate access, and static members belong to the class. There are no interfaces; polymorphism is duck typing, so any object with the right method works.",
       code: `class Animal {
   #age;                              // truly private field
   constructor(name, age) {
@@ -1002,18 +1169,27 @@ true Animalia
 Woof
 Beep`,
       steps: [
-        "Lines 1 and 16: class syntax sits on prototypes; extends links the prototype chain",
-        "Line 2: #field is genuinely private, unlike the _field naming convention",
-        "Lines 16-18: super(...) must run before using this in a subclass constructor",
-        "Lines 7-11: Getters and setters intercept property access for validation",
-        "Lines 25-27: No interfaces: polymorphism works by duck typing on method shape",
+        "שורות 1–2: תחילת מחלקת Animal והצהרת #age, שדה פרטי באמת שרק קוד בתוך המחלקה יכול לגעת בו. / Lines 1-2: Animal begins and #age is declared, a truly private field only code inside the class can touch.",
+        "שורות 3–5: הבנאי מקבל name ו-age, שומר את name, ומשים age דרך ה-setter המאמת שלמטה. / Lines 3-5: The constructor takes name and age, stores name, and sets age through the validating setter below.",
+        "שורה 6: סגירת הבנאי. / Line 6: The constructor closes.",
+        "שורה 7: ה-getter של age: קריאת dog.age מחזירה את #age הפרטי. / Line 7: The age getter: reading dog.age returns the private #age.",
+        "שורות 8–11: ה-setter של age: ערך שלילי זורק RangeError, אחרת נשמר ב-#age. כאן נאכף הכלל. / Lines 8-11: The age setter: a negative value throws RangeError, otherwise it is stored in #age; the rule is enforced here.",
+        "שורה 12: מתודת speak ברירת המחדל מחזירה שלוש נקודות. / Line 12: The default speak method returns three dots.",
+        "שורה 13: kingdom היא מתודה סטטית: שייכת למחלקה Animal עצמה, לא למופע. / Line 13: kingdom is a static method belonging to the Animal class itself, not an instance.",
+        "שורה 14: סגירת מחלקת Animal. / Line 14: Animal closes.",
+        "שורות 16–18: Dog יורש מ-Animal עם extends ודורס את speak להחזיר Woof. אין בנאי משלו, אז בנאי האב רץ. / Lines 16-18: Dog extends Animal and overrides speak to return Woof; with no own constructor, the parent constructor runs.",
+        "שורות 20–21: יצירת Dog בשם Rex וגיל 4 עם new, והדפסת Rex 4. הגיל עבר דרך ה-setter. / Lines 20-21: Creating a Dog named Rex aged 4 with new and printing Rex 4; the age went through the setter.",
+        "שורה 22: dog.speak מחזיר Woof של Dog, לא שלוש הנקודות של Animal. זו פולימורפיות. / Line 22: dog.speak returns Dog's Woof, not Animal's dots; that is polymorphism.",
+        "שורה 23: instanceof מאשר ש-dog הוא גם Animal, ו-Animal.kingdom נקרא על המחלקה ומחזיר Animalia. / Line 23: instanceof confirms dog is also an Animal, and Animal.kingdom is called on the class returning Animalia.",
+        "שורות 25–26: הערה על duck typing, ויצירת robot, אובייקט פשוט בלי מחלקה שיש לו speak. / Lines 25-26: A comment on duck typing, and creating robot, a plain object with a speak method and no class.",
+        "שורה 27: לולאה על dog ו-robot מדפיסה Woof ואז Beep: אותה קריאה, התנהגות לפי האובייקט. / Line 27: A loop over dog and robot prints Woof then Beep: same call, behavior per object.",
       ],
     },
     java: {
       id: "classes-oop-deep",
       category: "Classes",
       name: "Abstract Classes, Interfaces, Records",
-      description: "Java OOP is built on contracts: an interface declares what a type can do (with default methods since Java 8), an abstract class shares state and partial implementation, and final fields plus private state give encapsulation. Records are immutable data carriers with generated equals, hashCode and toString, and sealed classes restrict who may extend them, which makes switch over subtypes exhaustive.",
+      description: "מה זה? ב-Java יש שלושה כלים משלימים: ממשק (interface) הוא חוזה של יכולות בלי מצב, מחלקה מופשטת (abstract class) משתפת מצב וקוד חלקי אבל אי אפשר ליצור ממנה מופע ישירות, ו-record הוא נושא נתונים לא משתנה. למה זה קיים? כדי להפריד מה טיפוס יכול לעשות מאיך הוא עושה זאת, ולאכוף כללים כמו גיל לא שלילי במקום אחד. איזו בעיה זה פותר, ומה קורה בלי זה? בלי חוזה, קוד שמקבל חיות לא יודע מה מותר להניח, ובלי כימוס כל אחד יכול לשים גיל שלילי. איך זה עובד? מחלקה יכולה לממש ממשקים רבים אבל לרשת ממחלקה אחת. שדות private עם setter מאמת נותנים כימוס, ו-final אומר שהערך נקבע פעם אחת. מתודת ברירת מחדל בממשק נותנת גוף משותף. מה הייחוד? record מייצר equals, hashCode ו-toString ומשווה לפי תוכן. מחלקות sealed מגבילות מי יכול לרשת, מה שהופך switch על תת-טיפוסים לממצה. מתי כן ומתי לא? ממשק ליכולת, מחלקה מופשטת לקוד ומצב משותפים, record לנתון פשוט שלא משתנה.\n\nEnglish: Interfaces declare contracts (with default methods), abstract classes share state and partial implementation, and private fields with validating setters give encapsulation. A class implements many interfaces but extends one class. Records are immutable data carriers with generated equals and hashCode; sealed classes restrict subtypes.",
       code: `import java.util.*;
 
 interface Speaker {
@@ -1062,18 +1238,33 @@ public class Main {
 Rex 4
 true`,
       steps: [
-        "Lines 3-8: Interfaces declare contracts and may carry default methods; classes implement many",
-        "Lines 10-17: Abstract classes share fields and code but cannot be instantiated directly",
-        "Lines 11-12 and 22-24: Private fields with validating setters give real encapsulation",
-        "Lines 29-30: Constructors chain with super(...), and @Override lets the compiler check you",
-        "Line 33: Records are immutable data carriers; sealed classes limit the subtype family",
+        "שורה 1: ייבוא java.util.* ל-List. / Line 1: Importing java.util.* for List.",
+        "שורות 3–4: תחילת ממשק Speaker והצהרת speak בלי גוף: כל מממש חייב לספק אותה. / Lines 3-4: The Speaker interface begins, declaring speak with no body: every implementer must provide it.",
+        "שורות 5–7: מתודת ברירת מחדל shout עם גוף: קוראת ל-speak של המממש ומחזירה באותיות גדולות עם סימן קריאה. / Lines 5-7: A default method shout with a body: it calls the implementer's speak and returns it uppercased with an exclamation mark.",
+        "שורה 8: סגירת הממשק. / Line 8: The interface closes.",
+        "שורה 10: Animal היא מחלקה מופשטת שמממשת את Speaker. אי אפשר ליצור Animal ישירות, רק תת-מחלקות. / Line 10: Animal is an abstract class implementing Speaker; it cannot be instantiated directly, only subclasses can.",
+        "שורות 11–12: שדות פרטיים: name קבוע אחרי קביעה בגלל final, ו-age ניתן לשינוי מבוקר. / Lines 11-12: Private fields: name fixed after assignment due to final, and age changeable under control.",
+        "שורות 14–17: הבנאי המוגן מקבל שם וגיל, שומר את השם וקובע גיל דרך setAge המאמת. / Lines 14-17: The protected constructor takes name and age, stores the name and sets age through the validating setAge.",
+        "שורות 19–20: מתודות קריאה name ו-age חושפות את הערכים בלי לאפשר שינוי ישיר. / Lines 19-20: Accessor methods name and age expose the values without allowing direct change.",
+        "שורות 22–25: setAge מאמת שגיל לא שלילי וזורק חריגה אם כן. final מונע דריסה שתעקוף את האימות. / Lines 22-25: setAge validates age is not negative, throwing otherwise; final prevents an override bypassing validation.",
+        "שורה 26: סגירת Animal. שימו לב ש-speak לא מומשה כאן, ולכן המחלקה מופשטת. / Line 26: Animal closes; speak is not implemented here, which is why the class is abstract.",
+        "שורות 28–29: Dog יורש מ-Animal, והבנאי שלו מעביר שם וגיל לבנאי האב עם super. / Lines 28-29: Dog extends Animal and its constructor passes name and age to the parent constructor with super.",
+        "שורה 30: דריסת speak להחזיר Woof. @Override גורם למהדר לבדוק שבאמת דורסים מתודת אב. / Line 30: Overriding speak to return Woof; @Override makes the compiler verify a parent method is really overridden.",
+        "שורה 31: סגירת Dog. / Line 31: Dog closes.",
+        "שורה 33: record Point עם x ו-y: בנאי, קריאה, equals ו-hashCode נוצרים אוטומטית והערכים לא משתנים. / Line 33: record Point with x and y: constructor, accessors, equals and hashCode are generated and values are immutable.",
+        "שורות 35–36: הגדרת Main ו-main. / Lines 35-36: The Main class and main method.",
+        "שורה 37: רשימת Speaker עם Dog אחד: המשתנה רואה את החוזה, לא את הטיפוס המדויק. / Line 37: A list of Speaker holding one Dog: the variable sees the contract, not the exact type.",
+        "שורה 38: לולאה קוראת shout על כל Speaker ומדפיסה WOOF!, כי speak של Dog רצה בתוך shout. / Line 38: A loop calls shout on each Speaker printing WOOF!, because Dog's speak runs inside shout.",
+        "שורות 40–41: יצירת Dog כ-Animal והדפסת Rex 4 דרך מתודות הקריאה. / Lines 40-41: Creating a Dog as an Animal and printing Rex 4 through the accessors.",
+        "שורה 42: השוואת שני Point שווים עם equals מחזירה true, כי record משווה תוכן. / Line 42: Comparing two equal Points with equals returns true, because records compare contents.",
+        "שורות 43–44: סגירת main ו-Main. / Lines 43-44: main and Main close.",
       ],
     },
     cpp: {
       id: "classes-oop-deep",
       category: "Classes",
       name: "Virtual Functions and Abstract Classes",
-      description: "C++ polymorphism is opt-in: only virtual functions dispatch through the dynamic type, an abstract class declares pure virtual functions, and a virtual destructor is mandatory when deleting through a base pointer. Objects have value semantics by default, so polymorphism needs pointers or references, ideally unique_ptr. Access control (private/protected/public) is enforced at compile time.",
+      description: "מה זה? ב-C++ מחלקה משלבת נתונים והתנהגות, אבל פולימורפיזם (התנהגות לפי הטיפוס האמיתי בזמן ריצה) הוא בחירה מפורשת: רק פונקציה וירטואלית (virtual) מתנהגת כך. פונקציה וירטואלית טהורה, עם = 0, הופכת את המחלקה למופשטת, כמו ממשק. למה זה קיים? כדי לשלם רק על מה שצריך: בלי virtual הקריאה נקבעת בזמן קומפילציה והיא מהירה, ועם virtual מקבלים גמישות. איזו בעיה זה פותר, ומה קורה בלי זה? בלי virtual, קריאה דרך מצביע אב הייתה מריצה תמיד את גרסת האב, ו-Dog לא היה נובח. איך זה עובד? אובייקטים הם בעלי סמנטיקת ערך כברירת מחדל, אז פולימורפיזם דורש מצביע או הפניה, ובדרך כלל unique_ptr לבעלות. אחסון לפי ערך במכל של אב חותך (slicing) את חלק הבן. מה הייחוד והחובה? מחלקת אב פולימורפית חייבת הרסן (destructor) וירטואלי, אחרת מחיקה דרך מצביע אב לא תריץ את הרסן הבן. override גורם למהדר לבדוק דריסה. מתי כן ומתי לא? virtual כשצריך התנהגות לפי טיפוס אמיתי; אחרת פונקציה רגילה. בקרת גישה private ו-public נאכפת בזמן קומפילציה.\n\nEnglish: Polymorphism is opt-in: only virtual functions dispatch by dynamic type, a pure virtual function makes the class abstract, and a virtual destructor is mandatory when deleting through a base pointer. Objects have value semantics, so polymorphism needs pointers or references, ideally unique_ptr, and storing by value slices the derived part.",
       code: `#include <iostream>
 #include <memory>
 #include <string>
@@ -1113,18 +1304,31 @@ int main() {
       output: `Rex 4 says Woof
 is a Dog: 1`,
       steps: [
-        "Lines 15 and 30-32: Only virtual functions dispatch by dynamic type; the rest bind statically",
-        "Line 15: A pure virtual function (= 0) makes the class abstract, like an interface",
-        "Line 14: Always give polymorphic base classes a virtual destructor",
-        "Line 23: override makes the compiler verify you really override a base function",
-        "Lines 28-29: Store polymorphic objects via unique_ptr, never by value, to avoid slicing",
+        "שורות 1–4: ייבוא iostream, memory ל-unique_ptr, string ו-vector. / Lines 1-4: Including iostream, memory for unique_ptr, string and vector.",
+        "שורה 5: using namespace std חוסך כתיבת std::. / Line 5: using namespace std avoids writing std::.",
+        "שורות 7–9: תחילת Animal עם שדות פרטיים name_ ו-age_. בלי public לפניהם הם private כברירת מחדל במחלקה. / Lines 7-9: Animal begins with private fields name_ and age_; without public they are private by default in a class.",
+        "שורה 10: מעבר לחלק הציבורי של המחלקה. / Line 10: Switching to the public part of the class.",
+        "שורות 11–13: הבנאי מאתחל שם וגיל ברשימת אתחול, וזורק חריגה אם הגיל שלילי. / Lines 11-13: The constructor initializes name and age in an initializer list and throws if age is negative.",
+        "שורה 14: הרסן וירטואלי: מבטיח שמחיקת Dog דרך מצביע Animal תריץ את ההרסן הנכון. / Line 14: A virtual destructor: ensures deleting a Dog through an Animal pointer runs the right destructor.",
+        "שורה 15: speak היא וירטואלית טהורה עם = 0, אז Animal מופשטת וכל בן חייב לממש speak. const אומר שהיא לא משנה את האובייקט. / Line 15: speak is pure virtual with = 0, so Animal is abstract and every subclass must implement speak; const means it does not modify the object.",
+        "שורות 16–17: מתודות קריאה name ו-age. name מחזירה הפניה קבועה כדי לא להעתיק מחרוזת. / Lines 16-17: Accessor methods name and age; name returns a const reference to avoid copying the string.",
+        "שורה 18: סגירת Animal. / Line 18: Animal closes.",
+        "שורות 20–21: Dog יורש ציבורית מ-Animal, והחלק הציבורי שלו מתחיל. / Lines 20-21: Dog publicly inherits from Animal and its public part begins.",
+        "שורה 22: בנאי Dog מעביר שם וגיל לבנאי Animal ברשימת האתחול. / Line 22: Dog's constructor passes name and age to Animal's constructor in the initializer list.",
+        "שורה 23: דריסת speak להחזיר Woof. override גורם למהדר לבדוק שבאמת דורסים פונקציה וירטואלית. / Line 23: Overriding speak to return Woof; override makes the compiler verify a virtual function is really overridden.",
+        "שורה 24: סגירת Dog. / Line 24: Dog closes.",
+        "שורות 26–27: תחילת main והערה על פולימורפיזם דרך מצביעי אב עם בעלות unique_ptr. / Lines 26-27: main begins with a comment on polymorphism through base pointers owned by unique_ptr.",
+        "שורה 28: vector של unique_ptr<Animal>: כל איבר בעלים של חיה אחת דרך מצביע אב. / Line 28: A vector of unique_ptr<Animal>: each element owns one animal through a base pointer.",
+        "שורה 29: make_unique יוצר Dog בשם Rex וגיל 4 ודוחף אותו ל-vector כ-Animal. / Line 29: make_unique creates a Dog named Rex aged 4 and pushes it into the vector as an Animal.",
+        "שורות 30–33: לולאה על החיות מדפיסה Rex 4 says Woof. speak מתנהגת לפי הטיפוס האמיתי Dog כי היא וירטואלית. / Lines 30-33: A loop over animals prints Rex 4 says Woof; speak behaves by the real type Dog because it is virtual.",
+        "שורות 34–36: dynamic_cast בודק בזמן ריצה אם החיה הראשונה היא Dog ומדפיס 1, וסוף main. / Lines 34-36: dynamic_cast checks at runtime whether the first animal is a Dog and prints 1; main ends.",
       ],
     },
     c: {
       id: "classes-oop-deep",
       category: "Classes",
       name: "OOP by Hand: Structs and Function Pointers",
-      description: "C has no classes, but the pattern is buildable: a struct holds the state, functions take a pointer to it as the explicit this, and a table of function pointers acts as a vtable for polymorphism. Embedding a base struct as the first member emulates inheritance, since a pointer to the derived struct can be cast to the base. Create/destroy function pairs replace constructors and destructors.",
+      description: "מה זה? ב-C אין מחלקות, אבל אפשר לבנות את הדפוס ידנית: struct מחזיק מצב, פונקציות מקבלות מצביע אליו כ-self מפורש, וטבלת מצביעי פונקציות (vtable) נותנת פולימורפיזם, כלומר התנהגות לפי הטיפוס האמיתי. למה לבנות? כי לפעמים צריך כמה סוגי אובייקטים עם אותה פעולה, כמו speak שונה לכל חיה, ו-C לא נותנת זאת מובנה. איזו בעיה זה פותר, ומה קורה בלי זה? בלי vtable הייתם כותבים switch על סוג בכל מקום קריאה, וכל סוג חדש מחייב לגעת בכל ה-switchים. איך זה עובד? ה-struct של הבן מכיל את struct האב כאיבר ראשון, ולכן מצביע לבן יכול להפוך למצביע לאב בבטחה, כי האב מתחיל באותה כתובת. מצביע הפונקציה speak בתוך האובייקט קובע איזו פונקציה תרוץ. זוג create ו-destroy מחליף בנאי והרסן. מה הייחוד? אין בקרת גישה ואין בדיקות: כימוס הוא מוסכמה, או struct אטום שמוגדר רק בקובץ המימוש. מתי כן ומתי לא? כשבאמת צריך פולימורפיזם ב-C; למבנה נתונים פשוט בלי התנהגויות שונות, struct ופונקציות רגילות מספיקים.\n\nEnglish: C has no classes, but the pattern is buildable: a struct holds state, functions take an explicit self pointer, and a table of function pointers acts as a vtable for polymorphism. Embedding the base struct first emulates inheritance and safe upcasting. Create and destroy pairs replace constructors and destructors; encapsulation is convention only.",
       code: `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1173,18 +1377,27 @@ int main(void) {
       output: `Rex 4 says Woof
 good boy: 1`,
       steps: [
-        "Lines 7-10 and 18: A struct is the object; functions take an explicit self pointer",
-        "Lines 10 and 40: Function pointers in the struct form a vtable for polymorphic calls",
-        "Lines 13-16 and 38: Embedding the base struct first allows safe upcasting to the base type",
-        "Lines 24-32 and 43: create/destroy pairs replace constructors and destructors, with manual free",
-        "Lines 7-11: No access control: encapsulation is a convention, or opaque structs in headers",
+        "שורות 1–3: ייבוא stdio, stdlib ל-malloc/free ו-string. / Lines 1-3: Including stdio, stdlib for malloc/free and string.",
+        "שורות 5–6: הערה והצהרה מוקדמת על Animal, כדי שמצביע הפונקציה בתוכו יוכל להתייחס אליו. / Lines 5-6: A comment and a forward declaration of Animal so its function pointer can refer to it.",
+        "שורות 7–11: הגדרת Animal: name, age, ו-speak שהוא מצביע לפונקציה המקבלת Animal ומחזירה מחרוזת. זה מקום ה-vtable. / Lines 7-11: Animal is defined: name, age, and speak, a function pointer taking an Animal and returning a string; this is the vtable slot.",
+        "שורות 13–16: הגדרת Dog: האיבר הראשון הוא Animal בשם base, ואחריו good_boy. המיקום הראשון הוא מה שמאפשר המרה לאב. / Lines 13-16: Dog is defined: its first member is an Animal named base, then good_boy; being first enables conversion to the base.",
+        "שורות 18–21: dog_speak היא מימוש ה-speak של כלב ומחזירה Woof. self לא בשימוש ומסומן כך כדי להשתיק אזהרה. / Lines 18-21: dog_speak is the dog implementation of speak returning Woof; self is unused and marked to silence warnings.",
+        "שורות 23–24: הערה ותחילת dog_create, הבנאי הידני שמקצה ומאתחל ומחזיר בעלות לקורא. / Lines 23-24: A comment and dog_create begins, the manual constructor that allocates, initializes and returns ownership to the caller.",
+        "שורות 25–26: malloc מקצה Dog בערימה, ואם נכשל והחזיר NULL הפונקציה מחזירה NULL. / Lines 25-26: malloc allocates a Dog on the heap; on failure returning NULL, the function returns NULL.",
+        "שורות 27–29: אתחול שם, גיל, והתקנת dog_speak כמצביע הפונקציה. מכאן האובייקט יודע איך לנבוח. / Lines 27-29: Initializing name, age, and installing dog_speak as the function pointer; now the object knows how to bark.",
+        "שורות 30–32: קביעת good_boy ל-1 והחזרת המצביע לקורא, שהופך לבעלים. / Lines 30-32: Setting good_boy to 1 and returning the pointer to the caller, who becomes the owner.",
+        "שורות 34–36: תחילת main, יצירת Rex בן 4, ובדיקת כישלון הקצאה. / Lines 34-36: main begins, Rex aged 4 is created, and allocation failure is checked.",
+        "שורה 38: animal מצביע ל-base שבתוך rex. זו המרה למעלה לאב, בטוחה כי base הוא האיבר הראשון. / Line 38: animal points to the base inside rex; this upcast is safe because base is the first member.",
+        "שורות 39–40: הדפסת Rex 4 says Woof: הקריאה animal->speak מריצה את dog_speak דרך מצביע הפונקציה. זו פולימורפיות. / Lines 39-40: Printing Rex 4 says Woof: animal->speak runs dog_speak through the function pointer; that is polymorphism.",
+        "שורה 41: הדפסת good_boy דרך מצביע ה-Dog, כי שדה זה לא קיים ב-Animal. / Line 41: Printing good_boy through the Dog pointer, since that field does not exist in Animal.",
+        "שורות 43–45: free משחרר את מה ש-dog_create הקצה, ו-main מחזיר 0. / Lines 43-45: free releases what dog_create allocated and main returns 0.",
       ],
     },
     csharp: {
       id: "classes-oop-deep",
       category: "Classes",
       name: "Abstract Classes, Interfaces, Records",
-      description: "C# separates contracts (interfaces, which a class can implement many of) from shared implementation (abstract classes, single inheritance). Properties with private setters encapsulate state cleanly, virtual/override make polymorphism explicit, and sealed stops further inheritance. Records give immutable data with value equality, and pattern matching switches over subtypes readably.",
+      description: "מה זה? ב-C# ממשק (interface) הוא חוזה של יכולות, מחלקה מופשטת (abstract class) משתפת מצב וקוד, ו-record הוא נושא נתונים עם שוויון לפי ערך. למה זה קיים? כדי להפריד מה טיפוס יכול לעשות מאיך הוא עושה זאת, ולאכוף כללים כמו גיל לא שלילי במקום אחד. איזו בעיה זה פותר, ומה קורה בלי זה? בלי חוזה קוד לא יודע מה להניח על אובייקט, ובלי כימוס כל אחד יכול לשים גיל שלילי. איך זה עובד? מחלקה מממשת ממשקים רבים אבל יורשת ממחלקה אחת. מאפיין (property) עם setter מאמת מסתיר שדה פרטי. virtual ו-override מפורשים: בלי virtual אין דריסה פולימורפית. sealed סוגר מחלקה לירושה נוספת. מה הייחוד? ממשק יכול לכלול מימוש ברירת מחדל, ו-record משווה לפי תוכן עם ==. התאמת תבניות (pattern matching) מאפשרת switch קריא על תת-טיפוסים. מתי כן ומתי לא? ממשק ליכולת, מחלקה מופשטת לקוד משותף, record לנתון שלא משתנה, ו-sealed כשאין סיבה לאפשר ירושה.\n\nEnglish: Interfaces are contracts, possibly with default methods; abstract classes share state and code with single inheritance. Properties with validating setters encapsulate fields, virtual and override are explicit, and sealed stops further inheritance. Records give value equality for immutable data.",
       code: `using System;
 using System.Collections.Generic;
 
@@ -1240,11 +1453,26 @@ class Program
 Rex 4
 True`,
       steps: [
-        "Lines 4-8: Interfaces are contracts, possibly with default methods; implement as many as needed",
-        "Lines 10-19: Abstract classes share state and code; inheritance itself is single",
-        "Lines 21-27: Properties with validating setters encapsulate fields without boilerplate",
-        "Lines 29 and 32-35: virtual and override are explicit, and sealed closes a class to inheritance",
-        "Lines 38 and 49: Records compare by value and suit immutable data transfer objects",
+        "שורות 1–2: ייבוא System ו-System.Collections.Generic ל-List. / Lines 1-2: Importing System and System.Collections.Generic for List.",
+        "שורות 4–8: ממשק ISpeaker: הצהרת Speak בלי גוף, ו-Shout עם מימוש ברירת מחדל שמגדיל את Speak ומוסיף סימן קריאה. / Lines 4-8: The ISpeaker interface: Speak declared without a body, and Shout with a default implementation uppercasing Speak plus an exclamation mark.",
+        "שורה 10: Animal היא מחלקה מופשטת שמממשת את ISpeaker. אי אפשר ליצור אותה ישירות. / Line 10: Animal is an abstract class implementing ISpeaker; it cannot be created directly.",
+        "שורה 12: Name הוא מאפיין לקריאה בלבד, נקבע בבנאי ולא משתנה אחר כך. / Line 12: Name is a read-only property, set in the constructor and never changed after.",
+        "שורה 13: _age הוא שדה פרטי שמחזיק את הגיל האמיתי מאחורי המאפיין. / Line 13: _age is the private field holding the real age behind the property.",
+        "שורות 15–19: הבנאי המוגן שומר שם וקובע Age דרך המאפיין המאמת. / Lines 15-19: The protected constructor stores the name and sets Age through the validating property.",
+        "שורות 21–27: מאפיין Age: קריאה מחזירה _age, וכתיבה שומרת רק ערך אי-שלילי וזורקת חריגה אחרת. value הוא הערך המושם. / Lines 21-27: The Age property: reading returns _age, writing stores only a non-negative value and throws otherwise; value is the assigned value.",
+        "שורה 29: Speak מופשטת: כל בן חייב לממש אותה, ולכן Animal עצמה לא ניתנת ליצירה. / Line 29: Speak is abstract: every subclass must implement it, so Animal itself cannot be instantiated.",
+        "שורה 30: סגירת Animal. / Line 30: Animal closes.",
+        "שורה 32: Dog יורש מ-Animal ומסומן sealed: אי אפשר לרשת ממנו הלאה. / Line 32: Dog inherits from Animal and is sealed: nothing can inherit from it further.",
+        "שורה 34: בנאי Dog מעביר שם וגיל לבנאי האב עם base. / Line 34: Dog's constructor passes name and age to the base constructor with base.",
+        "שורה 35: דריסת Speak להחזיר Woof. override מפורש ונבדק על ידי המהדר. / Line 35: Overriding Speak to return Woof; override is explicit and compiler-checked.",
+        "שורה 36: סגירת Dog. / Line 36: Dog closes.",
+        "שורה 38: record Point עם X ו-Y ושוויון לפי ערך מובנה. / Line 38: record Point with X and Y and built-in value equality.",
+        "שורות 40–42: הגדרת Program ותחילת Main. / Lines 40-42: The Program class and Main entry point.",
+        "שורה 44: רשימת ISpeaker עם Dog אחד: הקוד רואה את החוזה, לא את הטיפוס המדויק. / Line 44: A list of ISpeaker with one Dog: code sees the contract, not the exact type.",
+        "שורה 45: לולאה קוראת Shout ומדפיסה WOOF!, כי Speak של Dog רצה בתוך מימוש ברירת המחדל. / Line 45: A loop calls Shout printing WOOF!, because Dog's Speak runs inside the default implementation.",
+        "שורות 47–48: יצירת Dog כ-Animal והדפסת Rex 4 דרך המאפיינים. / Lines 47-48: Creating a Dog as an Animal and printing Rex 4 through the properties.",
+        "שורה 49: השוואת שני Point שווים עם == מחזירה True, כי record משווה תוכן ולא זהות. / Line 49: Comparing two equal Points with == returns True, because records compare contents, not identity.",
+        "שורות 50–51: סגירת Main ו-Program. / Lines 50-51: Main and Program close.",
       ],
     },
   },
@@ -1256,7 +1484,7 @@ True`,
       id: "generics-templates",
       category: "Advanced",
       name: "Typing and Generics (Checked by Tools)",
-      description: "Python generics live in type hints: list[int], dict[str, int] and Generic[T] describe shapes for editors and checkers like mypy, but the interpreter does not enforce them at runtime, so a wrong type still runs until it breaks. That trades compile-time safety for flexibility, and duck typing means a function accepts anything with the right methods, annotated with a Protocol.",
+      description: "מה זה? גנריות (generics) היא כתיבת קוד אחד שעובד עם טיפוסים שונים בלי לוותר על ידיעת הטיפוס: Box[T] היא קופסה לערך מטיפוס T, כאשר T הוא מציין מקום לטיפוס שייקבע בשימוש. בפייתון גנריות חיה ברמזי טיפוס (type hints) כמו list[int] ו-dict[str, int]. למה זה קיים? כדי שעורך ובודק טיפוסים כמו mypy יתפסו שגיאות לפני הרצה ויתעדו כוונה. איזו בעיה זה פותר, ומה קורה בלי זה? בלי רמזים, פונקציה שמצפה לרשימת מספרים יכולה לקבל מחרוזות ולהתפוצץ רק באמצע הריצה, בלי שום אזהרה מוקדמת. איך זה עובד? TypeVar מגדיר את T, ו-Generic[T] הופך מחלקה לגנרית. אותו T בכניסה וביציאה של first אומר שהטיפוס היוצא הוא טיפוס האיברים הנכנס. מה הייחוד והמגבלה? המפרש לא אוכף רמזים בזמן ריצה: list[int] עם מחרוזות רץ בלי תלונה, ורק mypy יסמן. זה מחליף בטיחות זמן-קומפילציה בגמישות. מתי כן ומתי לא? רמזו על גבולות ציבוריים ומבני נתונים, והריצו בודק טיפוסים ב-CI כדי לקבל את התועלת. Protocol מתאר מתודות נדרשות במקום טיפוס מדויק, בהתאם ל-duck typing.\n\nEnglish: Generics write one implementation for many types while keeping type knowledge: Box[T] holds a T. In Python they live in type hints like list[int] and Generic[T], checked by tools such as mypy, but the interpreter does not enforce them at runtime. That trades compile-time safety for flexibility; run a checker in CI to get the benefit.",
       code: `from typing import Generic, TypeVar
 
 T = TypeVar("T")
@@ -1292,18 +1520,26 @@ Dana
 170
 ['not', 'ints']`,
       steps: [
-        "Lines 14 and 18: Built-in generics list[int] and dict[str, int] annotate container shapes",
-        "Lines 6 and 14: TypeVar plus Generic[T] make your own reusable generic classes and functions",
-        "Lines 27-29: Annotations are documentation for tools; the runtime ignores them",
-        "Line 27: Run mypy or pyright in CI to actually get the type-safety benefit",
-        "Lines 1-29: Protocol annotations describe required methods instead of a concrete class",
+        "שורה 1: ייבוא Generic ו-TypeVar מ-typing. / Line 1: Importing Generic and TypeVar from typing.",
+        "שורה 3: T מוגדר כמשתנה טיפוס: מציין מקום לטיפוס שייקבע בכל שימוש. / Line 3: T is defined as a type variable: a placeholder for a type chosen at each use.",
+        "שורה 6: תחילת Box הגנרית: Box[int] ו-Box[str] הן אותה מחלקה עם T שונה. / Line 6: The generic Box begins: Box[int] and Box[str] are the same class with different T.",
+        "שורות 7–8: הבנאי מקבל value מטיפוס T ושומר אותו בשדה פרטי _value. / Lines 7-8: The constructor takes a value of type T and stores it in the private field _value.",
+        "שורות 10–11: get מחזיר T, אותו טיפוס שנכנס בבנאי, כך שהבודק יודע מה יוצא. / Lines 10-11: get returns T, the same type that went into the constructor, so the checker knows what comes out.",
+        "שורות 14–15: first מקבלת list[T] ומחזירה T: האיבר הראשון, באותו טיפוס כמו איברי הרשימה. / Lines 14-15: first takes list[T] and returns T: the first element, same type as the list elements.",
+        "שורות 18–19: total מקבלת dict ממחרוזת למספר ומחזירה סכום הערכים כמספר שלם. / Lines 18-19: total takes a dict from string to int and returns the sum of values as an int.",
+        "שורה 22: Box(42).get מדפיס 42. כאן T הוא int. / Line 22: Box(42).get prints 42; here T is int.",
+        "שורה 23: Box(Dana).get מדפיס Dana. כאן T הוא str, מאותה מחלקה בדיוק. / Line 23: Box(Dana).get prints Dana; here T is str, from the exact same class.",
+        "שורה 24: first על רשימת מספרים מחזירה 10, האיבר הראשון. / Line 24: first on a list of numbers returns 10, the first element.",
+        "שורה 25: total על המילון מחבר 90 ועוד 80 ומדפיס 170. / Line 25: total on the dict adds 90 and 80, printing 170.",
+        "שורות 27–28: הערה, ואז wrong מוצהרת list[int] אבל מכילה מחרוזות. mypy היה מסמן שגיאה, פייתון לא בודק. / Lines 27-28: A comment, then wrong is annotated list[int] but holds strings; mypy would flag it, Python does not check.",
+        "שורה 29: הדפסת wrong מראה שהקוד רץ כרגיל: הרמז הוא תיעוד לבודק, לא אכיפה. / Line 29: Printing wrong shows the code runs normally: the hint documents for the checker, it does not enforce.",
       ],
     },
     javascript: {
       id: "generics-templates",
       category: "Advanced",
       name: "No Generics: Duck Typing and JSDoc",
-      description: "JavaScript has no generics because it has no static types to parameterize: one function naturally works for numbers, strings or objects as long as the operations make sense, which is duck typing. TypeScript adds generics on top and erases them at compile time, and plain JavaScript can borrow the same checking through JSDoc @template annotations that editors understand.",
+      description: "מה זה? גנריות היא קוד אחד לטיפוסים רבים עם ידיעת טיפוס. ב-JavaScript אין גנריות כי אין טיפוסים סטטיים לפרמטר: פונקציה אחת עובדת באופן טבעי למספרים, מחרוזות ואובייקטים כל עוד הפעולות בתוכה הגיוניות. זה duck typing: אם זה מתנהג כמו שצריך, זה מתאים. למה זה קיים כך? כי השפה דינמית, והטיפוס נקבע בזמן ריצה לפי הערך. איזו בעיה זה פותר, ומה קורה בלי זה? בלי גנריות אין כפילות קוד, אבל גם אין בדיקה מוקדמת: טיפוס שגוי נכשל רק בזמן ריצה, לפעמים רחוק מהמקור. איך מקבלים בכל זאת בדיקה? TypeScript מוסיף גנריות מעל JavaScript ומוחק אותן בקומפילציה, ו-JSDoc עם @template נותן לעורכים את אותה בדיקה בתוך JavaScript רגיל. מה הייחוד? הגמישות מלאה אבל האחריות עליכם: maxOf עובדת למספרים ולמחרוזות כי שתיהן תומכות בהשוואה עם גדול-מ. מתי כן ומתי לא? JavaScript רגיל לפרויקט קטן; כשהקוד גדל וטעויות טיפוס עולות ביוקר, TypeScript או JSDoc עם בדיקה הם התשובה.\n\nEnglish: JavaScript has no generics because it has no static types to parameterize: one function works for numbers, strings or objects as long as the operations make sense, which is duck typing. The cost is no early checking. TypeScript adds generics and erases them at compile time; JSDoc @template gives editors the same checking in plain JavaScript.",
       code: `// One function, every type: nothing to parameterize
 function first(items) {
   return items[0];
@@ -1337,18 +1573,25 @@ Dana
 noam
 42 Dana`,
       steps: [
-        "Lines 2-6: Dynamic typing means one implementation already serves every type",
-        "Lines 8-14: Duck typing: if it supports the operations used, it is acceptable",
-        "Lines 1-27: The cost is no compile-time check; wrong types fail at runtime instead",
-        "Lines 22-27: JSDoc @template annotations give editors generic-aware checking",
-        "Line 23: TypeScript is the usual answer when a codebase wants real generics",
+        "שורה 1: הערה: פונקציה אחת לכל טיפוס, אין מה לפרמטר. / Line 1: A comment: one function for every type, nothing to parameterize.",
+        "שורות 2–4: first מחזירה את האיבר הראשון של items, בלי שום הצהרת טיפוס. / Lines 2-4: first returns the first element of items, with no type declaration.",
+        "שורה 5: first על מספרים מחזירה 10. / Line 5: first on numbers returns 10.",
+        "שורה 6: אותה first על מחרוזות מחזירה Dana. לא נכתב קוד נוסף. / Line 6: The same first on strings returns Dana; no extra code was written.",
+        "שורות 8–9: הערה על duck typing: כל מה שתומך בהשוואה עם גדול-מ מתאים ל-maxOf. / Lines 8-9: A comment on duck typing: anything supporting greater-than comparison fits maxOf.",
+        "שורות 10–12: maxOf משתמשת ב-reduce: מתחילה מהאיבר הראשון ושומרת את הגדול מבין הנוכחי והמועמד. / Lines 10-12: maxOf uses reduce: starting from the first element and keeping the larger of current best and candidate.",
+        "שורה 13: maxOf על 3, 9, 4 מחזירה 9. / Line 13: maxOf on 3, 9, 4 returns 9.",
+        "שורה 14: אותה maxOf על מחרוזות מחזירה noam, הגדולה לפי סדר אלפביתי. / Line 14: The same maxOf on strings returns noam, largest alphabetically.",
+        "שורות 16–17: הערה ותחילת makeBox, פונקציית מפעל שיוצרת קופסה סביב ערך. / Lines 16-17: A comment and makeBox begins, a factory function creating a box around a value.",
+        "שורות 18–19: הקופסה היא אובייקט עם get שמחזירה את הערך שנלכד בסגירה (closure). / Lines 18-19: The box is an object with get returning the value captured in the closure.",
+        "שורה 20: makeBox(42).get נותן 42 ו-makeBox(Dana).get נותן Dana, מאותו קוד. / Line 20: makeBox(42).get gives 42 and makeBox(Dana).get gives Dana, from the same code.",
+        "שורות 22–27: בלוק JSDoc: @template T מצהיר משתנה טיפוס, והעורך יכול לבדוק ש-first מחזירה את טיפוס האיברים. / Lines 22-27: A JSDoc block: @template T declares a type variable so the editor can check first returns the element type.",
       ],
     },
     java: {
       id: "generics-templates",
       category: "Advanced",
       name: "Generics, Bounds and Type Erasure",
-      description: "Generics move type errors from runtime ClassCastException to compile time: a List<String> simply cannot accept an Integer. Bounded type parameters like <T extends Comparable<T>> promise capabilities, and wildcards with PECS handle producer and consumer flexibility. The implementation uses type erasure, so at runtime List<String> and List<Integer> are both just List, primitives need wrappers, and new T() is impossible.",
+      description: "מה זה? גנריות ב-Java היא פרמטר טיפוס כמו Box<T> או List<String>: קוד אחד לטיפוסים רבים, כשהמהדר בודק את הטיפוס בכל שימוש. למה זה קיים? כדי ששגיאת טיפוס תיתפס בקומפילציה ולא כ-ClassCastException באמצע ריצה, וכדי שלא צריך המרות (casts) ידניות. איזו בעיה זה פותר, ומה קורה בלי זה? לפני גנריות רשימה החזיקה Object, וכל שליפה דרשה המרה שיכולה להיכשל בזמן ריצה. איך זה עובד? גבול כמו T extends Comparable<T> מבטיח של-T יש compareTo, אז הקוד יכול להשוות. יהלום <> מסיק את הטיפוס מההשמה. מה הייחוד והמגבלה? המימוש הוא מחיקת טיפוס (type erasure): בזמן ריצה List<String> ו-List<Integer> הן שתיהן List בלבד, אז אי אפשר new T או instanceof List<String>, ופרימיטיבים דורשים עטיפות כמו Integer. מתי כן ומתי לא? גנריות בכל מכל ו-API ציבורי; wildcards עם כלל PECS, יצרן extends וצרכן super, כשצריך גמישות בהעברת רשימות של תת-טיפוסים.\n\nEnglish: Generics move type errors from runtime ClassCastException to compile time: List<String> cannot accept an Integer and needs no casts. Bounds like T extends Comparable<T> promise capabilities. Type erasure means at runtime both List<String> and List<Integer> are just List, primitives need wrappers, and new T() is impossible.",
       code: `import java.util.*;
 
 class Box<T> {                       // T is a type parameter
@@ -1388,18 +1631,31 @@ noam
 4
 true`,
       steps: [
-        "Lines 25-28: Type parameters are checked by the compiler; wrong types never reach runtime",
-        "Lines 11-13: Bounds like <T extends Comparable<T>> promise methods the code may call",
-        "Lines 18-19: The diamond operator <> infers type arguments from the assignment",
-        "Lines 30-31: Type erasure removes T at runtime, so instanceof List<String> is illegal",
-        "Line 18: Primitives cannot be type arguments; use Integer, Double and friends",
+        "שורה 1: ייבוא java.util.* ל-List ו-ArrayList. / Line 1: Importing java.util.* for List and ArrayList.",
+        "שורה 3: תחילת Box<T>: T הוא פרמטר הטיפוס שייקבע בכל שימוש. / Line 3: Box<T> begins: T is the type parameter chosen at each use.",
+        "שורות 4–6: שדה קבוע value מטיפוס T, בנאי ששומר אותו, ו-get שמחזיר T בלי המרה. / Lines 4-6: A final field value of type T, a constructor storing it, and get returning T with no cast.",
+        "שורה 7: סגירת Box. / Line 7: Box closes.",
+        "שורה 9: תחילת Main. / Line 9: Main begins.",
+        "שורות 10–11: הערה, ואז max גנרית עם גבול: T חייב להיות Comparable לעצמו, כלומר בעל compareTo. / Lines 10-11: A comment, then generic max with a bound: T must be Comparable to itself, having compareTo.",
+        "שורות 12–14: best מתחיל באיבר הראשון, ולולאה מחליפה אותו בכל איבר גדול יותר לפי compareTo, ומחזירה את הגדול. / Lines 12-14: best starts as the first element, a loop replaces it with any larger element by compareTo, and the largest is returned.",
+        "שורה 15: סגירת max. / Line 15: max closes.",
+        "שורה 17: תחילת main. / Line 17: main begins.",
+        "שורות 18–19: יצירת Box<Integer> עם 42 ו-Box<String> עם Dana. היהלום <> מסיק את הטיפוס מהצד השמאלי. / Lines 18-19: Creating Box<Integer> with 42 and Box<String> with Dana; the diamond <> infers the type from the left side.",
+        "שורה 20: הדפסת שני הערכים: 42 Dana, בלי שום המרה. / Line 20: Printing both values: 42 Dana, with no casts.",
+        "שורה 22: max על מספרים מחזירה 9. כאן T הוא Integer. / Line 22: max on numbers returns 9; here T is Integer.",
+        "שורה 23: אותה max על מחרוזות מחזירה noam. כאן T הוא String. / Line 23: The same max on strings returns noam; here T is String.",
+        "שורות 25–26: רשימת מחרוזות names והוספת Dana. / Lines 25-26: A string list names and adding Dana.",
+        "שורה 27: הערה: הוספת 42 לרשימת מחרוזות הייתה שגיאת קומפילציה, נתפסת לפני ריצה. / Line 27: A comment: adding 42 to a string list would be a compile error, caught before runtime.",
+        "שורה 28: get(0) מחזיר String ידוע, אז length עובד בלי המרה ומדפיס 4. / Line 28: get(0) returns a known String, so length works without a cast, printing 4.",
+        "שורות 30–31: הערה על מחיקת טיפוס, והשוואת מחלקות זמן-הריצה של שתי רשימות מחזירה true: שתיהן List בלבד. / Lines 30-31: A comment on erasure, and comparing the runtime classes of two lists returns true: both are just List.",
+        "שורות 32–33: סגירת main ו-Main. / Lines 32-33: main and Main close.",
       ],
     },
     cpp: {
       id: "generics-templates",
       category: "Advanced",
       name: "Templates: Code Generated per Type",
-      description: "Templates are compile-time code generation: the compiler stamps out a separate, fully typed version of a function or class for each type used, with no runtime cost and no boxing. That power enables the whole STL, and C++20 concepts constrain template parameters so misuse fails with a readable error. The trade-offs are longer compile times, code bloat, and definitions that usually live in headers.",
+      description: "מה זה? תבניות (templates) ב-C++ הן יצירת קוד בזמן קומפילציה: המהדר מייצר גרסה נפרדת ומטויפסת במלואה של פונקציה או מחלקה לכל טיפוס שבשימוש. למה זה קיים? כדי לכתוב מכל או אלגוריתם אחד לכל טיפוס בלי לשלם מחיר זמן ריצה ובלי עטיפת ערכים באובייקטים. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים גרסה לכל טיפוס או משתמשים במצביעי void בלי בדיקת טיפוסים. איך זה עובד? Box<int> ו-Box<string> הן שתי מחלקות שונות שהמהדר ייצר. concepts של C++20 מגבילים את פרמטר התבנית, למשל totally_ordered מבטיח שאפשר להשוות, ושימוש שגוי נכשל בהודעה קריאה. מה הייחוד? אפס עלות זמן ריצה, וזו הבסיס לכל ה-STL, הספרייה הסטנדרטית. המחיר הוא זמן קומפילציה ארוך, נפח קוד, והגדרות שחיות בדרך כלל בקבצי כותרת כדי שהמהדר יראה אותן בכל שימוש. מתי כן ומתי לא? תבניות למכלים ואלגוריתמים גנריים; לפולימורפיזם בזמן ריצה, כשהטיפוס לא ידוע בקומפילציה, צריך פונקציות וירטואליות.\n\nEnglish: Templates are compile-time code generation: the compiler stamps out a separate fully typed version for each type used, with no runtime cost and no boxing. C++20 concepts constrain parameters so misuse fails readably. Trade-offs are longer compile times, code bloat, and definitions usually living in headers.",
       code: `#include <concepts>
 #include <iostream>
 #include <string>
@@ -1440,18 +1696,28 @@ int main() {
 noam
 3`,
       steps: [
-        "Lines 25-26: Each instantiation is real, separately compiled code for that exact type",
-        "Lines 25-30: No boxing and no virtual dispatch: templates cost nothing at runtime",
-        "Lines 15-18: Concepts (C++20) state requirements and produce readable error messages",
-        "Lines 1-35: Definitions normally live in headers so the compiler can instantiate them",
-        "Lines 32-33: Argument deduction infers types, as in vector scores = {70, 95, 80}",
+        "שורות 1–4: ייבוא concepts, iostream, string ו-vector. / Lines 1-4: Including concepts, iostream, string and vector.",
+        "שורה 5: using namespace std חוסך כתיבת std::. / Line 5: using namespace std avoids writing std::.",
+        "שורות 7–8: תחילת תבנית Box עם פרמטר טיפוס T. / Lines 7-8: The Box template begins with type parameter T.",
+        "שורות 9–12: שדה value_ מטיפוס T, בנאי שמעביר את הערך פנימה, ו-get שמחזיר הפניה קבועה ל-T. / Lines 9-12: A field value_ of type T, a constructor moving the value in, and get returning a const reference to T.",
+        "שורה 13: סגירת Box. / Line 13: Box closes.",
+        "שורות 15–17: הערה, ואז תבנית max_of עם דרישת concept: T חייב להיות totally_ordered, כלומר בר השוואה מלאה. / Lines 15-17: A comment, then the max_of template with a concept requirement: T must be totally_ordered, fully comparable.",
+        "שורות 18–21: best מתחיל באיבר הראשון, לולאה מחליפה אותו בכל איבר גדול יותר, והגדול מוחזר. / Lines 18-21: best starts as the first element, a loop replaces it with any larger element, and the largest is returned.",
+        "שורה 22: סגירת max_of. / Line 22: max_of closes.",
+        "שורה 24: תחילת main. / Line 24: main begins.",
+        "שורות 25–26: יצירת Box<int> עם 42 ו-Box<string> עם Dana: המהדר מייצר שתי מחלקות נפרדות. / Lines 25-26: Creating Box<int> with 42 and Box<string> with Dana: the compiler generates two separate classes.",
+        "שורה 27: הדפסת שני הערכים: 42 Dana. / Line 27: Printing both values: 42 Dana.",
+        "שורה 29: max_of על vector של מספרים מחזירה 9. / Line 29: max_of on a vector of numbers returns 9.",
+        "שורה 30: אותה max_of על מחרוזות מחזירה noam. / Line 30: The same max_of on strings returns noam.",
+        "שורות 32–34: הערה, ו-vector scores בלי טיפוס מפורש: המהדר מסיק vector<int> מהערכים, וגודלו 3 מודפס. / Lines 32-34: A comment, and vector scores with no explicit type: the compiler deduces vector<int> from the values, printing size 3.",
+        "שורה 35: סוף main. / Line 35: main ends.",
       ],
     },
     c: {
       id: "generics-templates",
       category: "Advanced",
       name: "Generic Code with void* and Macros",
-      description: "C has no generics, so generic code is built from void* pointers plus element size and callbacks, exactly how qsort works: it moves bytes without knowing the type. Macros give a second, textual kind of genericity, but they evaluate arguments multiple times and ignore scope and types. _Generic (C11) adds type-based selection. The cost is total loss of compile-time type checking.",
+      description: "מה זה? ב-C אין גנריות, אז קוד גנרי נבנה משני כלים: מצביע void* עם גודל איבר ופונקציות callback, ומקרו (macro) שהוא החלפת טקסט לפני קומפילציה. למה זה קיים? כי לפעמים צריך פעולה אחת לכל טיפוס, כמו החלפת שני ערכים או מיון, ו-C לא נותנת פרמטר טיפוס. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים גרסה לכל טיפוס. איך זה עובד? swap_any מעתיקה בתים גולמיים דרך מאגר זמני בלי לדעת את הטיפוס, בדיוק כמו qsort שמזיזה בתים ומשאירה את ההשוואה ל-callback שלכם. _Generic של C11 בוחר ביטוי לפי טיפוס הארגומנט. מה הייחוד והסיכון? אין בדיקת טיפוסים בכלל: מצביע וגודל שלא מתאימים משחיתים זיכרון. מקרו מחשב ארגומנטים כמה פעמים, אז MAX(i++, 3) מגדיל את i פעמיים, ומקרו מתעלם מתחום ומטיפוסים. מתי כן ומתי לא? void* ו-callback כשחייבים גנריות ב-C, עם תיעוד ברור של בעלות וגודל. מקרו רק כשאין חלופה, ותמיד עם סוגריים סביב כל ארגומנט.\n\nEnglish: C has no generics, so generic code uses void* plus element size and callbacks, exactly how qsort moves bytes without knowing the type, and macros for textual genericity. Macros evaluate arguments multiple times and ignore scope and types; _Generic adds type-based selection. The cost is total loss of compile-time type checking.",
       code: `#include <stdio.h>
 #include <string.h>
 
@@ -1493,18 +1759,27 @@ max: 9
 MAX(i++, 3) = 6, i = 7
 int double`,
       steps: [
-        "Lines 5-10 and 21-25: void* plus an element size lets one function handle any type as raw bytes",
-        "Lines 1-35: Callbacks supply the type-specific part, as qsort does with its comparator",
-        "Lines 12-13 and 30: Macros are textual: MAX(i++, 3) increments twice, a classic trap",
-        "Lines 15-17 and 33: _Generic selects by type at compile time, a small step toward generics",
-        "Lines 5 and 21-25: Nothing checks that the pointer and size match; mistakes corrupt memory",
+        "שורות 1–2: ייבוא stdio ו-string ל-printf ו-memcpy. / Lines 1-2: Including stdio and string for printf and memcpy.",
+        "שורות 4–5: הערה ותחילת swap_any: מקבלת שני מצביעי void וגודל בבתים. / Lines 4-5: A comment and swap_any begins: taking two void pointers and a size in bytes.",
+        "שורה 6: מאגר זמני של 64 בתים על המחסנית. זה מגביל את גודל האיבר שאפשר להחליף. / Line 6: A temporary 64-byte buffer on the stack; this limits the element size that can be swapped.",
+        "שורות 7–9: שלוש העתקות memcpy: a למאגר, b ל-a, המאגר ל-b. הערכים הוחלפו כבתים גולמיים בלי ידיעת טיפוס. / Lines 7-9: Three memcpy calls: a to buffer, b to a, buffer to b; values are swapped as raw bytes with no type knowledge.",
+        "שורה 10: סגירת swap_any. / Line 10: swap_any closes.",
+        "שורות 12–13: הערה והגדרת מקרו MAX: החלפת טקסט שבה כל ארגומנט מופיע פעמיים. / Lines 12-13: A comment and the MAX macro definition: textual substitution where each argument appears twice.",
+        "שורות 15–17: הערה והגדרת TYPE_NAME עם _Generic: בחירת מחרוזת לפי טיפוס הארגומנט בזמן קומפילציה. / Lines 15-17: A comment and TYPE_NAME defined with _Generic: choosing a string by the argument type at compile time.",
+        "שורה 19: תחילת main. / Line 19: main begins.",
+        "שורות 20–22: x הוא 10 ו-y הוא 20, swap_any עם sizeof(int) מחליפה אותם, ומודפס 20 10. / Lines 20-22: x is 10 and y is 20; swap_any with sizeof(int) swaps them, printing 20 10.",
+        "שורות 24–26: אותה swap_any על double עם sizeof(double) מחליפה 1.5 ו-2.5, ומודפס 2.5 1.5. / Lines 24-26: The same swap_any on doubles with sizeof(double) swaps 1.5 and 2.5, printing 2.5 1.5.",
+        "שורה 28: MAX(3, 9) מתרחב לביטוי תנאי ומחזיר 9. / Line 28: MAX(3, 9) expands to a conditional expression returning 9.",
+        "שורות 29–31: i הוא 5, ו-MAX(i++, 3) מחשב i++ פעמיים: התוצאה 6 ו-i מסיים כ-7. זו מלכודת המקרו. / Lines 29-31: i is 5 and MAX(i++, 3) evaluates i++ twice: the result is 6 and i ends at 7; that is the macro trap.",
+        "שורה 33: TYPE_NAME על 42 נותן int ועל 3.14 נותן double, ומודפסים שניהם. / Line 33: TYPE_NAME on 42 gives int and on 3.14 gives double; both are printed.",
+        "שורות 34–35: main מחזיר 0 ונסגר. / Lines 34-35: main returns 0 and closes.",
       ],
     },
     csharp: {
       id: "generics-templates",
       category: "Advanced",
       name: "Generics with Constraints, Reified at Runtime",
-      description: "C# generics are reified: the runtime knows the actual type argument, so typeof(T), new T() with a new() constraint, and per-type static fields all work, and value types are not boxed. Constraints (where T : class, struct, IComparable<T>, new()) promise capabilities to the compiler. This is the key difference from Java's type erasure.",
+      description: "מה זה? גנריות ב-C# היא פרמטר טיפוס כמו Box<T> או List<T>: קוד אחד לטיפוסים רבים עם בדיקת מהדר. למה זה קיים? כדי ששגיאת טיפוס תיתפס בקומפילציה, בלי המרות ובלי עטיפת ערכים באובייקטים. איזו בעיה זה פותר, ומה קורה בלי זה? ה-ArrayList הישן החזיק object, וכל שליפה דרשה המרה שיכולה להיכשל בזמן ריצה. איך זה עובד? אילוצים (constraints) כמו where T : IComparable<T> מבטיחים יכולות למהדר, ו-new() מבטיח בנאי בלי פרמטרים. מה הייחוד? הגנריות ממומשת בזמן ריצה (reified): זמן הריצה יודע את T האמיתי, אז typeof(T) עובד, new T אפשרי עם אילוץ, שדות סטטיים נפרדים לכל טיפוס, וטיפוסי ערך לא נעטפים. זה ההבדל המרכזי ממחיקת הטיפוס של Java. מתי כן ומתי לא? גנריות בכל מכל ו-API; שונות (variance) עם out ו-in בממשקים כשרוצים לאפשר העברת יצרן או צרכן של תת-טיפוס בבטחה.\n\nEnglish: C# generics are reified: the runtime knows the actual type argument, so typeof(T), new T() with a new() constraint, and per-type static fields work, and value types are not boxed. Constraints promise capabilities to the compiler. This is the key difference from Java type erasure.",
       code: `using System;
 using System.Collections.Generic;
 
@@ -1551,11 +1826,25 @@ Int32 String
 noam
 7`,
       steps: [
-        "Lines 28-31: Type arguments are checked at compile time and known at runtime (reified)",
-        "Lines 15 and 24: Constraints promise capabilities: interfaces, class/struct, new()",
-        "Line 28: Value types in generics are not boxed, unlike the old ArrayList",
-        "Lines 9 and 31: typeof(T) and per-instantiation static fields work because T is real",
-        "Lines 1-40: Variance (out/in) on interfaces controls safe producer/consumer use",
+        "שורות 1–2: ייבוא System ו-System.Collections.Generic ל-List. / Lines 1-2: Importing System and System.Collections.Generic for List.",
+        "שורות 4–5: תחילת Box<T> ושדה קבוע _value מטיפוס T. / Lines 4-5: Box<T> begins with a readonly field _value of type T.",
+        "שורה 7: הבנאי שומר את הערך ב-_value. / Line 7: The constructor stores the value in _value.",
+        "שורה 8: Get מחזיר T, אותו טיפוס שנכנס. / Line 8: Get returns T, the same type that went in.",
+        "שורה 9: TypeName מחזיר את שם T האמיתי בזמן ריצה, כי הגנריות ממומשת ולא נמחקת. / Line 9: TypeName returns the real name of T at runtime, because generics are reified, not erased.",
+        "שורה 10: סגירת Box. / Line 10: Box closes.",
+        "שורה 12: תחילת Program. / Line 12: Program begins.",
+        "שורות 14–15: הערה, ואז Max גנרית עם אילוץ: T חייב לממש IComparable<T>, כלומר בעל CompareTo. / Lines 14-15: A comment, then generic Max with a constraint: T must implement IComparable<T>, having CompareTo.",
+        "שורות 17–20: best מתחיל באיבר הראשון, לולאה מחליפה אותו בכל איבר גדול יותר לפי CompareTo, והגדול מוחזר. / Lines 17-20: best starts as the first element, a loop replaces it with any larger element by CompareTo, and the largest is returned.",
+        "שורה 21: סגירת Max. / Line 21: Max closes.",
+        "שורות 23–24: הערה ו-Create עם אילוץ new(): T חייב בנאי בלי פרמטרים, אז אפשר new T. / Lines 23-24: A comment and Create with a new() constraint: T must have a parameterless constructor, so new T works.",
+        "שורה 26: תחילת Main. / Line 26: Main begins.",
+        "שורות 28–29: יצירת Box<int> עם 42 ו-Box<string> עם Dana. / Lines 28-29: Creating Box<int> with 42 and Box<string> with Dana.",
+        "שורה 30: הדפסת שני הערכים: 42 Dana. / Line 30: Printing both values: 42 Dana.",
+        "שורה 31: הדפסת שמות הטיפוסים: Int32 String, הוכחה שזמן הריצה יודע את T. / Line 31: Printing type names Int32 String, proof the runtime knows T.",
+        "שורה 33: Max על מספרים מחזירה 9. / Line 33: Max on numbers returns 9.",
+        "שורה 34: אותה Max על מחרוזות מחזירה noam. / Line 34: The same Max on strings returns noam.",
+        "שורות 36–38: Create<List<int>> יוצר רשימה ריקה, מוסיפים 7 ומדפיסים אותו. / Lines 36-38: Create<List<int>> makes an empty list, 7 is added and printed.",
+        "שורות 39–40: סגירת Main ו-Program. / Lines 39-40: Main and Program close.",
       ],
     },
   },
@@ -1567,7 +1856,7 @@ noam
       id: "memory-management",
       category: "Advanced",
       name: "Reference Counting, Cycles and Weak References",
-      description: "CPython frees objects by reference counting the moment the last reference disappears, plus a cyclic garbage collector for reference loops that counting alone cannot reclaim. Weak references observe an object without keeping it alive, perfect for caches. Files and sockets are not memory, so they need explicit closing through context managers rather than waiting for the collector.",
+      description: "מה זה? ניהול זיכרון הוא ההחלטה מתי אובייקט שאין בו צורך משוחרר. ב-CPython, המימוש הרגיל של פייתון, המנגנון הראשי הוא ספירת הפניות (reference counting): לכל אובייקט מונה של כמה הפניות מצביעות עליו, וכשהמונה מגיע לאפס האובייקט משוחרר מיד. למה זה קיים? כדי שלא תצטרכו לשחרר ידנית ולהסתכן בדליפות או שחרור כפול. איזו בעיה זה פותר, ומה קורה בלי זה? בלי ניהול אוטומטי כל הקצאה דורשת free תואם בכל נתיב, כמו ב-C. איך זה עובד? מחיקת שם או דריסתו מורידה את המונה. אבל מעגל הפניות, שני אובייקטים שמצביעים זה על זה, משאיר מונים מעל אפס גם כשאין גישה מבחוץ, ולכן יש גם אוסף זבל מחזורי (cyclic garbage collector) שמוצא ומשחרר מעגלים. הפניה חלשה (weak reference) צופה באובייקט בלי להחזיק אותו בחיים, מושלם למטמון. מה הייחוד והמגבלה? שחרור מידי וצפוי לרוב האובייקטים, אבל קבצים וחיבורים אינם זיכרון: סגרו אותם במפורש עם with, ואל תסמכו על __del__. מתי כן ומתי לא? תנו למנגנון לטפל בזיכרון; weakref למטמון שלא צריך להחזיק אובייקטים בחיים.\n\nEnglish: CPython frees objects by reference counting the moment the last reference disappears, plus a cyclic garbage collector for reference loops counting alone cannot reclaim. Weak references observe without keeping alive, perfect for caches. Files and sockets are not memory: close them deterministically with context managers, never via __del__.",
       code: `import gc
 import sys
 import weakref
@@ -1603,18 +1892,30 @@ after del: None
 cycle collected: True
 file closed automatically: True`,
       steps: [
-        "Lines 10-16: Reference counting frees most objects instantly when the last name goes away",
-        "Lines 18-24: Reference cycles need the cyclic garbage collector, which runs periodically",
-        "Lines 12-13: weakref observes an object without extending its lifetime, ideal for caches",
-        "Lines 1-29: __del__ timing is unreliable; never use it to close files or sockets",
-        "Lines 26-29: Use with blocks for resources that must be released deterministically",
+        "שורות 1–3: ייבוא gc לאוסף הזבל המחזורי, sys לספירת הפניות ו-weakref להפניות חלשות. / Lines 1-3: Importing gc for the cyclic collector, sys for reference counts and weakref for weak references.",
+        "שורות 6–7: מחלקת Node ריקה, רק כדי ליצור אובייקטים לבדיקה. / Lines 6-7: An empty Node class, just to create test objects.",
+        "שורה 10: יצירת Node והשם node מצביע עליו: מונה ההפניות לפחות 1. / Line 10: Creating a Node with node pointing at it: the reference count is at least 1.",
+        "שורה 11: getrefcount מחזיר לפחות 2, כי גם הארגומנט הזמני של הקריאה הוא הפניה. ההדפסה מאשרת True. / Line 11: getrefcount returns at least 2 because the temporary call argument is also a reference; the print confirms True.",
+        "שורה 12: weakref.ref יוצר הפניה חלשה: היא צופה ב-node בלי להעלות את מונה ההפניות שלו. / Line 12: weakref.ref creates a weak reference: it observes node without raising its reference count.",
+        "שורה 13: קריאת weak מחזירה את האובייקט כי הוא חי, והבדיקה מדפיסה True. / Line 13: Calling weak returns the object because it is alive, printing True.",
+        "שורה 15: del node מוחק את השם, המונה מגיע לאפס, והאובייקט משוחרר מיד. / Line 15: del node removes the name, the count hits zero, and the object is freed immediately.",
+        "שורה 16: קריאת weak כעת מחזירה None, ההוכחה שהאובייקט שוחרר. / Line 16: Calling weak now returns None, proving the object was freed.",
+        "שורות 18–19: הערה, ויצירת שני Node בשמות a ו-b. / Lines 18-19: A comment, and creating two Nodes named a and b.",
+        "שורה 20: כל אחד מצביע על השני כ-partner: נוצר מעגל הפניות. / Line 20: Each points at the other as partner: a reference cycle is formed.",
+        "שורה 21: הפניה חלשה ל-a כדי לבדוק מתי הוא משוחרר. / Line 21: A weak reference to a to check when it is freed.",
+        "שורה 22: מחיקת השמות a ו-b. המונים עדיין מעל אפס בגלל המעגל, אז ספירה לבדה לא משחררת. / Line 22: Deleting names a and b; counts stay above zero due to the cycle, so counting alone does not free them.",
+        "שורה 23: gc.collect מריץ את אוסף הזבל המחזורי שמוצא את המעגל הלא נגיש ומשחרר אותו. / Line 23: gc.collect runs the cyclic collector, which finds the unreachable cycle and frees it.",
+        "שורה 24: weak_a מחזירה None, כלומר המעגל נאסף, ומודפס True. / Line 24: weak_a returns None, meaning the cycle was collected, printing True.",
+        "שורות 26–27: הערה, ופתיחת הקובץ עצמו עם with: הבלוק מבטיח סגירה ביציאה גם אם תיזרק חריגה. / Lines 26-27: A comment, and opening this file with with: the block guarantees closing on exit even on exception.",
+        "שורה 28: קריאת השורה הראשונה של הקובץ לתוך first_line. / Line 28: Reading the file first line into first_line.",
+        "שורה 29: אחרי הבלוק f.closed הוא True: הקובץ נסגר אוטומטית ובזמן ידוע. / Line 29: After the block f.closed is True: the file closed automatically at a known time.",
       ],
     },
     javascript: {
       id: "memory-management",
       category: "Advanced",
       name: "Garbage Collection, WeakMap and Leaks",
-      description: "JavaScript engines collect unreachable objects with tracing garbage collectors; there is no free and no deterministic destruction. Leaks happen when something reachable still references what you forgot: forgotten timers, event listeners, closures capturing large data, and ever-growing caches. WeakMap and WeakRef hold references that do not keep objects alive, which is the standard fix for per-object metadata and caches.",
+      description: "מה זה? איסוף זבל (garbage collection) הוא שחרור אוטומטי של אובייקטים שאי אפשר להגיע אליהם יותר. ב-JavaScript המנוע עוקב אחרי נגישות משורשים (roots) כמו משתנים גלובליים ומחסנית הקריאות, וכל מה שלא נגיש משוחרר. למה זה קיים? כדי שלא תשחררו ידנית ותסתכנו בדליפות או שימוש בזיכרון משוחרר. איזו בעיה זה פותר, ומה קורה בלי זה? בלי אוסף, כל הקצאה דורשת שחרור ידני מדויק. איך זה עובד? אין free ואין הרס צפוי: העיתוי הוא החלטת המנוע. דליפה ב-JavaScript היא אובייקט שעדיין נגיש אבל נשכח: טיימר שלא נוקה, מאזין אירוע, סגירה (closure) שלוכדת נתון גדול, או מטמון שגדל בלי גבול. מה הייחוד? WeakMap ו-WeakRef מחזיקים הפניה שלא מחזיקה את האובייקט בחיים, וזה התיקון הסטנדרטי למטא-נתונים ולמטמון. מתי כן ומתי לא? WeakMap למידע צמוד-אובייקט, WeakRef למטמון שיכול לאבד ערכים. אל תבנו לוגיקה על עיתוי האיסוף, ונקו טיימרים ומאזינים במפורש.\n\nEnglish: Engines collect unreachable objects with tracing garbage collectors; there is no free and no deterministic destruction. Leaks are reachable-but-forgotten references: timers, listeners, closures capturing large data, growing caches. WeakMap and WeakRef do not keep objects alive, the standard fix for metadata and caches.",
       code: `// WeakMap: metadata attached to an object, gone when the object is
 const metadata = new WeakMap();
 let user = { name: "Dana" };
@@ -1646,18 +1947,29 @@ cached rows: 1000
 1 2
 no manual free exists in JavaScript`,
       steps: [
-        "Lines 24-26: Tracing GC frees anything unreachable from roots like globals and the stack",
-        "Lines 24-26: Collection timing is the engine's choice; never rely on it for cleanup",
-        "Lines 2-5 and 10-14: WeakMap and WeakRef do not keep objects alive, preventing cache leaks",
-        "Lines 16-22: Closures retain captured variables for as long as the function is reachable",
-        "Lines 8-10: Common leaks: uncleared intervals, listeners, and unbounded global caches",
+        "שורה 1: הערה: מטא-נתונים צמודים לאובייקט נעלמים איתו. / Line 1: A comment: metadata attached to an object disappears with it.",
+        "שורה 2: יצירת WeakMap ריקה בשם metadata. / Line 2: Creating an empty WeakMap named metadata.",
+        "שורה 3: יצירת אובייקט user עם שם Dana. / Line 3: Creating a user object named Dana.",
+        "שורה 4: שמירת מטא-נתונים visits 3 תחת המפתח user. ה-WeakMap לא מחזיק את user בחיים. / Line 4: Storing metadata visits 3 under the user key; the WeakMap does not keep user alive.",
+        "שורה 5: קריאת המטא-נתונים והדפסת visits: 3. / Line 5: Reading the metadata and printing visits: 3.",
+        "שורה 7: הערה על WeakRef: צפייה בלי להחזיק בחיים. / Line 7: A comment on WeakRef: observing without keeping alive.",
+        "שורה 8: יצירת Map רגילה למטמון. המפתחות מחרוזות, הערכים יהיו הפניות חלשות. / Line 8: Creating a regular Map for the cache; keys are strings, values will be weak references.",
+        "שורות 9–11: remember שומרת במטמון WeakRef לערך, כך שהמטמון לא מצמיד את הערך לזיכרון. / Lines 9-11: remember stores a WeakRef to the value in the cache, so the cache does not pin the value in memory.",
+        "שורה 12: יצירת אובייקט report עם 1000 שורות. / Line 12: Creating a report object with 1000 rows.",
+        "שורה 13: שמירת report במטמון תחת המפתח report כהפניה חלשה. / Line 13: Storing report in the cache under the report key as a weak reference.",
+        "שורה 14: deref מחזיר את האובייקט כי הוא עדיין חי ונגיש מהמשתנה report, ומודפס 1000. אם היה נאסף, deref היה מחזיר undefined. / Line 14: deref returns the object because it is still alive via the report variable, printing 1000; if collected, deref would return undefined.",
+        "שורה 16: הערה: סגירה מחזיקה בחיים כל מה שהיא לוכדת. / Line 16: A comment: a closure keeps alive everything it captures.",
+        "שורות 17–20: makeCounter יוצרת count פרטי ומחזירה פונקציה שמגדילה אותו. count נשאר חי כל עוד הפונקציה נגישה. / Lines 17-20: makeCounter creates a private count and returns a function incrementing it; count stays alive while the function is reachable.",
+        "שורות 21–22: יצירת counter ושתי קריאות מדפיסות 1 ואז 2, כי count נשמר בין קריאות. / Lines 21-22: Creating counter and calling twice prints 1 then 2, because count persists between calls.",
+        "שורות 24–25: הערות: ניתוק ההפניה החזקה האחרונה הופך אובייקטים לברי-איסוף, בעיתוי המנוע. / Lines 24-25: Comments: dropping the last strong reference makes objects collectable, on the engine schedule.",
+        "שורה 26: הדפסת התזכורת שאין שחרור ידני ב-JavaScript. / Line 26: Printing the reminder that no manual free exists in JavaScript.",
       ],
     },
     java: {
       id: "memory-management",
       category: "Advanced",
       name: "Heap, Garbage Collection and Weak References",
-      description: "Objects live on the heap and a generational garbage collector reclaims unreachable ones, optimized for the observation that most objects die young. You never free memory, but you can still leak by keeping references in static collections or forgotten listeners, and non-memory resources like files and connections need try-with-resources. WeakReference and SoftReference let caches yield under memory pressure, and System.gc is only a hint.",
+      description: "מה זה? ב-Java אובייקטים חיים בערימה (heap) ואוסף זבל (garbage collector) משחרר את מי שלא נגיש משורשים כמו מחסניות תהליכונים ומשתנים סטטיים. האוסף דורי (generational): הוא מניח שרוב האובייקטים מתים צעירים, אז הוא אוסף את האזור הצעיר לעיתים קרובות ובזול, ומקדם שורדים לאזור ותיק. למה זה קיים? כדי שלא תשחררו ידנית ותסתכנו בדליפות ובשימוש אחרי שחרור. איזו בעיה זה פותר, ומה קורה בלי זה? כל הקצאה הייתה דורשת שחרור ידני מדויק. איך זה עובד? אתם רק מפסיקים להחזיק הפניות. דליפה ב-Java היא אובייקט נגיש אבל נשכח, למשל באוסף סטטי שרק גדל או מאזין שלא הוסר. מה הייחוד? WeakReference ו-SoftReference מאפשרים למטמון לוותר תחת לחץ זיכרון, ו-System.gc הוא רמז בלבד. קבצים וחיבורים אינם זיכרון ודורשים try-with-resources לסגירה צפויה. מתי כן ומתי לא? תנו לאוסף לטפל בזיכרון, סגרו משאבים במפורש, והימנעו מאוספים סטטיים שגדלים בלי גבול.\n\nEnglish: Objects live on the heap and a generational garbage collector reclaims unreachable ones, optimized for most objects dying young. Leaks are reachable-but-forgotten objects in static collections or listeners. WeakReference and SoftReference let caches yield under pressure; System.gc is only a hint. Files and connections need try-with-resources.",
       code: `import java.lang.ref.WeakReference;
 import java.util.*;
 
@@ -1694,18 +2006,31 @@ pinned by list: true
 gc requested; weak may clear at any time
 Dana 30`,
       steps: [
-        "Lines 1-31: The generational GC assumes most objects die young and collects accordingly",
-        "Lines 20-24: Unreachable means no path from GC roots: stacks, statics, JNI handles",
-        "Lines 16-19: Leaks are reachable-but-forgotten objects, often in static collections",
-        "Lines 13-14: WeakReference and SoftReference support caches that yield to memory pressure",
-        "Lines 26-29: try-with-resources closes files and connections; GC only handles memory",
+        "שורות 1–2: ייבוא WeakReference ו-java.util.* ל-List ו-ArrayList ו-Scanner. / Lines 1-2: Importing WeakReference and java.util.* for List, ArrayList and Scanner.",
+        "שורה 4: תחילת Main. / Line 4: Main begins.",
+        "שורות 5–8: מחלקה פנימית Report עם שדה rows קבוע ובנאי ששומר אותו. / Lines 5-8: An inner Report class with a final rows field and a constructor storing it.",
+        "שורה 10: תחילת main. / Line 10: main begins.",
+        "שורות 11–12: הערה, ויצירת Report עם 1000 שורות. report היא הפניה חזקה שמחזיקה אותו בחיים. / Lines 11-12: A comment, and creating a Report with 1000 rows; report is a strong reference keeping it alive.",
+        "שורה 13: יצירת WeakReference לאותו אובייקט: צופה בלי להחזיק בחיים. / Line 13: Creating a WeakReference to the same object: observing without keeping it alive.",
+        "שורה 14: weak.get מחזיר את האובייקט כי הוא חי, ומודפס rows: 1000. / Line 14: weak.get returns the object because it is alive, printing rows: 1000.",
+        "שורות 16–17: הערה על דליפה קלאסית, ויצירת רשימה leak. / Lines 16-17: A comment on the classic leak, and creating a leak list.",
+        "שורה 18: הוספת report לרשימה: כעת גם הרשימה מחזיקה אותו בחיים. / Line 18: Adding report to the list: now the list also keeps it alive.",
+        "שורה 19: בדיקה שהאובייקט עדיין נגיש דרך weak ומודפס true. / Line 19: Checking the object is still reachable through weak, printing true.",
+        "שורה 20: clear מרוקן את הרשימה ומנתק את ההפניה שלה לאובייקט. / Line 20: clear empties the list, dropping its reference to the object.",
+        "שורה 22: report מאופס ל-null: כעת רק ההפניה החלשה נשארה, והאובייקט בר-איסוף. / Line 22: report is set to null: only the weak reference remains and the object is collectable.",
+        "שורה 23: System.gc מבקש איסוף, אבל זו בקשה בלבד ולא הבטחה לעיתוי. / Line 23: System.gc requests collection, but it is only a hint, not a timing guarantee.",
+        "שורה 24: הדפסת הסבר שההפניה החלשה עלולה להתנקות בכל רגע, בלי להבטיח מתי. / Line 24: Printing that the weak reference may clear at any time, with no timing promise.",
+        "שורות 26–27: הערה, ופתיחת Scanner על מחרוזת בתוך try-with-resources שיסגור אותו אוטומטית. / Lines 26-27: A comment, and opening a Scanner over a string in try-with-resources, which closes it automatically.",
+        "שורה 28: קריאת Dana והמספר 30 והדפסתם. / Line 28: Reading Dana and the number 30 and printing them.",
+        "שורה 29: סגירת ה-try: close רץ כאן בוודאות, גם אם הייתה חריגה. / Line 29: The try closes: close runs here guaranteed, even on exception.",
+        "שורות 30–31: סגירת main ו-Main. / Lines 30-31: main and Main close.",
       ],
     },
     cpp: {
       id: "memory-management",
       category: "Advanced",
       name: "RAII and Smart Pointers",
-      description: "C++ ties resource lifetime to scope: destructors run deterministically at scope exit, even during exception unwinding, which is RAII. unique_ptr expresses sole ownership at zero cost, shared_ptr shares ownership through a reference count, and weak_ptr observes without owning, breaking cycles. The rule of zero says prefer types that manage themselves so your class needs no destructor at all.",
+      description: "מה זה? RAII הוא העיקרון המרכזי ב-C++: קשירת חיי משאב לתחום (scope). הבנאי רוכש, ההרסן (destructor) משחרר, וההרסן רץ בדיוק ביציאה מהתחום, גם כשחריגה מתגלגלת החוצה. למה זה קיים? כי שחרור ידני נשכח בנתיבי שגיאה, ו-RAII הופך ניקוי לאוטומטי וצפוי. איזו בעיה זה פותר, ומה קורה בלי זה? קובץ או זיכרון שהוקצה לפני חריגה היה דולף. איך זה עובד? unique_ptr הוא בעלות יחידה בעלות אפס: כשהוא יוצא מהתחום האובייקט נהרס. shared_ptr משתף בעלות עם מונה הפניות, ו-weak_ptr צופה בלי להיות בעלים ושובר מעגלי בעלות שהיו דולפים. מה הייחוד? ההרס צפוי בזמן, בניגוד לאוסף זבל. כלל האפס אומר: הרכיבו חברים שמנהלים את עצמם, ואז המחלקה שלכם לא צריכה הרסן בכלל. מתי כן ומתי לא? unique_ptr כברירת מחדל, shared_ptr רק כשבעלות באמת משותפת, weak_ptr לצפייה ולשבירת מעגלים. מצביע גולמי רק לצפייה בלי בעלות.\n\nEnglish: RAII ties resource lifetime to scope: destructors run deterministically at scope exit, even during exception unwinding. unique_ptr is sole ownership at zero cost, shared_ptr shares ownership by reference count, and weak_ptr observes without owning, breaking cycles. The rule of zero: compose self-managing members and write no destructor.",
       code: `#include <iostream>
 #include <memory>
 #include <string>
@@ -1749,18 +2074,31 @@ destroy a
 destroy b
 done`,
       steps: [
-        "Lines 8-9 and 21-24: RAII: acquisition in the constructor, release in the destructor, tied to scope",
-        "Lines 9 and 24: Destructors run during exception unwinding too, so cleanup cannot be skipped",
-        "Line 22: unique_ptr is sole ownership with zero overhead; prefer it by default",
-        "Lines 14-15 and 29-31: shared_ptr counts owners; weak_ptr observes and breaks cycles",
-        "Lines 1-35: Rule of zero: compose self-managing members and write no destructor",
+        "שורות 1–3: ייבוא iostream, memory למצביעים חכמים ו-string. / Lines 1-3: Including iostream, memory for smart pointers and string.",
+        "שורה 4: using namespace std חוסך כתיבת std::. / Line 4: using namespace std avoids writing std::.",
+        "שורות 6–7: תחילת File עם שדה name. ב-struct החברים ציבוריים כברירת מחדל. / Lines 6-7: File begins with a name field; in a struct members are public by default.",
+        "שורה 8: הבנאי שומר את השם ומדפיס open עם השם: רכישת המשאב. / Line 8: The constructor stores the name and prints open with it: acquiring the resource.",
+        "שורה 9: ההרסן מדפיס close עם השם: שחרור צפוי ביציאה מהתחום. / Line 9: The destructor prints close with the name: deterministic release at scope exit.",
+        "שורה 10: סגירת File. / Line 10: File closes.",
+        "שורות 12–14: תחילת Node עם name, next שהוא shared_ptr בעלים, ו-prev שהוא weak_ptr צופה. / Lines 12-14: Node begins with name, next as an owning shared_ptr, and prev as an observing weak_ptr.",
+        "שורות 15–16: בנאי Node שומר שם, וההרסן מדפיס destroy עם השם כדי לראות מתי הוא רץ. / Lines 15-16: Node constructor stores the name and the destructor prints destroy with it, showing when it runs.",
+        "שורה 17: סגירת Node. / Line 17: Node closes.",
+        "שורה 19: תחילת main. / Line 19: main begins.",
+        "שורות 20–22: בלוק פנימי: make_unique יוצר File בשם data.txt בבעלות יחידה, מדפיס open, ואז using data.txt. / Lines 20-22: An inner block: make_unique creates a File named data.txt under sole ownership, printing open, then using data.txt.",
+        "שורה 23: סגירת הבלוק: ההרסן רץ בדיוק כאן ומדפיס close data.txt. / Line 23: The block closes: the destructor runs exactly here printing close data.txt.",
+        "שורות 25–27: בלוק שני: יצירת שני Node בשמות a ו-b בבעלות משותפת עם make_shared. / Lines 25-27: A second block: creating two Nodes named a and b with shared ownership via make_shared.",
+        "שורה 28: a->next מצביע ל-b כבעלים: מונה הבעלים של b עולה. / Line 28: a->next owns b: b owner count rises.",
+        "שורה 29: b->prev מצביע ל-a כ-weak_ptr בלבד. אם היה shared_ptr, המעגל היה מחזיק את שניהם בחיים לנצח ודולף. / Line 29: b->prev points to a as weak_ptr only; a shared_ptr there would keep both alive forever and leak.",
+        "שורות 30–31: lock הופך את ה-weak_ptr ל-shared_ptr זמני אם האובייקט חי, ומודפס b prev is a. / Lines 30-31: lock converts the weak_ptr to a temporary shared_ptr if alive, printing b prev is a.",
+        "שורה 32: סגירת הבלוק: a ו-b נהרסים ומדפיסים destroy a ואז destroy b, כי אין מעגל בעלות. / Line 32: The block closes: a and b are destroyed printing destroy a then destroy b, since there is no ownership cycle.",
+        "שורות 33–34: הדפסת done וסוף main. / Lines 33-34: Printing done and main ends.",
       ],
     },
     c: {
       id: "memory-management",
       category: "Advanced",
       name: "Manual Memory: Ownership Discipline",
-      description: "In C every malloc needs exactly one free on every path, including error paths, and the bugs are legendary: leaks, double-free, use-after-free and buffer overflows. The discipline is one clear owner per block, NULL checks after allocation, freeing in reverse order, and NULLing pointers after free. AddressSanitizer and valgrind catch what code review misses, so run them in development and CI.",
+      description: "מה זה? ב-C ניהול הזיכרון ידני: כל malloc דורש free אחד בדיוק, בכל נתיב כולל נתיבי שגיאה. בעלות (ownership) היא הכלל מי אחראי לשחרר בלוק. למה זה קיים כך? כי C נותנת שליטה מלאה בלי מנגנון אוטומטי, והמחיר הוא משמעת. איזו בעיה זה פותר, ומה קורה בלי זה? בלי משמעת בעלות הבאגים ידועים: דליפה (leak, בלוק שלא שוחרר), שחרור כפול (double-free), שימוש אחרי שחרור (use-after-free) וגלישת מאגר. איך עובדים נכון? בעלים אחד ברור לכל בלוק, בדיקת NULL אחרי הקצאה, שחרור בסדר הפוך להקצאה, ואיפוס מצביעים ל-NULL אחרי free כדי ששימוש בטעות יקרוס בקול ולא בשקט. זוג create ו-destroy עוטף את המשמעת. מה הייחוד? calloc מאפס זיכרון, realloc מגדיל, ו-free(NULL) בטוח ולא עושה כלום, מה שמקל על ניקוי חלקי. מתי כן ומתי לא? ב-C זו הדרך, אבל הריצו AddressSanitizer או valgrind בפיתוח וב-CI: הם תופסים מה שסקירת קוד מפספסת.\n\nEnglish: Every malloc needs exactly one free on every path, including error paths. The discipline is one clear owner per block, NULL checks after allocation, freeing in reverse order, and NULLing pointers after free. calloc zeroes memory and free(NULL) is safe. Run AddressSanitizer or valgrind in development and CI.",
       code: `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1811,18 +2149,36 @@ int main(void) {
       output: `Dana: 90 85 0
 freed and nulled`,
       steps: [
-        "Lines 29-33 and 43: Every allocation has one owner and exactly one free on every path",
-        "Lines 14 and 17-22: Check malloc/calloc for NULL and unwind partial construction on failure",
-        "Lines 16 and 18: calloc zeroes memory; realloc grows; free(NULL) is safe",
-        "Lines 43-44: NULL pointers after free so accidental reuse fails loudly",
-        "Lines 1-47: Build with -fsanitize=address or run valgrind to catch leaks and overflows",
+        "שורות 1–3: ייבוא stdio, stdlib ו-string ל-printf, malloc/calloc/free ו-strlen/strcpy. / Lines 1-3: Including stdio, stdlib and string for printf, malloc/calloc/free and strlen/strcpy.",
+        "שורות 5–9: הגדרת Student: name ו-scores הם בלוקים בבעלות המבנה, ו-count כמות הציונים. / Lines 5-9: Student is defined: name and scores are blocks owned by the struct, count is the number of scores.",
+        "שורות 11–12: הערה ותחילת student_create, הבנאי הידני שמקצה הכל ומנקה בכישלון. / Lines 11-12: A comment and student_create begins, the manual constructor allocating everything and unwinding on failure.",
+        "שורות 13–14: הקצאת המבנה עצמו, ואם נכשל מחזירים NULL מיד. / Lines 13-14: Allocating the struct itself; on failure return NULL immediately.",
+        "שורה 15: הקצאת מקום לשם: אורך המחרוזת ועוד 1 לתו הסיום. / Line 15: Allocating name space: string length plus 1 for the terminator.",
+        "שורה 16: calloc מקצה מערך ציונים מאופס, כך שציונים שלא נקבעו הם 0. / Line 16: calloc allocates a zeroed scores array, so unset scores are 0.",
+        "שורה 17: בדיקה אם אחת ההקצאות נכשלה. / Line 17: Checking whether either allocation failed.",
+        "שורות 18–21: ניקוי חלקי: שחרור מה שהצליח, כולל free(NULL) הבטוח, שחרור המבנה והחזרת NULL. בלי זה הייתה דליפה. / Lines 18-21: Partial cleanup: freeing what succeeded, including safe free(NULL), freeing the struct and returning NULL; without this it would leak.",
+        "שורה 22: סגירת בלוק הכישלון. / Line 22: The failure block closes.",
+        "שורה 23: העתקת השם לבלוק שהוקצה. / Line 23: Copying the name into the allocated block.",
+        "שורות 24–25: שמירת count והחזרת המצביע לקורא, שהופך לבעלים. / Lines 24-25: Storing count and returning the pointer to the caller, who becomes the owner.",
+        "שורה 26: סגירת student_create. / Line 26: student_create closes.",
+        "שורות 28–29: הערה ותחילת student_destroy, ההרסן הידני. / Lines 28-29: A comment and student_destroy begins, the manual destructor.",
+        "שורה 30: אם המצביע NULL לא עושים כלום, כמו free(NULL). / Line 30: If the pointer is NULL do nothing, like free(NULL).",
+        "שורות 31–33: שחרור בסדר הפוך: ציונים, שם, ואז המבנה עצמו. כל בלוק פעם אחת בדיוק. / Lines 31-33: Freeing in reverse order: scores, name, then the struct itself; each block exactly once.",
+        "שורה 34: סגירת student_destroy. / Line 34: student_destroy closes.",
+        "שורות 36–37: תחילת main ויצירת Student בשם Dana עם 3 ציונים. / Lines 36-37: main begins and a Student named Dana with 3 scores is created.",
+        "שורה 38: אם היצירה נכשלה יוצאים עם קוד שגיאה 1. / Line 38: If creation failed, exit with error code 1.",
+        "שורות 39–40: קביעת שני ציונים: 90 ו-85. השלישי נשאר 0 מה-calloc. / Lines 39-40: Setting two scores, 90 and 85; the third stays 0 from calloc.",
+        "שורות 41–42: הדפסת Dana: 90 85 0. / Lines 41-42: Printing Dana: 90 85 0.",
+        "שורה 43: student_destroy משחרר את הכל בדיוק פעם אחת. / Line 43: student_destroy frees everything exactly once.",
+        "שורה 44: איפוס dana ל-NULL: שימוש בטעות אחר כך יקרוס בקול במקום לקרוא זיכרון משוחרר בשקט. / Line 44: Setting dana to NULL: accidental later use crashes loudly instead of silently reading freed memory.",
+        "שורות 45–47: הדפסת freed and nulled, החזרת 0 וסגירת main. / Lines 45-47: Printing freed and nulled, returning 0 and closing main.",
       ],
     },
     csharp: {
       id: "memory-management",
       category: "Advanced",
       name: "Generational GC and IDisposable",
-      description: "The .NET garbage collector is generational and compacting: short-lived objects are collected cheaply in generation 0, survivors are promoted, and large objects get their own heap. Memory needs no manual work, but unmanaged resources (files, sockets, handles) implement IDisposable and belong in using blocks for deterministic release. Finalizers are a last-resort safety net, and WeakReference supports caches that yield under pressure.",
+      description: "מה זה? אוסף הזבל (garbage collector) של .NET הוא דורי (generational) ודוחס (compacting): אובייקטים קצרי חיים נאספים בזול בדור 0, שורדים מקודמים לדורות ותיקים, ואובייקטים גדולים מקבלים ערימה משלהם. דחיסה מזיזה שורדים יחד, אז הקצאה נשארת קפיצת מצביע מהירה. למה זה קיים? כדי שזיכרון לא ידרוש שחרור ידני, בהנחה שרוב האובייקטים מתים צעירים. איזו בעיה זה פותר, ומה קורה בלי זה? כל הקצאה הייתה דורשת שחרור ידני מדויק. איך זה עובד? אתם רק מפסיקים להחזיק הפניות. אבל משאבים לא מנוהלים כמו קבצים, חיבורים וידיות מערכת אינם זיכרון: הם מממשים IDisposable ושייכים לבלוק using לשחרור צפוי. מה הייחוד? Dispose חייב להיות אידמפוטנטי, כלומר קריאה שנייה לא עושה כלום, ו-SuppressFinalize מוותר על המפרק (finalizer) כרשת ביטחון אחרונה. WeakReference מאפשר למטמון לוותר תחת לחץ. מתי כן ומתי לא? using לכל IDisposable, בלי להסתמך על מפרקים, ובלי לקרוא GC.Collect בלי סיבה מדודה.\n\nEnglish: The .NET collector is generational and compacting: short-lived objects are collected cheaply in generation 0, survivors are promoted, and large objects get their own heap. Memory needs no manual work, but unmanaged resources implement IDisposable and belong in using blocks. Dispose must be idempotent; finalizers are a last-resort safety net.",
       code: `using System;
 using System.IO;
 
@@ -1869,11 +2225,25 @@ weak target alive now: True
 generation: 0
 Dana`,
       steps: [
-        "Lines 32-34: Generational GC collects short-lived generation 0 objects most often",
-        "Lines 1-40: Compaction moves survivors together, so allocation stays a pointer bump",
-        "Lines 9-15 and 22-26: IDisposable plus using gives deterministic release of unmanaged resources",
-        "Lines 11-14: Dispose must be idempotent and suppress the finalizer when done",
-        "Lines 28-30: WeakReference caches yield under memory pressure instead of leaking",
+        "שורות 1–2: ייבוא System ו-System.IO ל-Console ו-StringReader. / Lines 1-2: Importing System and System.IO for Console and StringReader.",
+        "שורות 4–5: תחילת Report שמממשת IDisposable, ושדה _disposed שזוכר אם כבר שוחרר. / Lines 4-5: Report begins implementing IDisposable, with a _disposed flag remembering whether it was released.",
+        "שורה 7: מאפיין Rows לקריאה בלבד עם הערך 1000. / Line 7: A read-only Rows property with value 1000.",
+        "שורות 9–11: תחילת Dispose ובדיקה: אם כבר שוחרר, חוזרים מיד. זו אידמפוטנטיות. / Lines 9-11: Dispose begins with a check: if already disposed, return immediately; that is idempotence.",
+        "שורה 12: סימון ששוחרר, כדי שקריאה שנייה לא תחזור על העבודה. / Line 12: Marking disposed so a second call does not repeat the work.",
+        "שורה 13: הדפסת הודעת שחרור כדי לראות מתי Dispose רץ. / Line 13: Printing a release message to see when Dispose runs.",
+        "שורה 14: SuppressFinalize אומר לאוסף שאין צורך במפרק, כי הניקוי כבר נעשה. / Line 14: SuppressFinalize tells the collector no finalizer is needed since cleanup is done.",
+        "שורות 15–16: סגירת Dispose ו-Report. / Lines 15-16: Dispose and Report close.",
+        "שורות 18–21: הגדרת Program ותחילת Main. / Lines 18-21: The Program class and Main entry point.",
+        "שורות 22–24: הערה, ופתיחת using עם Report חדש: Dispose ירוץ ביציאה מהבלוק בוודאות. / Lines 22-24: A comment, and a using with a new Report: Dispose runs on block exit guaranteed.",
+        "שורה 25: הדפסת rows: 1000 בתוך הבלוק, כשהמשאב עדיין תקף. / Line 25: Printing rows: 1000 inside the block while the resource is valid.",
+        "שורה 26: סגירת ה-using: כאן רץ Dispose ומדפיס את הודעת השחרור. / Line 26: The using closes: Dispose runs here printing the release message.",
+        "שורות 28–29: הערה, ויצירת WeakReference ל-Report בלי הפניה חזקה אליו. / Lines 28-29: A comment, and creating a WeakReference to a Report with no strong reference to it.",
+        "שורה 30: TryGetTarget בודק אם היעד עדיין חי ומדפיס True, כי האוסף עוד לא רץ. זה לא מובטח להמשך. / Line 30: TryGetTarget checks whether the target is still alive printing True, because collection has not run yet; this is not guaranteed to last.",
+        "שורות 32–33: הערה, ויצירת אובייקט חדש fresh. / Lines 32-33: A comment, and creating a fresh object.",
+        "שורה 34: GC.GetGeneration מחזיר 0: אובייקט חדש מתחיל בדור הצעיר ביותר. / Line 34: GC.GetGeneration returns 0: a new object starts in the youngest generation.",
+        "שורות 36–37: הערה, ו-using מקוצר על StringReader שייסגר בסוף התחום. / Lines 36-37: A comment, and a short using over a StringReader closed at scope end.",
+        "שורה 38: קריאת השורה Dana והדפסתה. / Line 38: Reading the line Dana and printing it.",
+        "שורות 39–40: סגירת Main ו-Program. / Lines 39-40: Main and Program close.",
       ],
     },
   },
@@ -1885,7 +2255,7 @@ Dana`,
       id: "concurrency-threads",
       category: "Advanced",
       name: "Threads, the GIL and Locks",
-      description: "CPython threads share memory but the Global Interpreter Lock lets only one thread execute Python bytecode at a time, so threads speed up I/O-bound work, not CPU-bound work; use multiprocessing for CPU parallelism and asyncio for massive I/O concurrency. Shared counters still race because increment is several bytecodes, so protect them with a Lock, or better, avoid shared mutable state.",
+      description: "מה זה? תהליכון (thread) הוא מסלול ביצוע בתוך תהליך, שחולק זיכרון עם תהליכונים אחרים. מקביליות (concurrency) היא טיפול בכמה דברים באותו זמן, לא בהכרח ביצוע בו-זמני על כמה ליבות. ב-CPython יש GIL, מנעול גלובלי של המפרש, שמאפשר רק לתהליכון אחד להריץ קוד פייתון בכל רגע. למה זה קיים? ה-GIL מפשט את מימוש המפרש והופך פעולות רבות לבטוחות, במחיר מקביליות CPU. איזו בעיה תהליכונים פותרים, ומה קורה בלי זה? בלי תהליכונים, המתנה לרשת או לקובץ חוסמת את כל התוכנית. עם תהליכונים, בזמן שאחד מחכה לאחרים ממשיכים, כי ההמתנה משחררת את ה-GIL. איך זה עובד כאן? ארבעה תהליכונים מגדילים מונה משותף. הגדלה היא קריאה-שינוי-כתיבה, כמה פעולות, ולכן בלי הגנה עדכונים הולכים לאיבוד גם עם GIL. Lock מבטיח שרק תהליכון אחד בקטע הקריטי בכל רגע. מה הייחוד? תהליכונים עוזרים לעבודה קשורת-קלט/פלט, לא לחישוב. מתי כן ומתי לא? threads להמתנות, multiprocessing למקביליות CPU על ליבות, asyncio להרבה חיבורי קלט/פלט בתהליכון אחד. הימנעו ממצב משותף משתנה כשאפשר.\n\nEnglish: Threads share memory, but the GIL lets only one thread execute Python bytecode at a time, so threads speed up I/O-bound work, not CPU-bound work. Increment is read-modify-write, several bytecodes, so shared counters still race and need a Lock. Use multiprocessing for CPU parallelism and asyncio for massive I/O concurrency.",
       code: `import threading
 
 counter = 0
@@ -1911,18 +2281,24 @@ print("threads help I/O waits; the GIL blocks CPU parallelism")`,
       output: `counter: 100000
 threads help I/O waits; the GIL blocks CPU parallelism`,
       steps: [
-        "Lines 3-4 and 22: Threads share memory; the GIL serializes bytecode execution in CPython",
-        "Line 22: Use threads for I/O-bound waits, multiprocessing for CPU-bound work",
-        "Lines 10-11: counter += 1 is not atomic, so unsynchronized increments lose updates",
-        "Lines 10-11 and 21: A Lock around the critical section makes the result exact",
-        "Lines 18-19: join() waits for completion; prefer concurrent.futures for task pools",
+        "שורה 1: ייבוא threading ליצירת תהליכונים ומנעולים. / Line 1: Importing threading for threads and locks.",
+        "שורה 3: מונה גלובלי counter מתחיל ב-0 ויוחלק בין התהליכונים. / Line 3: A global counter starts at 0 and will be shared between threads.",
+        "שורה 4: יצירת Lock: מנעול שרק תהליכון אחד יכול להחזיק בכל רגע. / Line 4: Creating a Lock: only one thread can hold it at a time.",
+        "שורות 7–8: תחילת increment: global מצהיר שמשנים את counter הגלובלי, לא יוצרים מקומי. / Lines 7-8: increment begins: global declares the shared counter is modified, not a local created.",
+        "שורה 9: לולאה שרצה times פעמים, כאן 25000 לכל תהליכון. / Line 9: A loop running times iterations, here 25000 per thread.",
+        "שורות 10–11: with lock נכנס לקטע קריטי: ההגדלה קורית בלי הפרעה מתהליכון אחר, והמנעול משתחרר ביציאה מהבלוק. / Lines 10-11: with lock enters the critical section: the increment happens uninterrupted and the lock releases on block exit.",
+        "שורות 14–15: יצירת רשימת ארבעה תהליכונים, כל אחד יריץ increment עם 25000. הם עוד לא התחילו. / Lines 14-15: Creating a list of four threads, each to run increment with 25000; they have not started yet.",
+        "שורות 16–17: start מפעיל כל תהליכון. מכאן הם רצים במקביל, מתחלפים על ה-GIL. / Lines 16-17: start launches each thread; from here they run concurrently, switching on the GIL.",
+        "שורות 18–19: join מחכה שכל תהליכון יסיים לפני שממשיכים, כדי שהמונה יהיה סופי. / Lines 18-19: join waits for each thread to finish before continuing, so the counter is final.",
+        "שורה 21: הדפסת counter: בדיוק 100000, ארבעה כפול 25000, בזכות המנעול. בלי מנעול התוצאה הייתה קטנה ולא צפויה. / Line 21: Printing counter: exactly 100000, four times 25000, thanks to the lock; without it the result would be smaller and unpredictable.",
+        "שורה 22: הדפסת התזכורת: תהליכונים עוזרים בהמתנות קלט/פלט, ה-GIL חוסם מקביליות חישוב. / Line 22: Printing the reminder: threads help I/O waits, the GIL blocks CPU parallelism.",
       ],
     },
     javascript: {
       id: "concurrency-threads",
       category: "Advanced",
       name: "Single Thread, Event Loop, Workers",
-      description: "JavaScript runs your code on one thread with an event loop: async operations wait elsewhere and their callbacks queue as microtasks and macrotasks, so there are no data races on shared variables, but a long synchronous loop freezes everything. Promise.all runs independent async work concurrently and preserves result order. True CPU parallelism needs Web Workers (browser) or worker_threads (Node), communicating by message passing.",
+      description: "מה זה? ב-JavaScript הקוד שלכם רץ בתהליכון אחד עם לולאת אירועים (event loop): פעולות אסינכרוניות מחכות בחוץ, וכשהן מסתיימות הקריאות החוזרות שלהן נכנסות לתור ורצות אחת אחרי השנייה. Promise הוא אובייקט שמייצג תוצאה עתידית, ו-async/await הוא תחביר נוח לחכות לו. למה זה קיים? כדי שהמתנה לרשת לא תקפיא את הממשק, בלי מורכבות של תהליכונים ומנעולים. איזו בעיה זה פותר, ומה קורה בלי זה? בלי אסינכרוניות כל בקשת רשת הייתה חוסמת את הדף. איך זה עובד? אין מרוצי נתונים על משתנים משותפים כי רק תהליכון אחד מריץ את הקוד, אבל לולאה סינכרונית ארוכה מקפיאה הכל, כולל טיימרים וממשק. Promise.all מריץ עבודות עצמאיות במקביל ושומר על סדר התוצאות לפי סדר הקלט, לא סדר הסיום. מה הייחוד? מקביליות של המתנות, לא של חישוב. מתי כן ומתי לא? Promise.all לעבודות עצמאיות, await ברצף כשתוצאה אחת תלויה בקודמתה. לחישוב כבד באמת צריך Web Worker בדפדפן או worker_threads ב-Node, שמתקשרים בהודעות.\n\nEnglish: JavaScript runs your code on one thread with an event loop: async waits happen elsewhere and callbacks queue, so there are no data races, but a long synchronous loop freezes everything. Promise.all runs independent work concurrently and preserves result order. CPU parallelism needs Web Workers or worker_threads via message passing.",
       code: `// Simulated async work: each task waits, none blocks the thread
 function fetchScore(name, delay) {
   return new Promise((resolve) =>
@@ -1952,18 +2328,25 @@ main();`,
 Tom=5
 done: no locks needed, one thread runs this code`,
       steps: [
-        "Lines 2-5 and 21: One thread runs JavaScript; the event loop schedules callbacks when waits finish",
-        "Line 21: No shared-memory races, but blocking the thread freezes UI and timers",
-        "Lines 10-16: Promise.all starts independent work together and preserves result order",
-        "Lines 18-20: Awaiting in a loop serializes work that could have run concurrently",
-        "Lines 1-24: CPU-heavy work belongs in Web Workers or Node worker_threads, via messages",
+        "שורה 1: הערה: כל משימה מחכה בלי לחסום את התהליכון. / Line 1: A comment: each task waits without blocking the thread.",
+        "שורות 2–3: תחילת fetchScore: מחזירה Promise שייפתר אחרי המתנה מדומה. / Lines 2-3: fetchScore begins: returning a Promise that resolves after a simulated wait.",
+        "שורות 4–5: setTimeout קובע טיימר של delay מילישניות, ובסיומו resolve מספק את המחרוזת שם שווה השהיה. / Lines 4-5: setTimeout sets a timer of delay milliseconds, then resolve supplies the name-equals-delay string.",
+        "שורה 7: תחילת main האסינכרונית. async מאפשר להשתמש ב-await בתוכה. / Line 7: The async main begins; async allows using await inside it.",
+        "שורה 8: הדפסת start לפני כל המתנה. / Line 8: Printing start before any waiting.",
+        "שורות 10–15: Promise.all מפעיל שלוש קריאות מיד, מחכה לכולן, ושומר סדר תוצאות לפי קלט: Dana, Noam, Maya, אף ש-Noam סיימה ראשונה. הזמן הכולל הוא האיטית ביותר, 30. / Lines 10-15: Promise.all starts three calls at once, waits for all, and keeps result order by input: Dana, Noam, Maya, though Noam finished first; total time is the slowest, 30.",
+        "שורה 16: הדפסת התוצאות בסדר הקלט. / Line 16: Printing the results in input order.",
+        "שורות 18–19: הערה, ואז await יחיד ל-Tom: כאן מחכים למשימה אחת בלבד, ברצף. / Lines 18-19: A comment, then a single await for Tom: waiting for one task sequentially.",
+        "שורה 20: הדפסת Tom=5. / Line 20: Printing Tom=5.",
+        "שורה 21: הדפסת סיום: אין צורך במנעולים כי תהליכון אחד מריץ את הקוד. / Line 21: Printing done: no locks needed because one thread runs this code.",
+        "שורה 22: סגירת main. / Line 22: main closes.",
+        "שורה 24: קריאה ל-main שמתחילה את כל התהליך. היא מחזירה Promise מיד וההמתנות ממשיכות בלולאת האירועים. / Line 24: Calling main starts everything; it returns a Promise immediately and waits continue on the event loop.",
       ],
     },
     java: {
       id: "concurrency-threads",
       category: "Advanced",
       name: "Threads, synchronized and ExecutorService",
-      description: "Java threads truly run in parallel on multiple cores, so shared mutable state needs coordination: synchronized blocks and methods provide mutual exclusion and visibility, volatile guarantees visibility without atomicity, and java.util.concurrent offers atomics, locks and thread pools. Prefer ExecutorService over raw threads, and virtual threads when tasks mostly block on I/O. counter++ without protection loses updates under contention.",
+      description: "מה זה? תהליכון (thread) ב-Java הוא מסלול ביצוע שרץ באמת במקביל על ליבות שונות וחולק זיכרון. למה זה קיים? כדי לנצל כמה ליבות לחישוב ולהמשיך לעבוד בזמן המתנה לקלט/פלט. איזו בעיה זה פותר, ומה קורה בלי זה? בלי תהליכונים תוכנית משתמשת בליבה אחת ונתקעת בכל המתנה. איך זה עובד ומה הסיכון? מצב משותף משתנה דורש תיאום: counter++ הוא קריאה-שינוי-כתיבה, ובלי הגנה עדכונים הולכים לאיבוד. synchronized נותן הדדיות (mutual exclusion, רק אחד בקטע בכל רגע) וגם נראות (visibility, כתיבות נראות לאחרים). volatile נותן נראות בלבד, לא אטומיות. AtomicInteger נותן פעולות אטומיות בלי מנעול. מה הייחוד? ExecutorService מנהל מאגר תהליכונים במקום יצירה ידנית, ו-Future מאפשר לחכות לתוצאה ולחשוף שגיאות. תהליכונים וירטואליים מתאימים למשימות שחוסמות על קלט/פלט. מתי כן ומתי לא? מאגר תהליכונים לעבודת CPU, וירטואליים להרבה המתנות, והימנעו ממצב משותף כשאפשר.\n\nEnglish: Java threads run truly in parallel, so shared mutable state needs coordination: synchronized gives mutual exclusion and visibility, volatile gives visibility without atomicity, and AtomicInteger gives lock-free atomic operations. Prefer ExecutorService over raw threads, and virtual threads for blocking I/O. Unprotected counter++ loses updates.",
       code: `import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -1995,18 +2378,33 @@ public class Main {
       output: `synchronized: 100000
 atomic: 100000`,
       steps: [
-        "Lines 15-20: Threads run truly in parallel, so unsynchronized counter++ loses updates",
-        "Line 18: synchronized gives mutual exclusion plus visibility of writes",
-        "Lines 1-28: volatile gives visibility only; it does not make compound actions atomic",
-        "Lines 19 and 26: AtomicInteger and friends provide lock-free thread-safe counters",
-        "Lines 12-14: ExecutorService manages pools; virtual threads suit blocking I/O tasks",
+        "שורות 1–3: ייבוא java.util, java.util.concurrent למאגרים ו-Future, ו-AtomicInteger. / Lines 1-3: Importing java.util, java.util.concurrent for pools and Future, and AtomicInteger.",
+        "שורה 5: תחילת Main. / Line 5: Main begins.",
+        "שורה 6: מונה plain רגיל, משותף וסטטי, שיוגן במנעול. / Line 6: A plain shared static counter, to be protected by a lock.",
+        "שורה 7: אובייקט LOCK שישמש כמנעול ל-synchronized. / Line 7: A LOCK object used as the synchronized monitor.",
+        "שורה 9: תחילת main שמצהירה throws Exception כי Future.get יכול לזרוק. / Line 9: main begins declaring throws Exception because Future.get can throw.",
+        "שורה 10: יצירת AtomicInteger שמתחיל ב-0 ומגדיל את עצמו אטומית. / Line 10: Creating an AtomicInteger starting at 0 that increments atomically.",
+        "שורות 12–13: הערה, ופתיחת ExecutorService עם מאגר של 4 תהליכונים בתוך try שיסגור אותו בסוף. / Lines 12-13: A comment, and opening an ExecutorService pool of 4 threads in a try that closes it at the end.",
+        "שורה 14: רשימת Future לאיסוף המשימות שהוגשו. / Line 14: A list of Future to collect submitted tasks.",
+        "שורה 15: לולאה של ארבע משימות. / Line 15: A loop of four tasks.",
+        "שורה 16: submit שולח משימה למאגר ומחזיר Future. הלמבדה היא גוף המשימה. / Line 16: submit sends a task to the pool returning a Future; the lambda is the task body.",
+        "שורה 17: כל משימה רצה 25000 פעמים. / Line 17: Each task loops 25000 times.",
+        "שורה 18: synchronized על LOCK מבטיח שרק תהליכון אחד מגדיל את plain בכל רגע. / Line 18: synchronized on LOCK ensures only one thread increments plain at a time.",
+        "שורה 19: incrementAndGet מגדיל את המונה האטומי בלי מנעול ובבטחה. / Line 19: incrementAndGet increments the atomic counter lock-free and safely.",
+        "שורות 20–22: סגירת הלולאה, הלמבדה וה-submit. / Lines 20-22: Closing the loop, lambda and submit.",
+        "שורה 22: סגירת לולאת ההגשה. / Line 22: The submission loop closes.",
+        "שורה 23: get על כל Future מחכה לסיום וחושף שגיאות מהמשימות. / Line 23: get on each Future waits for completion and surfaces task errors.",
+        "שורה 24: סגירת ה-try סוגרת את המאגר. / Line 24: Closing the try shuts down the pool.",
+        "שורה 25: הדפסת plain: בדיוק 100000 בזכות synchronized. / Line 25: Printing plain: exactly 100000 thanks to synchronized.",
+        "שורה 26: הדפסת המונה האטומי: גם 100000, בלי מנעול. / Line 26: Printing the atomic counter: also 100000, without a lock.",
+        "שורות 27–28: סגירת main ו-Main. / Lines 27-28: main and Main close.",
       ],
     },
     cpp: {
       id: "concurrency-threads",
       category: "Advanced",
       name: "std::thread, mutex and lock_guard",
-      description: "std::thread runs functions in parallel with shared memory, and the language makes data races undefined behavior, not just wrong answers. A mutex plus lock_guard (RAII locking) protects critical sections exception-safely, atomic<T> handles lock-free counters, and condition variables coordinate waiting. Every thread must be joined or detached before its std::thread object is destroyed, or the program terminates.",
+      description: "מה זה? std::thread מריץ פונקציה בתהליכון נפרד שחולק זיכרון ורץ באמת במקביל על ליבות. למה זה קיים? כדי לנצל כמה ליבות ולהמשיך בזמן המתנות. איזו בעיה זה פותר, ומה קורה בלי זה? תוכנית בתהליכון אחד משתמשת בליבה אחת ונתקעת בהמתנות. איך זה עובד ומה הסיכון? מרוץ נתונים (data race, שני תהליכונים ניגשים לאותו נתון בלי תיאום כשאחד כותב) הוא התנהגות לא מוגדרת ב-C++, לא רק תשובה שגויה. mutex עם lock_guard מגן על קטע קריטי בסגנון RAII: הנעילה בבנאי והשחרור בהרסן, גם בחריגה. atomic נותן מונה בלי מנעול. מה הייחוד והחובה? כל תהליכון חייב join או detach לפני שהאובייקט שלו נהרס, אחרת התוכנית מסתיימת ב-terminate. jthread של C++20 מצטרף אוטומטית. מתי כן ומתי לא? שתפו פחות: נתונים לא משתנים והעברת הודעות מונעים רוב הנעילות. condition variable מתאם המתנה לאירוע.\n\nEnglish: std::thread runs functions in parallel with shared memory, and a data race is undefined behavior, not just a wrong answer. A mutex with lock_guard protects critical sections exception-safely, atomic gives lock-free counters, and every thread must be joined or detached before destruction, or the program terminates.",
       code: `#include <atomic>
 #include <iostream>
 #include <mutex>
@@ -2042,18 +2440,30 @@ int main() {
 atomic: 100000
 hardware threads: 1`,
       steps: [
-        "Lines 9 and 15-19: A data race is undefined behavior in C++, not merely a stale value",
-        "Lines 16-18: lock_guard locks in its constructor and unlocks in its destructor",
-        "Lines 11 and 19: atomic<T> gives race-free counters without a mutex",
-        "Line 25: Join every thread (or use jthread, which joins automatically in C++20)",
-        "Lines 1-31: Share less: message passing and immutable data avoid most locking",
+        "שורות 1–5: ייבוא atomic, iostream, mutex, thread ו-vector. / Lines 1-5: Including atomic, iostream, mutex, thread and vector.",
+        "שורה 6: using namespace std חוסך כתיבת std::. / Line 6: using namespace std avoids writing std::.",
+        "שורה 8: תחילת main. / Line 8: main begins.",
+        "שורה 9: מונה plain רגיל שיוגן ב-mutex. / Line 9: A plain counter to be protected by a mutex.",
+        "שורה 10: יצירת mutex, מנעול הדדי. / Line 10: Creating a mutex, a mutual-exclusion lock.",
+        "שורה 11: מונה atomic שמתחיל ב-0 ומגדיל את עצמו בבטחה בלי מנעול. / Line 11: An atomic counter starting at 0 that increments safely without a lock.",
+        "שורה 13: הגדרת למבדת work שלוכדת הכל בהפניה עם [&], כדי לגשת למונים ולמנעול המשותפים. / Line 13: Defining the work lambda capturing everything by reference with [&], to access the shared counters and mutex.",
+        "שורה 14: כל תהליכון רץ 25000 פעמים. / Line 14: Each thread loops 25000 times.",
+        "שורות 15–18: בלוק פנימי: lock_guard נועל את ה-mutex, plain גדל ב-1, ובסגירת הבלוק ההרסן משחרר את המנעול. / Lines 15-18: An inner block: lock_guard locks the mutex, plain increments, and at block close the destructor unlocks.",
+        "שורה 19: fetch_add מגדיל את המונה האטומי ב-1 בלי מנעול ובלי מרוץ. / Line 19: fetch_add increments the atomic counter by 1 lock-free and race-free.",
+        "שורות 20–21: סגירת הלולאה והלמבדה. / Lines 20-21: Closing the loop and lambda.",
+        "שורה 23: vector של אובייקטי thread. / Line 23: A vector of thread objects.",
+        "שורה 24: יצירת ארבעה תהליכונים שמריצים את work. הם מתחילים מיד. / Line 24: Creating four threads running work; they start immediately.",
+        "שורה 25: join מחכה לכל תהליכון. חובה לפני שהאובייקטים נהרסים, אחרת terminate. / Line 25: join waits for each thread; mandatory before the objects are destroyed, otherwise terminate.",
+        "שורה 27: הדפסת plain: בדיוק 100000 בזכות ה-mutex. / Line 27: Printing plain: exactly 100000 thanks to the mutex.",
+        "שורה 28: הדפסת המונה האטומי עם load: גם 100000. / Line 28: Printing the atomic counter with load: also 100000.",
+        "שורות 29–31: הדפסה שיש חומרת מקביליות, hardware_concurrency גדול מ-0, וסוף main. / Lines 29-31: Printing that hardware concurrency exists, hardware_concurrency above 0, and main ends.",
       ],
     },
     c: {
       id: "concurrency-threads",
       category: "Advanced",
       name: "POSIX Threads and Mutexes",
-      description: "C concurrency usually means POSIX threads: pthread_create starts a thread running a function, pthread_join waits for it, and pthread_mutex protects shared data. There are no atomics in classic C (C11 added stdatomic.h), no closures, so arguments travel as a void* to a struct you own, and forgetting to join or lock is undefined behavior. Compile with -pthread.",
+      description: "מה זה? מקביליות ב-C היא בדרך כלל תהליכוני POSIX, הנקראים pthreads: pthread_create מתחיל תהליכון שמריץ פונקציה, pthread_join מחכה לו, ו-mutex מגן על נתונים משותפים. תהליכון הוא מסלול ביצוע שחולק זיכרון ורץ במקביל על ליבות. למה זה קיים? כדי לנצל כמה ליבות ולהמשיך בזמן המתנות, בלי מנגנון מובנה בשפה הקלאסית. איזו בעיה זה פותר, ומה קורה בלי זה? תוכנית בתהליכון אחד משתמשת בליבה אחת. איך זה עובד? אין סגירות (closures), אז ארגומנט עובר כ-void* למבנה שבבעלותכם וחייב לחיות יותר מהתהליכון. counter++ הוא קריאה-שינוי-כתיבה, ובלי mutex עדכונים הולכים לאיבוד. מה הייחוד והחובה? מקמפלים ומקשרים עם -pthread, בודקים ערכי החזרה של פונקציות pthread בקוד אמיתי, ו-C11 הוסיף stdatomic.h לטיפוסים אטומיים. מתי כן ומתי לא? pthreads כשבאמת צריך מקביליות ב-C; שתפו כמה שפחות מצב משתנה כדי להפחית נעילה ושגיאות.\n\nEnglish: C concurrency usually means POSIX threads: pthread_create starts a thread, pthread_join waits, and a pthread_mutex protects shared data. There are no closures, so arguments travel as void* to a struct you own that must outlive the thread. Compile with -pthread; C11 stdatomic.h adds atomic types.",
       code: `#include <pthread.h>
 #include <stdio.h>
 
@@ -2084,18 +2494,32 @@ int main(void) {
 }`,
       output: `counter: 100000`,
       steps: [
-        "Lines 7-8 and 20-21: pthread_create runs a function on a new thread; arguments pass as void*",
-        "Lines 22-23: pthread_join waits for completion and collects the return value",
-        "Lines 10-12: A mutex makes the read-modify-write of counter++ safe",
-        "Lines 19-21: The argument struct must outlive the thread that reads it",
-        "Lines 1-28: Compile and link with -pthread; C11 stdatomic.h adds atomic types",
+        "שורות 1–2: ייבוא pthread.h לתהליכונים ו-stdio להדפסה. / Lines 1-2: Including pthread.h for threads and stdio for printing.",
+        "שורה 4: מונה סטטי משותף counter שמתחיל ב-0. / Line 4: A shared static counter starting at 0.",
+        "שורה 5: mutex סטטי מאותחל במאתחל קבוע, מוכן לשימוש בלי קריאת אתחול. / Line 5: A static mutex initialized with the constant initializer, ready without an init call.",
+        "שורה 7: תחילת increment: מקבלת void* ומחזירה void*, החתימה ש-pthread דורש. / Line 7: increment begins: taking void* and returning void*, the signature pthreads require.",
+        "שורה 8: המרת הארגומנט חזרה למצביע long וקריאת הערך times, כאן 25000. / Line 8: Casting the argument back to a long pointer and reading times, here 25000.",
+        "שורה 9: לולאה של times הגדלות. / Line 9: A loop of times increments.",
+        "שורה 10: נעילת ה-mutex לפני נגיעה במונה המשותף. / Line 10: Locking the mutex before touching the shared counter.",
+        "שורה 11: הגדלת counter ב-1 בבטחה, כי רק מחזיק המנעול כאן. / Line 11: Incrementing counter by 1 safely, since only the lock holder is here.",
+        "שורה 12: שחרור ה-mutex כדי שתהליכון אחר יוכל להיכנס. / Line 12: Unlocking the mutex so another thread can enter.",
+        "שורות 13–14: סגירת הלולאה והחזרת NULL כערך סיום התהליכון. / Lines 13-14: Closing the loop and returning NULL as the thread exit value.",
+        "שורה 15: סגירת increment. / Line 15: increment closes.",
+        "שורה 17: תחילת main. / Line 17: main begins.",
+        "שורה 18: מערך של ארבעה מזהי תהליכון. / Line 18: An array of four thread identifiers.",
+        "שורה 19: times הוא 25000 ויועבר בכתובתו לכל התהליכונים. הוא חי ב-main עד שהם מסיימים. / Line 19: times is 25000 and its address is passed to all threads; it lives in main until they finish.",
+        "שורות 20–21: יצירת ארבעה תהליכונים שמריצים increment עם כתובת times. / Lines 20-21: Creating four threads running increment with the address of times.",
+        "שורות 22–23: join מחכה לכל תהליכון לפני שממשיכים, כדי שהמונה יהיה סופי ו-times לא ייעלם מוקדם. / Lines 22-23: join waits for each thread before continuing, so the counter is final and times does not vanish early.",
+        "שורה 25: הדפסת counter: בדיוק 100000 בזכות ה-mutex. / Line 25: Printing counter: exactly 100000 thanks to the mutex.",
+        "שורה 26: הריסת ה-mutex אחרי שכל התהליכונים סיימו. / Line 26: Destroying the mutex after all threads finished.",
+        "שורות 27–28: החזרת 0 וסגירת main. / Lines 27-28: Returning 0 and closing main.",
       ],
     },
     csharp: {
       id: "concurrency-threads",
       category: "Advanced",
       name: "Tasks, lock and Interlocked",
-      description: "C# concurrency centers on Task and async/await for I/O, plus the thread pool for CPU work through Task.Run and Parallel. Shared counters need lock for compound actions or Interlocked for single atomic operations, and volatile alone does not make increment safe. ConcurrentDictionary and friends provide thread-safe collections, and CancellationToken propagates cooperative cancellation.",
+      description: "מה זה? ב-C# מקביליות מתרכזת ב-Task: יחידת עבודה אסינכרונית. async/await מתאים להמתנות קלט/פלט בלי לחסום תהליכון, ו-Task.Run שולח עבודת CPU למאגר התהליכונים (thread pool). למה זה קיים? כדי שהמתנה לרשת לא תקפיא ממשק, ועבודת חישוב תנצל ליבות. איזו בעיה זה פותר, ומה קורה בלי זה? חסימת תהליכון בהמתנה מבזבזת משאב ומקפיאה ממשק. איך זה עובד ומה הסיכון? מונה משותף עדיין מתחרה: הגדלה היא קריאה-שינוי-כתיבה. lock נותן הדדיות ונראות לפעולות מורכבות, Interlocked נותן פעולה אטומית יחידה בלי מנעול, ו-volatile לבדו נותן נראות ולא הופך הגדלה לאטומית. מה הייחוד? Task.WhenAll מחכה לכולם וחושף שגיאות, ConcurrentDictionary נותן אוסף בטוח-תהליכונים, ו-CancellationToken מעביר ביטול שיתופי. מתי כן ומתי לא? async/await לקלט/פלט, Task.Run לחישוב, והימנעו ממצב משותף משתנה כשאפשר במקום לנעול בכל מקום.\n\nEnglish: Concurrency centers on Task and async/await for I/O, plus the thread pool via Task.Run for CPU work. Shared counters need lock for compound actions or Interlocked for single atomic operations; volatile alone does not make increment safe. ConcurrentDictionary provides thread-safe collections and CancellationToken propagates cancellation.",
       code: `using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -2129,61 +2553,67 @@ class Program
       output: `lock: 100000
 interlocked: 100000`,
       steps: [
-        "Lines 11 and 16: Task.Run queues CPU work on the thread pool; async/await suits I/O waits",
-        "Line 20: lock provides mutual exclusion and memory visibility for compound actions",
-        "Line 21: Interlocked performs single atomic operations without locking",
-        "Lines 1-30: volatile ensures visibility only, it does not make ++ atomic",
-        "Lines 1-30: Prefer ConcurrentDictionary and immutable data over manual locking",
+        "שורות 1–3: ייבוא System, System.Threading ל-Interlocked ו-System.Threading.Tasks ל-Task. / Lines 1-3: Importing System, System.Threading for Interlocked and System.Threading.Tasks for Task.",
+        "שורה 5: תחילת Program. / Line 5: Program begins.",
+        "שורות 7–8: שני מונים סטטיים משותפים: _plain יוגן במנעול ו-_atomic ב-Interlocked. / Lines 7-8: Two shared static counters: _plain protected by a lock and _atomic by Interlocked.",
+        "שורה 9: אובייקט Gate שישמש כמנעול ל-lock. / Line 9: A Gate object used as the lock monitor.",
+        "שורה 11: תחילת Main אסינכרונית שמחזירה Task, כדי שאפשר יהיה await בתוכה. / Line 11: An async Main returning Task, so await can be used inside.",
+        "שורה 13: מערך של ארבע משימות. / Line 13: An array of four tasks.",
+        "שורות 14–15: לולאה של ארבע משימות ופתיחת גוף הלולאה. / Lines 14-15: A loop of four tasks and its body opens.",
+        "שורות 16–17: Task.Run שולח את הלמבדה למאגר התהליכונים ומחזיר Task שנשמר במערך. / Lines 16-17: Task.Run sends the lambda to the thread pool and returns a Task stored in the array.",
+        "שורות 18–19: כל משימה רצה 25000 פעמים. / Lines 18-19: Each task loops 25000 times.",
+        "שורה 20: lock על Gate מבטיח שרק תהליכון אחד מגדיל את _plain בכל רגע. / Line 20: lock on Gate ensures only one thread increments _plain at a time.",
+        "שורה 21: Interlocked.Increment מגדיל את _atomic אטומית בלי מנעול. ref מעביר את המשתנה עצמו. / Line 21: Interlocked.Increment increments _atomic atomically without a lock; ref passes the variable itself.",
+        "שורות 22–24: סגירת הלולאה הפנימית, הלמבדה ו-Task.Run. / Lines 22-24: Closing the inner loop, lambda and Task.Run.",
+        "שורה 24: סגירת לולאת יצירת המשימות. / Line 24: The task-creation loop closes.",
+        "שורה 25: await Task.WhenAll מחכה לכל ארבע המשימות וחושף שגיאות אם היו. / Line 25: await Task.WhenAll waits for all four tasks and surfaces any errors.",
+        "שורה 27: הדפסת _plain: בדיוק 100000 בזכות lock. / Line 27: Printing _plain: exactly 100000 thanks to lock.",
+        "שורה 28: הדפסת _atomic: גם 100000, בלי מנעול. / Line 28: Printing _atomic: also 100000, without a lock.",
+        "שורות 29–30: סגירת Main ו-Program. / Lines 29-30: Main and Program close.",
       ],
     },
   },
   // ------------------------------------------------------------------
-  // lambdas-streams
+  // lambdas
   // ------------------------------------------------------------------
   {
     python: {
-      id: "lambdas-streams",
+      id: "lambdas",
       category: "Advanced",
-      name: "Lambda, Comprehensions and Functional Tools",
-      description: "Python lambdas are single-expression anonymous functions, most useful as key functions for sorted, min and max. For transforming collections, comprehensions and generator expressions are the idiomatic pipeline: readable, lazy when in parentheses, and faster than map/filter with lambdas. functools.reduce folds a sequence to one value, though a plain loop or sum is often clearer.",
-      code: `from functools import reduce
+      name: "Lambda: Anonymous Functions and Capture",
+      description: "מה זה? למבדה (lambda) היא פונקציה אנונימית קטנה בלי שם, שמוגדרת בביטוי אחד: lambda s: s[1] מקבלת s ומחזירה את האיבר השני. למה זה קיים? כי פעולות רבות צריכות פונקציה קטנה כפרמטר, למשל sorted צריך לדעת לפי מה למיין, והגדרת def מלאה לשורה אחת היא רעש. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם מגדירים פונקציית עזר בשם לכל מפתח מיון קטן, רחוק ממקום השימוש. איך זה עובד? למבדה היא אובייקט פונקציה רגיל: אפשר לשמור אותה במשתנה, להעביר אותה ולהחזיר אותה. היא לוכדת (capture) משתנים מהסביבה בהפניה למשתנה עצמו, לא עותק של ערכו, ולכן שינוי threshold אחרי היצירה משנה את תוצאת הלמבדה. מה הייחוד והמגבלה? גוף הלמבדה הוא ביטוי אחד בלבד, בלי הצהרות. זה מכוון: לוגיקה גדולה שייכת ל-def עם שם. מתי כן ומתי לא? למבדה למפתח מיון, למסנן קטן או ל-callback קצר; def כשיש כמה שורות, תיעוד או שימוש חוזר.\n\nEnglish: A lambda is a small anonymous function defined in one expression, useful as a sorting key or short callback without a named def. It is a regular function object that captures surrounding variables by reference to the variable, so later changes affect it. The body is a single expression; bigger logic deserves a named def.",
+      code: `students = [("Dana", 90), ("Noam", 70), ("Maya", 95), ("Tom", 60)]
 
-students = [("Dana", 90), ("Noam", 70), ("Maya", 95), ("Tom", 60)]
-
-# Lambda as a sorting key: by score, descending
+# Lambda as a sorting key: compare by score, descending
 by_score = sorted(students, key=lambda s: s[1], reverse=True)
-print(by_score)
+print([name for name, _ in by_score])
 
-# Comprehension pipeline: filter, then transform
-passing_names = [name for name, score in students if score >= 70]
-print(passing_names)
+# A lambda stored in a variable, capturing threshold
+threshold = 70
+is_passing = lambda score: score >= threshold
+print(is_passing(90), is_passing(60))
 
-# Generator expression: lazy, values computed on demand
-total = sum(score for _, score in students)
-print("total:", total, "average:", total / len(students))
-
-# map/filter exist, but comprehensions usually read better
-doubled = list(map(lambda s: s[1] * 2, students))
-print(doubled)
-print("product:", reduce(lambda acc, s: acc * s[1], students, 1))`,
-      output: `[('Maya', 95), ('Dana', 90), ('Noam', 70), ('Tom', 60)]
-['Dana', 'Noam', 'Maya']
-total: 315 average: 78.75
-[180, 140, 190, 120]
-product: 35910000`,
+threshold = 95
+print(is_passing(90))  # capture sees the new threshold`,
+      output: `['Maya', 'Dana', 'Noam', 'Tom']
+True False
+False`,
       steps: [
-        "Lines 6 and 18-20: Lambda is one expression; anything bigger deserves a named def",
-        "Line 6: key=lambda s: s[1] tells sorted, min and max what to compare",
-        "Line 10: List comprehensions filter and transform in one readable expression",
-        "Lines 13-15: Generator expressions are lazy and feed sum, any, all directly",
-        "Lines 14 and 20: reduce folds to one value; prefer sum or a loop when clearer",
+        "שורה 1: רשימת תלמידים כזוגות שם וציון. / Line 1: A list of students as name and score pairs.",
+        "שורות 3–4: הערה, ואז sorted עם key=lambda s: s[1] ממיין לפי הציון, האיבר השני בכל זוג, ו-reverse הופך ליורד. הלמבדה נקראת פעם לכל תלמיד כדי לחשב מפתח השוואה. / Lines 3-4: A comment, then sorted with key=lambda s: s[1] sorts by score, the second item of each pair, reversed descending; the lambda runs once per student to compute the comparison key.",
+        "שורה 5: הדפסת השמות בלבד מהרשימה הממוינת: Maya, Dana, Noam, Tom. / Line 5: Printing only the names from the sorted list: Maya, Dana, Noam, Tom.",
+        "שורות 7–8: הערה וקביעת threshold ל-70, סף המעבר. / Lines 7-8: A comment and setting threshold to 70, the passing bar.",
+        "שורה 9: יצירת למבדה is_passing שמקבלת ציון ומחזירה אם הוא לפחות threshold. היא לוכדת את המשתנה threshold עצמו. / Line 9: Creating the is_passing lambda taking a score and returning whether it reaches threshold; it captures the threshold variable itself.",
+        "שורה 10: קריאות: 90 עובר ומחזיר True, 60 נכשל ומחזיר False. / Line 10: Calls: 90 passes returning True, 60 fails returning False.",
+        "שורה 12: שינוי threshold ל-95 אחרי יצירת הלמבדה. / Line 12: Changing threshold to 95 after the lambda was created.",
+        "שורה 13: אותה קריאה is_passing(90) מחזירה כעת False, כי הלכידה רואה את הערך החדש של המשתנה. / Line 13: The same is_passing(90) call now returns False, because the capture sees the variable new value.",
       ],
     },
     javascript: {
-      id: "lambdas-streams",
+      id: "lambdas",
       category: "Advanced",
-      name: "Arrow Functions and Array Pipelines",
-      description: "Arrow functions are concise lambdas that capture this from the surrounding scope, unlike regular functions. Array methods chain into pipelines: filter keeps, map transforms, reduce folds, and sort needs a comparator for anything but strings. Each step allocates a new array, which is fine for clarity and usually fast enough; reach for a single loop when profiling says so.",
+      name: "Arrow Functions and Lexical this",
+      description: "מה זה? פונקציית חץ (arrow function) היא למבדה, פונקציה אנונימית קצרה: (a, b) => b.score - a.score מקבלת שני תלמידים ומחזירה את הפרש הציונים. למה זה קיים? כי callbacks קטנים נפוצים מאוד, למשל ב-sort, map ו-filter, ותחביר function מלא הוא רעש. איזו בעיה זה פותר, ומה קורה בלי זה? בלי חצים כל callback ארוך יותר, ובנוסף this בתוך פונקציה רגילה תלוי באופן הקריאה ומפתיע. איך זה עובד? חץ לוכד משתנים מהסביבה, וגם את this מהסביבה שבה הוגדר, מה שנקרא lexical this. לכן בתוך מתודה, חץ ב-map עדיין רואה את this של האובייקט. מה הייחוד? לחץ אין this משלו, אין arguments ואי אפשר לקרוא לו עם new כבנאי. מתי כן ומתי לא? חץ ל-callbacks ולמתודות פנימיות שצריכות this חיצוני; פונקציה רגילה למתודת אובייקט שצריכה this דינמי לפי הקורא, ולבנאים.\n\nEnglish: An arrow function is a concise lambda for callbacks in sort, map and filter. It captures variables and this lexically from where it was defined, so inside a method it still sees the object this. It has no own this or arguments and cannot be used with new; use regular functions for dynamic-this methods and constructors.",
       code: `const students = [
   { name: "Dana", score: 90 },
   { name: "Noam", score: 70 },
@@ -2191,7 +2621,306 @@ product: 35910000`,
   { name: "Tom", score: 60 },
 ];
 
-// Pipeline: filter, sort a copy, then map to names
+// Arrow comparator: descending by score, on a copy
+const byScore = [...students].sort((a, b) => b.score - a.score);
+console.log(byScore.map((s) => s.name));
+
+// Arrow stored in a variable, capturing threshold
+const threshold = 70;
+const isPassing = (score) => score >= threshold;
+console.log(isPassing(90), isPassing(60));
+
+// Arrow captures this from the surrounding method
+const team = {
+  label: "Winners",
+  announce(names) {
+    return names.map((n) => this.label + ": " + n);
+  },
+};
+console.log(team.announce(byScore.slice(0, 2).map((s) => s.name)));`,
+      output: `[ 'Maya', 'Dana', 'Noam', 'Tom' ]
+true false
+[ 'Winners: Maya', 'Winners: Dana' ]`,
+      steps: [
+        "שורות 1–6: מערך תלמידים כאובייקטים עם name ו-score. / Lines 1-6: An array of students as objects with name and score.",
+        "שורות 8–9: הערה, ואז העתקת המערך עם spread ומיון עם חץ משווה (a, b) => b.score - a.score: תוצאה שלילית אומרת a קודם, כך שהסדר יורד לפי ציון. / Lines 8-9: A comment, then copying the array with spread and sorting with the arrow comparator (a, b) => b.score - a.score: negative means a first, giving descending score order.",
+        "שורה 10: map עם חץ s => s.name מחלץ שמות ומדפיס Maya, Dana, Noam, Tom. / Line 10: map with the arrow s => s.name extracts names, printing Maya, Dana, Noam, Tom.",
+        "שורות 12–13: הערה וקביעת threshold ל-70. / Lines 12-13: A comment and setting threshold to 70.",
+        "שורה 14: חץ isPassing לוכד את threshold ומחזיר אם הציון מגיע אליו. / Line 14: The isPassing arrow captures threshold and returns whether the score reaches it.",
+        "שורה 15: קריאות: 90 מחזיר true ו-60 מחזיר false. / Line 15: Calls: 90 returns true and 60 returns false.",
+        "שורות 17–18: הערה ותחילת אובייקט team עם תווית Winners. / Lines 17-18: A comment and the team object begins with label Winners.",
+        "שורות 19–21: מתודת announce ממפה שמות עם חץ. החץ לוכד את this של announce, כלומר team, ולכן this.label עובד. פונקציה רגילה כאן הייתה מקבלת this אחר. / Lines 19-21: The announce method maps names with an arrow; the arrow captures announce this, namely team, so this.label works. A regular function here would get a different this.",
+        "שורה 22: סגירת team. / Line 22: team closes.",
+        "שורה 23: לקיחת שני הראשונים מהממוין, חילוץ שמות, והכרזה מדפיסה Winners: Maya ו-Winners: Dana. / Line 23: Taking the first two sorted, extracting names, and announce prints Winners: Maya and Winners: Dana.",
+      ],
+    },
+    java: {
+      id: "lambdas",
+      category: "Advanced",
+      name: "Lambdas, Functional Interfaces, Method References",
+      description: "מה זה? למבדה ב-Java היא מימוש קצר של ממשק פונקציונלי (functional interface), ממשק עם מתודה מופשטת אחת בדיוק, כמו Predicate לבדיקה או Function להמרה. למה זה קיים? כי לפני Java 8 כל callback דרש מחלקה אנונימית ארוכה, ופעולות כמו מיון וסינון נהיו מסורבלות. איזו בעיה זה פותר, ומה קורה בלי זה? קוד התנהגות קטן היה מתנפח לעשרות שורות. איך זה עובד? המהדר מסיק מההקשר איזה ממשק הלמבדה מממשת ומה טיפוסי הפרמטרים. הפניית מתודה (method reference) כמו Student::score היא קיצור ללמבדה שרק קוראת למתודה. Comparator.comparingInt בונה משווה ממפתח מספרי. מה הייחוד? למבדה לוכדת משתנים מקומיים רק אם הם effectively final, כלומר לא משתנים אחרי קביעה, כדי למנוע בלבול עם חיי תהליכונים. מתי כן ומתי לא? למבדה להתנהגות קטנה שמועברת כפרמטר; מחלקה עם שם כשיש מצב או כמה מתודות קשורות.\n\nEnglish: A lambda implements a functional interface, an interface with exactly one abstract method such as Predicate or Function, replacing verbose anonymous classes. Method references like Student::score shorthand lambdas that only call a method. Captured locals must be effectively final.",
+      code: `import java.util.*;
+import java.util.function.*;
+
+public class Main {
+    record Student(String name, int score) {}
+
+    public static void main(String[] args) {
+        List<Student> students = new ArrayList<>(List.of(
+            new Student("Dana", 90), new Student("Noam", 70),
+            new Student("Maya", 95), new Student("Tom", 60)));
+
+        // Method reference as the sorting key, descending
+        students.sort(Comparator.comparingInt(Student::score).reversed());
+        System.out.println(students);
+
+        // Lambda implementing Predicate: a yes/no test
+        Predicate<Student> isPassing = s -> s.score() >= 70;
+        System.out.println(isPassing.test(students.get(0)));
+        System.out.println(isPassing.test(new Student("Tom", 60)));
+
+        // Lambda implementing Function: input to output
+        Function<Student, String> label = s -> s.name() + ":" + s.score();
+        System.out.println(label.apply(students.get(0)));
+    }
+}`,
+      output: `[Student[name=Maya, score=95], Student[name=Dana, score=90], Student[name=Noam, score=70], Student[name=Tom, score=60]]
+true
+false
+Maya:95`,
+      steps: [
+        "שורות 1–2: ייבוא java.util.* ו-java.util.function ל-Predicate ו-Function. / Lines 1-2: Importing java.util.* and java.util.function for Predicate and Function.",
+        "שורה 4: תחילת Main. / Line 4: Main begins.",
+        "שורה 5: record Student עם name ו-score ומתודות קריאה אוטומטיות. / Line 5: record Student with name and score and generated accessors.",
+        "שורה 7: תחילת main. / Line 7: main begins.",
+        "שורות 8–10: רשימת תלמידים ניתנת לשינוי עם ארבעת התלמידים. / Lines 8-10: A mutable student list with the four students.",
+        "שורות 12–13: הערה, ואז מיון במקום: comparingInt עם הפניית המתודה Student::score בונה משווה לפי ציון, ו-reversed הופך ליורד. / Lines 12-13: A comment, then sorting in place: comparingInt with the method reference Student::score builds a score comparator and reversed makes it descending.",
+        "שורה 14: הדפסת הרשימה הממוינת: Maya, Dana, Noam, Tom עם ציוניהם. / Line 14: Printing the sorted list: Maya, Dana, Noam, Tom with scores.",
+        "שורות 16–17: הערה, ואז למבדה isPassing מממשת Predicate: מקבלת תלמיד ומחזירה אם ציונו לפחות 70. / Lines 16-17: A comment, then the isPassing lambda implements Predicate: taking a student and returning whether the score reaches 70.",
+        "שורה 18: test על הראשון, Maya עם 95, מחזיר true. / Line 18: test on the first, Maya with 95, returns true.",
+        "שורה 19: test על Tom עם 60 מחזיר false. / Line 19: test on Tom with 60 returns false.",
+        "שורות 21–22: הערה, ואז למבדה label מממשת Function: הופכת תלמיד למחרוזת שם נקודתיים ציון. / Lines 21-22: A comment, then the label lambda implements Function: turning a student into a name-colon-score string.",
+        "שורה 23: apply על Maya מדפיס Maya:95. / Line 23: apply on Maya prints Maya:95.",
+        "שורות 24–25: סגירת main ו-Main. / Lines 24-25: main and Main close.",
+      ],
+    },
+    cpp: {
+      id: "lambdas",
+      category: "Advanced",
+      name: "Lambdas and Captures",
+      description: "מה זה? למבדה ב-C++ היא אובייקט פונקציה אנונימי: המהדר מייצר מחלקה קטנה עם operator() והמשתנים שנלכדו כשדות. לכידה (capture) היא הדרך של הלמבדה לגשת למשתנים מהסביבה. למה זה קיים? כי אלגוריתמים כמו sort ו-accumulate צריכים מדיניות קטנה כפרמטר, והגדרת פונקציה נפרדת לכל השוואה היא רעש. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים פונקציות עזר רבות או מחלקות functor ידניות. איך זה עובד? [&] לוכד בהפניה ורואה שינויים מאוחרים, [=] לוכד לפי ערך ומצלם את הערך ביצירה, ואפשר לדייק לכל משתנה כמו [&threshold]. מה הייחוד והסיכון? לכידה בהפניה למשתנה שמת לפני קריאת הלמבדה היא הפניה תלויה (dangling) והתנהגות לא מוגדרת. למבדה גנרית עם פרמטרי auto עובדת לכמה טיפוסים. מתי כן ומתי לא? למבדה למדיניות קטנה במקום; פונקציה עם שם ללוגיקה חוזרת או ארוכה, ולכידה מפורשת במקום [&] גורף כשחיי המשתנים לא ברורים.\n\nEnglish: A lambda is an anonymous function object with captured variables as fields, used as policy for algorithms like sort. [&] captures by reference and sees later changes, [=] captures by value as a snapshot. Capturing by reference a variable that dies before the call is a dangling reference and undefined behavior.",
+      code: `#include <algorithm>
+#include <iostream>
+#include <string>
+#include <vector>
+using namespace std;
+
+struct Student { string name; int score; };
+
+int main() {
+    vector<Student> students = {{"Dana", 90}, {"Noam", 70},
+                                {"Maya", 95}, {"Tom", 60}};
+
+    // Lambda comparator: descending by score
+    sort(students.begin(), students.end(),
+         [](const Student& a, const Student& b) { return a.score > b.score; });
+    for (const Student& s : students) cout << s.name << " ";
+    cout << "\n";
+
+    // Captures: by reference sees later changes, by value snapshots
+    int threshold = 70;
+    auto by_ref = [&threshold](int score) { return score >= threshold; };
+    auto by_val = [threshold](int score) { return score >= threshold; };
+    threshold = 95;
+    cout << by_ref(90) << " " << by_val(90) << "\n";
+}`,
+      output: `Maya Dana Noam Tom 
+0 1`,
+      steps: [
+        "שורות 1–4: ייבוא algorithm ל-sort, iostream, string ו-vector. / Lines 1-4: Including algorithm for sort, iostream, string and vector.",
+        "שורה 5: using namespace std חוסך כתיבת std::. / Line 5: using namespace std avoids writing std::.",
+        "שורה 7: הגדרת Student עם name ו-score. / Line 7: Student is defined with name and score.",
+        "שורה 9: תחילת main. / Line 9: main begins.",
+        "שורות 10–11: vector של ארבעת התלמידים. / Lines 10-11: A vector of the four students.",
+        "שורות 13–15: הערה, ואז sort עם למבדת השוואה: מחזירה true כשציון a גדול מציון b, אז הסדר יורד. הסוגריים המרובעים הריקים אומרים בלי לכידה. / Lines 13-15: A comment, then sort with a comparator lambda: returning true when a score exceeds b score, giving descending order; empty brackets mean no capture.",
+        "שורות 16–17: לולאה מדפיסה Maya Dana Noam Tom ואז שורה חדשה. / Lines 16-17: A loop prints Maya Dana Noam Tom then a newline.",
+        "שורות 19–20: הערה וקביעת threshold ל-70. / Lines 19-20: A comment and setting threshold to 70.",
+        "שורה 21: by_ref לוכד את threshold בהפניה: הוא יראה את ערכו העתידי. / Line 21: by_ref captures threshold by reference: it will see its future value.",
+        "שורה 22: by_val לוכד את threshold לפי ערך: עותק של 70 נשמר בתוך הלמבדה. / Line 22: by_val captures threshold by value: a copy of 70 is stored inside the lambda.",
+        "שורה 23: שינוי threshold ל-95 אחרי יצירת שתי הלמבדות. / Line 23: Changing threshold to 95 after both lambdas were created.",
+        "שורה 24: by_ref(90) מחזיר 0 כי הסף כעת 95, ו-by_val(90) מחזיר 1 כי העותק שלו עדיין 70. / Line 24: by_ref(90) returns 0 because the bar is now 95, and by_val(90) returns 1 because its copy is still 70.",
+        "שורה 25: סוף main. / Line 25: main ends.",
+      ],
+    },
+    c: {
+      id: "lambdas",
+      category: "Advanced",
+      name: "No Lambdas: Function Pointers and Context",
+      description: "מה זה? ב-C אין למבדות ואין סגירות (closures, פונקציה שלוכדת משתני סביבה). במקום זה מעבירים התנהגות כמצביע לפונקציה (function pointer) ומצב כמצביע context מפורש מטיפוס void*. למה זה קיים? כי לפעמים פעולה כללית כמו סינון צריכה החלטה מהקורא, למשל מי עובר, ו-C לא נותנת פונקציה אנונימית. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים גרסת סינון נפרדת לכל תנאי. איך זה עובד? filter מקבלת מצביע לפונקציית תנאי (predicate) ו-context, וקוראת לתנאי על כל איבר עם ה-context. מה שהלמבדה הייתה לוכדת, כאן מעבירים ידנית, כמו threshold בכתובתו. בדיוק כך עובדים qsort ו-bsearch בספרייה הסטנדרטית. מה הייחוד והסיכון? הכל מפורש ושקוף, אבל אין בדיקת טיפוסים על ה-context: המרה שגויה קוראת זיכרון לא נכון. מתי כן ומתי לא? מצביע פונקציה ו-context כשצריך התנהגות כפרמטר ב-C, עם תיעוד ברור של טיפוס ה-context ובעלותו.\n\nEnglish: C has no lambdas or closures, so behavior travels as a function pointer and state as an explicit void* context, exactly how qsort and bsearch work. What a lambda would capture is passed by hand. It is transparent but unchecked: a wrong context cast reads the wrong memory.",
+      code: `#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct { const char *name; int score; } Student;
+
+// Predicate type: decides keep or drop, state arrives via context
+typedef int (*Predicate)(const Student *s, void *context);
+
+static int score_at_least(const Student *s, void *context) {
+    int threshold = *(int *)context;  // captured state, passed by hand
+    return s->score >= threshold;
+}
+
+static size_t filter(const Student *in, size_t n, Student *out,
+                     Predicate keep, void *context) {
+    size_t kept = 0;
+    for (size_t i = 0; i < n; i++)
+        if (keep(&in[i], context)) out[kept++] = in[i];
+    return kept;
+}
+
+int main(void) {
+    Student students[] = {{"Dana", 90}, {"Noam", 70},
+                          {"Maya", 95}, {"Tom", 60}};
+    size_t n = sizeof students / sizeof students[0];
+
+    Student passing[4];
+    int threshold = 70;
+    size_t kept = filter(students, n, passing, score_at_least, &threshold);
+    for (size_t i = 0; i < kept; i++) printf("%s ", passing[i].name);
+    printf("\nkept: %zu\n", kept);
+    return 0;
+}`,
+      output: `Dana Noam Maya 
+kept: 3`,
+      steps: [
+        "שורות 1–2: ייבוא stdio ו-stdlib. / Lines 1-2: Including stdio and stdlib.",
+        "שורה 4: הגדרת Student עם name ו-score. / Line 4: Student is defined with name and score.",
+        "שורות 6–7: הערה והגדרת טיפוס Predicate: מצביע לפונקציה שמקבלת תלמיד ו-context ומחזירה החלטה. / Lines 6-7: A comment and the Predicate type: a function pointer taking a student and context and returning a decision.",
+        "שורות 9–10: תחילת score_at_least והמרת ה-context חזרה למצביע int וקריאת threshold מתוכו. זה המצב שלמבדה הייתה לוכדת. / Lines 9-10: score_at_least begins, casting context back to an int pointer and reading threshold from it; this is the state a lambda would capture.",
+        "שורות 11–12: החזרת האם ציון התלמיד מגיע לסף, וסגירת הפונקציה. / Lines 11-12: Returning whether the student score reaches the bar, and closing the function.",
+        "שורות 14–15: תחילת filter: מערך קלט, כמות, מערך פלט, תנאי ו-context. / Lines 14-15: filter begins: input array, count, output array, predicate and context.",
+        "שורה 16: kept סופר כמה איברים עברו וגם משמש כאינדקס הכתיבה הבא בפלט. / Line 16: kept counts how many passed and doubles as the next output write index.",
+        "שורות 17–18: לולאה על הקלט: אם התנאי מאשר איבר, הוא מועתק לפלט ו-kept גדל. / Lines 17-18: A loop over input: if the predicate approves an item it is copied to output and kept grows.",
+        "שורות 19–20: החזרת כמות האיברים שעברו וסגירת filter. / Lines 19-20: Returning how many passed and closing filter.",
+        "שורה 22: תחילת main. / Line 22: main begins.",
+        "שורות 23–24: מערך ארבעת התלמידים. / Lines 23-24: An array of the four students.",
+        "שורה 25: חישוב כמות האיברים מגודל המערך חלקי גודל איבר: 4. / Line 25: Computing the element count from array size over element size: 4.",
+        "שורה 27: מערך פלט passing עם מקום לארבעה. / Line 27: An output array passing with room for four.",
+        "שורה 28: threshold הוא 70 ויועבר בכתובתו כ-context. / Line 28: threshold is 70 and will be passed by address as context.",
+        "שורה 29: קריאת filter עם score_at_least וכתובת threshold: Dana, Noam ו-Maya עוברים, Tom לא. / Line 29: Calling filter with score_at_least and the address of threshold: Dana, Noam and Maya pass, Tom does not.",
+        "שורה 30: לולאה מדפיסה Dana Noam Maya. / Line 30: A loop prints Dana Noam Maya.",
+        "שורה 31: הדפסת kept: 3. / Line 31: Printing kept: 3.",
+        "שורות 32–33: החזרת 0 וסגירת main. / Lines 32-33: Returning 0 and closing main.",
+      ],
+    },
+    csharp: {
+      id: "lambdas",
+      category: "Advanced",
+      name: "Lambdas and Delegates",
+      description: "מה זה? למבדה ב-C# היא פונקציה אנונימית קצרה כמו s => s.Score >= threshold, שהופכת ל-delegate, טיפוס שמחזיק הפניה לפונקציה עם חתימה ידועה כמו Func<Student, bool>. למה זה קיים? כי פעולות כמו סינון, מיון וספירה צריכות התנהגות קטנה כפרמטר, והגדרת מתודה בשם לכל תנאי היא רעש. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים מתודות עזר רבות רחוק ממקום השימוש. איך זה עובד? המהדר מסיק טיפוסי פרמטרים מה-delegate היעד. הלמבדה לוכדת משתנים מהסביבה בהפניה למשתנה, ולכן שינוי threshold אחרי היצירה משנה את תוצאותיה. מה הייחוד? אותה למבדה יכולה להפוך גם לעץ ביטוי (expression tree), מבנה נתונים שספק כמו EF Core מתרגם ל-SQL, כשסוג היעד דורש זאת. מתי כן ומתי לא? למבדה לתנאי ולמפתח קטנים; מתודה בשם ללוגיקה ארוכה או חוזרת, והיזהרו מלכידת משתנה לולאה שמשתנה בין קריאות.\n\nEnglish: A lambda converts to a delegate such as Func<Student, bool>, or to an expression tree that providers like EF Core translate to SQL. It captures surrounding variables by reference to the variable, so later changes affect it. Use lambdas for small predicates and keys, named methods for longer logic.",
+      code: `using System;
+using System.Collections.Generic;
+using System.Linq;
+
+record Student(string Name, int Score);
+
+class Program
+{
+    static void Main()
+    {
+        var students = new List<Student>
+        {
+            new("Dana", 90), new("Noam", 70),
+            new("Maya", 95), new("Tom", 60),
+        };
+
+        // Lambda as a sorting key
+        var byScore = students.OrderByDescending(s => s.Score)
+                              .Select(s => s.Name);
+        Console.WriteLine(string.Join(", ", byScore));
+
+        // Lambda stored in a delegate, capturing threshold
+        int threshold = 70;
+        Func<Student, bool> isPassing = s => s.Score >= threshold;
+        Console.WriteLine("passing: " + students.Count(isPassing));
+
+        threshold = 95;
+        Console.WriteLine("passing now: " + students.Count(isPassing));
+    }
+}`,
+      output: `Maya, Dana, Noam, Tom
+passing: 3
+passing now: 1`,
+      steps: [
+        "שורות 1–3: ייבוא System, Collections.Generic ו-Linq. / Lines 1-3: Importing System, Collections.Generic and Linq.",
+        "שורה 5: record Student עם Name ו-Score. / Line 5: record Student with Name and Score.",
+        "שורות 7–9: הגדרת Program ותחילת Main. / Lines 7-9: The Program class and Main entry point.",
+        "שורות 11–15: רשימת ארבעת התלמידים. / Lines 11-15: A list of the four students.",
+        "שורות 17–19: הערה, ואז OrderByDescending עם למבדת מפתח s => s.Score ממיין יורד, ו-Select עם למבדה מחלץ שמות. / Lines 17-19: A comment, then OrderByDescending with the key lambda s => s.Score sorts descending and Select with a lambda extracts names.",
+        "שורה 20: חיבור השמות בפסיקים והדפסה: Maya, Dana, Noam, Tom. / Line 20: Joining names with commas and printing Maya, Dana, Noam, Tom.",
+        "שורות 22–23: הערה וקביעת threshold ל-70. / Lines 22-23: A comment and setting threshold to 70.",
+        "שורה 24: למבדה נשמרת ב-Func<Student, bool> בשם isPassing ולוכדת את threshold. / Line 24: A lambda is stored in Func<Student, bool> named isPassing, capturing threshold.",
+        "שורה 25: Count עם הלמבדה סופר עוברים: 3. / Line 25: Count with the lambda counts passing students: 3.",
+        "שורה 27: שינוי threshold ל-95 אחרי יצירת הלמבדה. / Line 27: Changing threshold to 95 after the lambda was created.",
+        "שורה 28: אותה ספירה מחזירה כעת 1, רק Maya, כי הלכידה רואה את הערך החדש. / Line 28: The same count now returns 1, only Maya, because the capture sees the new value.",
+        "שורות 29–30: סגירת Main ו-Program. / Lines 29-30: Main and Program close.",
+      ],
+    },
+  },
+  // ------------------------------------------------------------------
+  // collection-pipelines
+  // ------------------------------------------------------------------
+  {
+    python: {
+      id: "collection-pipelines",
+      category: "Advanced",
+      name: "Comprehensions and Generator Pipelines",
+      description: "מה זה? צינור אוספים (collection pipeline) הוא שרשרת שלבים על רצף: סינון, המרה וצמצום לערך אחד. בפייתון הכלי האידיומטי הוא comprehension, ביטוי כמו [name for name, score in students if score >= 70] שבונה רשימה בלולאה ותנאי בתוך סוגריים. למה זה קיים? כי לולאות ידניות עם append חוזרות על אותו שלד ומסתירות את הכוונה. איזו בעיה זה פותר, ומה קורה בלי זה? קוד ארוך יותר וקל לטעות בו באתחול ובתנאים. איך זה עובד? comprehension ברשימה בונה הכל מיד. ביטוי מחולל (generator expression) בסוגריים עגולים עצל: ערכים מחושבים אחד אחד לפי דרישה, ולכן sum עליו לא בונה רשימת ביניים. map ו-filter קיימים אבל comprehension בדרך כלל קריא יותר. reduce מקפל רצף לערך אחד עם פונקציית צבירה. מה הייחוד? הקריאות והעצלות בלי ספרייה חיצונית. מתי כן ומתי לא? comprehension לשלב או שניים; לולאה רגילה כשהלוגיקה מסועפת או יש תופעות לוואי, כי comprehension דחוס פוגע בקריאות.\n\nEnglish: Comprehensions filter and transform in one readable expression; generator expressions are lazy and feed sum, any and all without building intermediate lists. map and filter exist but comprehensions usually read better, and reduce folds a sequence to one value. Use a plain loop when logic branches or has side effects.",
+      code: `from functools import reduce
+
+students = [("Dana", 90), ("Noam", 70), ("Maya", 95), ("Tom", 60)]
+
+# Comprehension pipeline: filter, then transform to names
+passing_names = [name for name, score in students if score >= 70]
+print(passing_names)
+
+# Generator expression: lazy, values computed on demand
+total = sum(score for _, score in students)
+print("total:", total, "average:", total / len(students))
+
+# map exists, but comprehensions usually read better
+doubled = list(map(lambda s: s[1] * 2, students))
+print(doubled)
+print("product:", reduce(lambda acc, s: acc * s[1], students, 1))`,
+      output: `['Dana', 'Noam', 'Maya']
+total: 315 average: 78.75
+[180, 140, 190, 120]
+product: 35910000`,
+      steps: [
+        "שורה 1: ייבוא reduce מ-functools לקיפול רצף לערך אחד. / Line 1: Importing reduce from functools to fold a sequence into one value.",
+        "שורה 3: רשימת תלמידים כזוגות שם וציון. / Line 3: A list of students as name and score pairs.",
+        "שורות 5–6: הערה, ואז comprehension: עוברת על הזוגות, מפרקת לשם וציון, שומרת רק ציון לפחות 70, ואוספת שמות. Tom עם 60 נופל. / Lines 5-6: A comment, then a comprehension: iterating pairs, unpacking name and score, keeping score at least 70, collecting names; Tom with 60 drops out.",
+        "שורה 7: הדפסת Dana, Noam, Maya בסדר המקורי. / Line 7: Printing Dana, Noam, Maya in original order.",
+        "שורות 9–10: הערה, ואז sum על ביטוי מחולל עצל: כל ציון מחושב ומתווסף בלי לבנות רשימת ביניים. הסכום 315. / Lines 9-10: A comment, then sum over a lazy generator expression: each score is produced and added with no intermediate list; the total is 315.",
+        "שורה 11: הדפסת הסכום והממוצע, 315 חלקי 4 שווה 78.75. / Line 11: Printing the total and average, 315 over 4 equals 78.75.",
+        "שורות 13–14: הערה, ואז map עם למבדה מכפיל כל ציון ב-2, ו-list הופך את התוצאה העצלה לרשימה. / Lines 13-14: A comment, then map with a lambda doubles each score and list materializes the lazy result.",
+        "שורה 15: הדפסת הציונים המוכפלים: 180, 140, 190, 120. / Line 15: Printing the doubled scores: 180, 140, 190, 120.",
+        "שורה 16: reduce מקפל עם מכפלה החל מ-1: 90 כפול 70 כפול 95 כפול 60 שווה 35910000. / Line 16: reduce folds with multiplication starting from 1: 90 times 70 times 95 times 60 equals 35910000.",
+      ],
+    },
+    javascript: {
+      id: "collection-pipelines",
+      category: "Advanced",
+      name: "Array Pipelines: filter, map, reduce",
+      description: "מה זה? צינור מערך הוא שרשרת מתודות: filter שומר איברים שעוברים תנאי, map ממיר כל איבר, sort ממיין, ו-reduce מקפל את הכל לערך אחד עם צובר (accumulator). למה זה קיים? כי לולאה ידנית עם משתני עזר מסתירה את הכוונה, ושרשרת מצהירה מה קורה בכל שלב. איזו בעיה זה פותר, ומה קורה בלי זה? קוד ארוך יותר עם אינדקסים ותנאים מקוננים. איך זה עובד? כל שלב מחזיר מערך חדש, חוץ מ-sort שממיין במקום ולכן כאן filter כבר יצר עותק בטוח למיון. reduce מתחיל מערך התחלתי מפורש ומעדכן צובר לכל איבר. מה הייחוד והמחיר? קריאות גבוהה, אבל כל שלב מקצה מערך ביניים. בדרך כלל זה מהיר מספיק. מתי כן ומתי לא? צינור לטרנספורמציות ברורות; לולאה יחידה כשמדידה מראה שצוואר הבקבוק כאן, או כשהלוגיקה מסועפת מדי לשרשרת.\n\nEnglish: filter keeps, map transforms, sort orders and reduce folds with an accumulator and explicit starting value. Each step allocates a new array, except sort which mutates, so filtering first gives a safe copy to sort. Pipelines read declaratively; use a single loop when profiling demands it.",
+      code: `const students = [
+  { name: "Dana", score: 90 },
+  { name: "Noam", score: 70 },
+  { name: "Maya", score: 95 },
+  { name: "Tom", score: 60 },
+];
+
+// Pipeline: filter, sort the copy, then map to names
 const passing = students
   .filter((s) => s.score >= 70)
   .sort((a, b) => b.score - a.score)
@@ -2202,33 +2931,28 @@ const total = students.reduce((sum, s) => sum + s.score, 0);
 console.log("total:", total, "average:", total / students.length);
 
 const best = students.reduce((a, b) => (b.score > a.score ? b : a));
-console.log("best:", best.name, best.score);
-
-// Arrow functions capture this lexically
-const team = {
-  label: "Winners",
-  announce(names) {
-    return names.map((n) => this.label + ": " + n);
-  },
-};
-console.log(team.announce(passing));`,
+console.log("best:", best.name, best.score);`,
       output: `[ 'Maya', 'Dana', 'Noam' ]
 total: 315 average: 78.75
-best: Maya 95
-[ 'Winners: Maya', 'Winners: Dana', 'Winners: Noam' ]`,
+best: Maya 95`,
       steps: [
-        "Lines 21-25: Arrow functions capture this from the enclosing scope",
-        "Lines 9-12 and 15: filter, map and reduce chain into readable collection pipelines",
-        "Lines 9-11: sort mutates and needs a numeric comparator; copy first if order matters",
-        "Line 15: reduce folds with an accumulator and an explicit starting value",
-        "Lines 9-15: Each pipeline step allocates; optimize only when measurements demand it",
+        "שורות 1–6: מערך תלמידים כאובייקטים עם name ו-score. / Lines 1-6: An array of students as objects with name and score.",
+        "שורות 8–9: הערה ותחילת הצינור על students. / Lines 8-9: A comment and the pipeline begins on students.",
+        "שורה 10: filter שומר רק ציון לפחות 70 ומחזיר מערך חדש בלי Tom. העותק הזה בטוח למיון במקום. / Line 10: filter keeps score at least 70 returning a new array without Tom; this copy is safe to sort in place.",
+        "שורה 11: sort עם משווה מספרי ממיין את העותק יורד לפי ציון: Maya, Dana, Noam. / Line 11: sort with a numeric comparator sorts the copy descending by score: Maya, Dana, Noam.",
+        "שורה 12: map מחלץ שמות בלבד לתוך passing. / Line 12: map extracts names only into passing.",
+        "שורה 13: הדפסת Maya, Dana, Noam. / Line 13: Printing Maya, Dana, Noam.",
+        "שורה 15: reduce עם צובר sum שמתחיל ב-0 מוסיף כל ציון ומסיים ב-315. / Line 15: reduce with accumulator sum starting at 0 adds each score ending at 315.",
+        "שורה 16: הדפסת הסכום והממוצע 78.75. / Line 16: Printing the total and average 78.75.",
+        "שורה 18: reduce בלי ערך התחלתי מתחיל מהאיבר הראשון ושומר את בעל הציון הגבוה: Maya. / Line 18: reduce without a starting value begins from the first element and keeps the highest scorer: Maya.",
+        "שורה 19: הדפסת best: Maya 95. / Line 19: Printing best: Maya 95.",
       ],
     },
     java: {
-      id: "lambdas-streams",
+      id: "collection-pipelines",
       category: "Advanced",
-      name: "Lambdas and Streams",
-      description: "A Java lambda implements a functional interface, and method references like String::length shorthand the common cases. Streams pipeline collections declaratively: intermediate operations (filter, map, sorted) are lazy and fused, a terminal operation (collect, sum, forEach) triggers the work, and a stream can be consumed only once. Prefer streams for transformation pipelines, loops for stateful logic.",
+      name: "Streams: Lazy Pipelines and Collectors",
+      description: "מה זה? Stream הוא צינור הצהרתי על אוסף: פעולות ביניים כמו filter, map ו-sorted מתארות שלבים, ופעולת סיום כמו toList, sum או collect מריצה אותם. למה זה קיים? כי לולאות ידניות עם משתני עזר מסתירות כוונה, וצינור מצהיר מה קורה. איזו בעיה זה פותר, ומה קורה בלי זה? קוד ארוך עם תנאים ואוספים זמניים. איך זה עובד? פעולות ביניים עצלות (lazy): שום דבר לא רץ עד פעולת הסיום, והשלבים מתמזגים למעבר אחד ככל האפשר. Stream הוא חד-פעמי: שימוש שני זורק IllegalStateException. Collectors בונים רשימות, מפות וסיכומים בפעולת סיום אחת, כמו partitioningBy שמחלק לשתי קבוצות לפי תנאי. מה הייחוד? Optional מייצג תוצאה שעלולה להיות ריקה, כמו max על רשימה ריקה. מתי כן ומתי לא? Stream לטרנספורמציות; לולאה ללוגיקה עם מצב, יציאות מוקדמות או תופעות לוואי.\n\nEnglish: Streams pipeline collections declaratively: intermediate operations are lazy and fused, a terminal operation triggers the work, and a stream is single-use. Collectors build lists, maps and partitions in one terminal pass, and Optional represents a possibly empty result like max of an empty list.",
       code: `import java.util.*;
 import java.util.stream.*;
 
@@ -2244,7 +2968,7 @@ public class Main {
         List<String> passing = students.stream()
             .filter(s -> s.score() >= 70)
             .sorted(Comparator.comparingInt(Student::score).reversed())
-            .map(Student::name)              // method reference
+            .map(Student::name)
             .toList();
         System.out.println(passing);
 
@@ -2256,7 +2980,7 @@ public class Main {
             .max(Comparator.comparingInt(Student::score));
         best.ifPresent(s -> System.out.println("best: " + s.name() + " " + s.score()));
 
-        // Grouping collector: one pass, map of lists
+        // Partitioning collector: one pass, map of two lists
         Map<Boolean, List<String>> split = students.stream().collect(
             Collectors.partitioningBy(s -> s.score() >= 70,
                 Collectors.mapping(Student::name, Collectors.toList())));
@@ -2268,18 +2992,32 @@ total: 315 average: 78.75
 best: Maya 95
 passing: [Dana, Noam, Maya]`,
       steps: [
-        "Lines 14 and 26: A lambda implements a functional interface such as Predicate or Function",
-        "Lines 15-16 and 20: Method references (Student::name) shorthand lambdas that just call a method",
-        "Lines 13-17: Intermediate stream operations are lazy; the terminal one runs the pipeline",
-        "Lines 1-34: A stream is single-use: reusing it throws IllegalStateException",
-        "Lines 28-31: Collectors build lists, maps and summaries in one terminal pass",
+        "שורות 1–2: ייבוא java.util.* ו-java.util.stream.* ל-Collectors. / Lines 1-2: Importing java.util.* and java.util.stream.* for Collectors.",
+        "שורה 4: תחילת Main. / Line 4: Main begins.",
+        "שורה 5: record Student עם name ו-score. / Line 5: record Student with name and score.",
+        "שורה 7: תחילת main. / Line 7: main begins.",
+        "שורות 8–10: רשימת ארבעת התלמידים הקבועה. / Lines 8-10: The fixed list of four students.",
+        "שורות 12–13: הערה ופתיחת Stream על הרשימה. עדיין שום דבר לא רץ. / Lines 12-13: A comment and opening a stream on the list; nothing runs yet.",
+        "שורה 14: filter שומר ציון לפחות 70. זו פעולת ביניים עצלה. / Line 14: filter keeps score at least 70; this is a lazy intermediate operation.",
+        "שורה 15: sorted ממיין יורד לפי ציון בעזרת משווה ממפתח מספרי והפניית מתודה. / Line 15: sorted orders descending by score using a key comparator and method reference.",
+        "שורה 16: map עם הפניית מתודה מחלץ שמות. / Line 16: map with a method reference extracts names.",
+        "שורה 17: toList היא פעולת הסיום שמריצה את כל הצינור ואוספת רשימה. / Line 17: toList is the terminal operation running the whole pipeline and collecting a list.",
+        "שורה 18: הדפסת Maya, Dana, Noam. / Line 18: Printing Maya, Dana, Noam.",
+        "שורה 20: Stream חדש, mapToInt מחלץ ציונים כמספרים פרימיטיביים ו-sum מסכם ל-315. / Line 20: A new stream; mapToInt extracts scores as primitive ints and sum totals 315.",
+        "שורות 21–22: הדפסת הסכום והממוצע. ההמרה ל-double מונעת חילוק שלמים. / Lines 21-22: Printing total and average; the double cast prevents integer division.",
+        "שורות 24–25: max מחזיר Optional עם בעל הציון הגבוה, Maya, או ריק אם הרשימה ריקה. / Lines 24-25: max returns an Optional with the highest scorer, Maya, or empty if the list is empty.",
+        "שורה 26: ifPresent מדפיס best: Maya 95 רק אם יש ערך. / Line 26: ifPresent prints best: Maya 95 only if a value exists.",
+        "שורות 28–29: הערה ופתיחת collect עם partitioningBy שמחלק לפי תנאי המעבר. / Lines 28-29: A comment and collect with partitioningBy splitting by the passing condition.",
+        "שורות 30–31: mapping מחלץ שמות בכל קבוצה ו-toList אוסף אותם. התוצאה מפה מ-true ו-false לרשימות. / Lines 30-31: mapping extracts names in each group and toList collects them; the result maps true and false to lists.",
+        "שורה 32: הדפסת קבוצת העוברים בסדר מקורי: Dana, Noam, Maya. / Line 32: Printing the passing group in original order: Dana, Noam, Maya.",
+        "שורות 33–34: סגירת main ו-Main. / Lines 33-34: main and Main close.",
       ],
     },
     cpp: {
-      id: "lambdas-streams",
+      id: "collection-pipelines",
       category: "Advanced",
-      name: "Lambdas, Algorithms and Ranges",
-      description: "C++ lambdas are anonymous function objects with explicit captures: [&] captures by reference, [=] by value, and mixing them up causes dangling references or stale copies. Standard algorithms (sort, transform, accumulate) take lambdas as policy, and C++20 ranges compose lazy views with the pipe operator, so filter and transform chains allocate nothing until consumed.",
+      name: "Ranges Views and Algorithms",
+      description: "מה זה? ranges של C++20 הם תצוגות עצלות (views) על רצף, שמתחברות בצינור עם אופרטור |. views::filter מסנן ו-views::transform ממיר, בלי לבנות מכל ביניים. למה זה קיים? כי אלגוריתמים קלאסיים עם iterators מסורבלים לשרשור, וכל שלב היה מקצה מכל חדש. איזו בעיה זה פותר, ומה קורה בלי זה? קוד ארוך עם מכלים זמניים או לולאות ידניות. איך זה עובד? התצוגה לא מחזיקה נתונים: היא מתארת איך לעבור על המקור, וערכים מחושבים כשעוברים עליה. המקור חייב לחיות כל עוד משתמשים בתצוגה. accumulate מקפל רצף לערך אחד עם פונקציית צבירה. מה הייחוד? אפס הקצאות לשלבי הצינור וקריאות של שרשרת. מתי כן ומתי לא? ranges לטרנספורמציות קריאות; לולאה כשצריך שליטה מלאה, יציאה מוקדמת או שינוי במקום, והיזהרו מתצוגה על מכל זמני שמת מיד.\n\nEnglish: C++20 ranges compose lazy views with the pipe operator: filter and transform allocate nothing until consumed, and the source must outlive the view. accumulate folds a sequence to one value. Use ranges for readable transformations and loops for full control or in-place mutation.",
       code: `#include <algorithm>
 #include <iostream>
 #include <numeric>
@@ -2294,110 +3032,96 @@ int main() {
     vector<Student> students = {{"Dana", 90}, {"Noam", 70},
                                 {"Maya", 95}, {"Tom", 60}};
 
-    // Sort with a lambda comparator, descending by score
-    sort(students.begin(), students.end(),
-         [](const Student& a, const Student& b) { return a.score > b.score; });
-    for (const Student& s : students) cout << s.name << " ";
-    cout << "\\n";
-
     // Ranges pipeline: lazy views, nothing allocated per step
     auto passing = students
         | views::filter([](const Student& s) { return s.score >= 70; })
         | views::transform([](const Student& s) { return s.name; });
     for (const string& name : passing) cout << name << " ";
-    cout << "\\n";
+    cout << "\n";
 
     int total = accumulate(students.begin(), students.end(), 0,
         [](int sum, const Student& s) { return sum + s.score; });
-    cout << "total: " << total << "\\n";
-
-    // Captures: by reference sees later changes, by value snapshots
-    int threshold = 70;
-    auto by_ref = [&threshold](int score) { return score >= threshold; };
-    auto by_val = [threshold](int score) { return score >= threshold; };
-    threshold = 95;
-    cout << by_ref(90) << " " << by_val(90) << "\\n";
+    cout << "total: " << total << "\n";
 }`,
-      output: `Maya Dana Noam Tom 
-Maya Dana Noam 
-total: 315
-0 1`,
+      output: `Dana Noam Maya 
+total: 315`,
       steps: [
-        "Lines 32-35: A lambda is a function object; captures decide what it may access",
-        "Lines 34-35: [&] captures by reference (beware dangling), [=] copies at creation",
-        "Lines 16-17 and 28-29: Algorithms like sort and accumulate take lambdas as policy parameters",
-        "Lines 21-25: Ranges views are lazy and composable with the pipe operator",
-        "Lines 1-38: Generic lambdas (auto parameters) work for several types at once",
+        "שורות 1–6: ייבוא algorithm, iostream, numeric ל-accumulate, ranges, string ו-vector. / Lines 1-6: Including algorithm, iostream, numeric for accumulate, ranges, string and vector.",
+        "שורה 7: using namespace std חוסך כתיבת std::. / Line 7: using namespace std avoids writing std::.",
+        "שורה 9: הגדרת Student עם name ו-score. / Line 9: Student is defined with name and score.",
+        "שורה 11: תחילת main. / Line 11: main begins.",
+        "שורות 12–13: vector של ארבעת התלמידים. / Lines 12-13: A vector of the four students.",
+        "שורות 15–16: הערה ותחילת צינור ranges על students. עדיין שום חישוב לא קרה. / Lines 15-16: A comment and the ranges pipeline begins on students; no computation has happened yet.",
+        "שורה 17: views::filter שומר ציון לפחות 70. זו תצוגה עצלה, לא מכל חדש. / Line 17: views::filter keeps score at least 70; this is a lazy view, not a new container.",
+        "שורה 18: views::transform ממיר כל תלמיד שעבר לשמו, עדיין בעצלות. / Line 18: views::transform converts each passing student to their name, still lazily.",
+        "שורה 19: לולאה על התצוגה מריצה את הצינור ומדפיסה Dana Noam Maya בסדר מקורי. / Line 19: Looping over the view runs the pipeline printing Dana Noam Maya in original order.",
+        "שורה 20: שורה חדשה. / Line 20: A newline.",
+        "שורות 22–23: accumulate מקפל את כל התלמידים החל מ-0: כל ציון מתווסף לצובר, והסכום 315. / Lines 22-23: accumulate folds all students starting from 0: each score adds to the accumulator, totaling 315.",
+        "שורה 24: הדפסת total: 315. / Line 24: Printing total: 315.",
+        "שורה 25: סוף main. / Line 25: main ends.",
       ],
     },
     c: {
-      id: "lambdas-streams",
+      id: "collection-pipelines",
       category: "Advanced",
-      name: "No Lambdas: Function Pointers and Callbacks",
-      description: "C has no lambdas or closures, so behavior is passed as function pointers and state travels explicitly through a context pointer. That is exactly how qsort and bsearch work, and how you build filter/map/reduce by hand: a loop, a callback, and a void* context. The pattern is verbose but transparent, and it is the foundation every other language's lambda compiles down to.",
+      name: "Filter, Map, Reduce by Hand",
+      description: "מה זה? ב-C אין צינור אוספים מובנה, אז בונים את השלבים ידנית: לולאת סינון עם תנאי, לולאת המרה שכותבת למערך פלט, וצבירה במשתנה. למה לבנות? כי לפעמים צריך לעבד מערך בשלבים ברורים, ו-C לא נותנת filter, map או reduce. איזו בעיה זה פותר, ומה קורה בלי זה? לוגיקת העיבוד מתפזרת בקוד בלי מבנה. איך זה עובד? כל שלב הוא מעבר אחד על המערך: סינון מעתיק עוברים לפלט וסופר אותם, המרה כותבת ערך מחושב לכל איבר, וצבירה מוסיפה למשתנה סכום. מה הייחוד? הכל מפורש: אתם אחראים לגודל מערכי הפלט ולבדיקת גבולות, כי אין מכל שגדל לבד. שלבים נפרדים גם אומרים מעברים נפרדים על הזיכרון. מתי כן ומתי לא? שלבים נפרדים כשהקריאות חשובה; שלבו למעבר אחד כשהביצועים נמדדו כבעיה, כי מעבר אחד נוגע בזיכרון פעם אחת.\n\nEnglish: C has no collection pipeline, so filter, map and reduce are loops by hand: filtering copies passing items to an output array, mapping writes computed values, and accumulation adds into a variable. You own output sizes and bounds checking, and separate stages mean separate passes over memory.",
       code: `#include <stdio.h>
-#include <stdlib.h>
 
 typedef struct { const char *name; int score; } Student;
-
-// Comparator callback for qsort: descending by score
-static int by_score_desc(const void *a, const void *b) {
-    const Student *x = a, *y = b;
-    return (y->score > x->score) - (y->score < x->score);
-}
-
-// Filter with a predicate callback plus explicit context (no closures)
-typedef int (*Predicate)(const Student *s, void *context);
-
-static size_t filter(const Student *in, size_t n, Student *out,
-                     Predicate keep, void *context) {
-    size_t kept = 0;
-    for (size_t i = 0; i < n; i++)
-        if (keep(&in[i], context)) out[kept++] = in[i];
-    return kept;
-}
-
-static int score_at_least(const Student *s, void *context) {
-    int threshold = *(int *)context;   // captured state, passed by hand
-    return s->score >= threshold;
-}
 
 int main(void) {
     Student students[] = {{"Dana", 90}, {"Noam", 70},
                           {"Maya", 95}, {"Tom", 60}};
     size_t n = sizeof students / sizeof students[0];
 
-    qsort(students, n, sizeof(Student), by_score_desc);
-    for (size_t i = 0; i < n; i++) printf("%s ", students[i].name);
-    printf("\\n");
-
+    // Filter stage: copy passing students to an output array
     Student passing[4];
-    int threshold = 70;
-    size_t kept = filter(students, n, passing, score_at_least, &threshold);
+    size_t kept = 0;
+    for (size_t i = 0; i < n; i++)
+        if (students[i].score >= 70) passing[kept++] = students[i];
     for (size_t i = 0; i < kept; i++) printf("%s ", passing[i].name);
-    printf("\\n");
+    printf("\n");
 
+    // Map stage: doubled scores into their own array
+    int doubled[4];
+    for (size_t i = 0; i < n; i++) doubled[i] = students[i].score * 2;
+    for (size_t i = 0; i < n; i++) printf("%d ", doubled[i]);
+    printf("\n");
+
+    // Reduce stage: fold all scores into one total
     int total = 0;
     for (size_t i = 0; i < n; i++) total += students[i].score;
-    printf("total: %d\\n", total);
+    printf("total: %d\n", total);
     return 0;
 }`,
-      output: `Maya Dana Noam Tom 
-Maya Dana Noam 
+      output: `Dana Noam Maya 
+180 140 190 120 
 total: 315`,
       steps: [
-        "Lines 7-10 and 13: Function pointers pass behavior; there are no closures to capture state",
-        "Lines 23-25 and 39: A void* context pointer carries what a lambda would have captured",
-        "Line 33: qsort and bsearch are the standard library's callback-driven algorithms",
-        "Lines 15-21: Filter, map and reduce are loops plus callbacks, built by hand",
-        "Lines 7-9: Comparators must return negative/zero/positive without subtraction overflow",
+        "שורה 1: ייבוא stdio ל-printf. / Line 1: Including stdio for printf.",
+        "שורה 3: הגדרת Student עם name ו-score. / Line 3: Student is defined with name and score.",
+        "שורה 5: תחילת main. / Line 5: main begins.",
+        "שורות 6–7: מערך ארבעת התלמידים. / Lines 6-7: An array of the four students.",
+        "שורה 8: חישוב כמות האיברים: גודל המערך חלקי גודל איבר שווה 4. / Line 8: Computing the count: array size over element size equals 4.",
+        "שורות 10–11: הערה ומערך פלט passing עם מקום לארבעה, המקסימום האפשרי. / Lines 10-11: A comment and an output array passing with room for four, the maximum possible.",
+        "שורה 12: kept סופר עוברים ומשמש כאינדקס הכתיבה הבא. / Line 12: kept counts passing items and serves as the next write index.",
+        "שורות 13–14: לולאת סינון: ציון לפחות 70 מועתק לפלט ו-kept גדל. Tom נופל. / Lines 13-14: The filter loop: score at least 70 is copied to output and kept grows; Tom drops out.",
+        "שורות 15–16: הדפסת Dana Noam Maya ושורה חדשה. / Lines 15-16: Printing Dana Noam Maya and a newline.",
+        "שורות 18–19: הערה ומערך doubled לציונים המוכפלים. / Lines 18-19: A comment and a doubled array for doubled scores.",
+        "שורה 20: לולאת המרה: כל ציון כפול 2 נכתב לאותו אינדקס בפלט. / Line 20: The map loop: each score times 2 is written to the same output index.",
+        "שורות 21–22: הדפסת 180 140 190 120 ושורה חדשה. / Lines 21-22: Printing 180 140 190 120 and a newline.",
+        "שורות 24–25: הערה ומשתנה total שמתחיל ב-0 כצובר. / Lines 24-25: A comment and total starting at 0 as the accumulator.",
+        "שורה 26: לולאת צמצום: כל ציון מתווסף ל-total, שמסיים ב-315. / Line 26: The reduce loop: each score adds into total, ending at 315.",
+        "שורה 27: הדפסת total: 315. / Line 27: Printing total: 315.",
+        "שורות 28–29: החזרת 0 וסגירת main. / Lines 28-29: Returning 0 and closing main.",
       ],
     },
     csharp: {
-      id: "lambdas-streams",
+      id: "collection-pipelines",
       category: "Advanced",
-      name: "Lambdas and LINQ Pipelines",
-      description: "C# lambdas convert to delegates (Func, Action, Predicate) or to expression trees that providers like EF Core translate to SQL. LINQ chains Where, OrderByDescending, Select and Aggregate into declarative pipelines with deferred execution: nothing runs until enumeration, and each enumeration re-runs the query, so materialize with ToList when you need a snapshot.",
+      name: "LINQ Pipelines and Deferred Execution",
+      description: "מה זה? LINQ הוא צינור הצהרתי על אוספים: Where מסנן, OrderByDescending ממיין, Select ממיר, ו-Sum, Average ו-MaxBy מצמצמים לערך. למה זה קיים? כי לולאות ידניות עם משתני עזר מסתירות כוונה, ושרשרת מצהירה מה קורה בכל שלב. איזו בעיה זה פותר, ומה קורה בלי זה? קוד ארוך עם אוספים זמניים ותנאים. איך זה עובד? הביצוע דחוי (deferred execution): בניית הצינור לא מריצה כלום, וכל מעבר על התוצאה מריץ את השאילתה מחדש על הנתונים הנוכחיים. ToList מממש תמונת מצב ברגע הקריאה. מה הייחוד והמלכודת? דחייה מאפשרת הרכבת שאילתות, אבל מעבר כפול על שאילתה יקרה או משתנה מפתיע. מתי כן ומתי לא? LINQ לטרנספורמציות קריאות וממשו עם ToList כשצריך תמונה יציבה או מעבר חוזר; לולאה ללוגיקה עם מצב ותופעות לוואי.\n\nEnglish: LINQ chains Where, OrderByDescending and Select into declarative pipelines with deferred execution: nothing runs until enumeration, and each enumeration re-runs the query, so ToList materializes a snapshot. Sum, Average and MaxBy cover common reductions.",
       code: `using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -2428,38 +3152,40 @@ class Program
 
         Student best = students.MaxBy(s => s.Score);
         Console.WriteLine("best: " + best.Name + " " + best.Score);
-
-        // Lambda stored in a delegate variable, captures included
-        int threshold = 70;
-        Func<Student, bool> isPassing = s => s.Score >= threshold;
-        Console.WriteLine("passing count: " + students.Count(isPassing));
     }
 }`,
       output: `Maya, Dana, Noam
 total: 315 average: 78.75
-best: Maya 95
-passing count: 3`,
+best: Maya 95`,
       steps: [
-        "Line 34: Lambdas become delegates, or expression trees when the target demands it",
-        "Lines 18-22 and 25: LINQ operators chain: Where filters, Select maps, Aggregate folds",
-        "Lines 17-22: Execution is deferred until enumeration; ToList materializes a snapshot",
-        "Lines 33-35: Captured variables are shared, so later changes affect the lambda",
-        "Lines 25-29: MaxBy, Sum and Average cover common reductions without manual loops",
+        "שורות 1–3: ייבוא System, Collections.Generic ו-Linq. / Lines 1-3: Importing System, Collections.Generic and Linq.",
+        "שורה 5: record Student עם Name ו-Score. / Line 5: record Student with Name and Score.",
+        "שורות 7–9: הגדרת Program ותחילת Main. / Lines 7-9: The Program class and Main entry point.",
+        "שורות 11–15: רשימת ארבעת התלמידים. / Lines 11-15: A list of the four students.",
+        "שורות 17–18: הערה ותחילת הצינור על students. עדיין שום דבר לא רץ. / Lines 17-18: A comment and the pipeline begins on students; nothing runs yet.",
+        "שורה 19: Where שומר ציון לפחות 70. / Line 19: Where keeps score at least 70.",
+        "שורה 20: OrderByDescending ממיין יורד לפי ציון. מיון LINQ יציב ולא משנה את המקור. / Line 20: OrderByDescending sorts descending by score; LINQ ordering is stable and does not mutate the source.",
+        "שורה 21: Select מחלץ שמות בלבד. / Line 21: Select extracts names only.",
+        "שורה 22: ToList מריץ את כל הצינור כעת ומממש רשימת תמונת מצב. / Line 22: ToList runs the whole pipeline now and materializes a snapshot list.",
+        "שורה 23: חיבור והדפסה: Maya, Dana, Noam. / Line 23: Joining and printing Maya, Dana, Noam.",
+        "שורה 25: Sum עם למבדת ציון מסכם ל-315. / Line 25: Sum with a score lambda totals 315.",
+        "שורות 26–27: הדפסת הסכום והממוצע מ-Average: 78.75. / Lines 26-27: Printing the total and the Average result 78.75.",
+        "שורה 29: MaxBy מחזיר את בעל הציון הגבוה, Maya. / Line 29: MaxBy returns the highest scorer, Maya.",
+        "שורה 30: הדפסת best: Maya 95. / Line 30: Printing best: Maya 95.",
+        "שורות 31–32: סגירת Main ו-Program. / Lines 31-32: Main and Program close.",
       ],
     },
   },
   // ------------------------------------------------------------------
-  // sorting-custom-comparators
+  // custom-sorting
   // ------------------------------------------------------------------
   {
     python: {
-      id: "sorting-custom-comparators",
+      id: "custom-sorting",
       category: "Sorting & Searching",
-      name: "Custom Sort Keys and Binary Search",
-      description: "Python sorts by a key function instead of a comparator: return a tuple to sort by several fields, negate numbers for descending, and rely on sort stability to keep equal elements in original order. Timsort is O(n log n) worst case and near O(n) on partly sorted data. The bisect module binary-searches a sorted list in O(log n), and insort keeps it sorted on insertion.",
-      code: `import bisect
-
-students = [("Dana", 90), ("Noam", 70), ("Maya", 90), ("Tom", 60)]
+      name: "Custom Sort Keys and Stability",
+      description: "מה זה? מיון מותאם הוא סידור איברים לפי כלל שאתם קובעים, לא רק מהקטן לגדול. בפייתון עושים זאת עם פונקציית מפתח (key function) שמחשבת לכל איבר את ערך ההשוואה. למה זה קיים? כי נתונים אמיתיים ממוינים לפי ציון, שם, תאריך או שילוב שלהם. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים אלגוריתם מיון ידני או ממיינים כמה פעמים בסדר מבלבל. איך זה עובד? המפתח מחושב פעם אחת לכל איבר. tuple כמפתח ממיין שדה אחרי שדה, ושלילת מספר הופכת אותו ליורד. המיון יציב (stable): איברים שווי מפתח שומרים על סדרם המקורי. האלגוריתם Timsort הוא O(n log n) במקרה הגרוע וכמעט O(n) על נתונים ממוינים חלקית. מה הייחוד? אין משווה (comparator) בפייתון המודרנית, רק מפתח, וזה מונע שגיאות עקביות. מתי כן ומתי לא? sorted כשצריך רשימה חדשה בלי לשנות מקור, sort במקום כשהמקור לא חשוב. למיון לפי מחרוזת יורדת אי אפשר לשלול, אז ממיינים בשלבים מהמפתח האחרון לראשון בעזרת היציבות.\n\nEnglish: Python sorts by a key function computed once per element: tuples sort field by field and negating a number makes it descending. Sorting is stable, so equal keys keep original order. Timsort is O(n log n) worst case and near O(n) on partly sorted data. Use sorted for a new list, sort in place otherwise.",
+      code: `students = [("Dana", 90), ("Noam", 70), ("Maya", 90), ("Tom", 60)]
 
 # Key tuple: score descending (negated), then name ascending
 ranked = sorted(students, key=lambda s: (-s[1], s[0]))
@@ -2467,35 +3193,22 @@ print(ranked)
 
 # Stability: equal scores keep their original relative order
 by_score_only = sorted(students, key=lambda s: -s[1])
-print([name for name, _ in by_score_only])
-
-scores = sorted(score for _, score in students)
-print(scores)
-pos = bisect.bisect_left(scores, 90)   # first slot where 90 belongs
-print("first 90 at:", pos)
-print("contains 70:", scores[bisect.bisect_left(scores, 70)] == 70)
-
-bisect.insort(scores, 80)              # insert keeping sorted order
-print(scores)`,
+print([name for name, _ in by_score_only])`,
       output: `[('Dana', 90), ('Maya', 90), ('Noam', 70), ('Tom', 60)]
-['Dana', 'Maya', 'Noam', 'Tom']
-[60, 70, 90, 90]
-first 90 at: 2
-contains 70: True
-[60, 70, 80, 90, 90]`,
+['Dana', 'Maya', 'Noam', 'Tom']`,
       steps: [
-        "Line 6: A key function computes what to compare, once per element",
-        "Lines 5-6: Tuples sort field by field; negate a number for descending order",
-        "Lines 9-11: Sorting is stable: equal keys keep their original relative order",
-        "Lines 15-17: bisect binary-searches a sorted list in O(log n) comparisons",
-        "Line 19: insort inserts in position, but the shift itself is still O(n)",
+        "שורה 1: רשימת תלמידים כזוגות שם וציון. שימו לב ש-Dana לפני Maya ושניהם 90. / Line 1: A list of students as name and score pairs; note Dana is before Maya and both have 90.",
+        "שורות 3–4: הערה, ואז sorted עם מפתח tuple: מינוס ציון למיון יורד, ואז שם עולה לשבירת שוויון. Dana ו-Maya שתיהן 90, אז השם קובע: Dana קודם. / Lines 3-4: A comment, then sorted with a tuple key: negated score descending, then name ascending to break ties; Dana and Maya both have 90 so name decides, Dana first.",
+        "שורה 5: הדפסת הדירוג: Dana, Maya, Noam, Tom עם ציונים. / Line 5: Printing the ranking: Dana, Maya, Noam, Tom with scores.",
+        "שורות 7–8: הערה, ואז מיון לפי ציון בלבד בלי שובר שוויון. / Lines 7-8: A comment, then sorting by score only with no tie-breaker.",
+        "שורה 9: הדפסת שמות: Dana לפני Maya כי המיון יציב ושמר את הסדר המקורי של שווי הציון. / Line 9: Printing names: Dana before Maya because stable sorting kept the original order of equal scores.",
       ],
     },
     javascript: {
-      id: "sorting-custom-comparators",
+      id: "custom-sorting",
       category: "Sorting & Searching",
-      name: "Comparators and Binary Search",
-      description: "JavaScript sort takes a comparator returning negative, zero or positive; returning a boolean or forgetting the comparator are the classic bugs, since the default compares string conversions. Modern engines sort stably. There is no built-in binary search, so write it over a sorted array for O(log n) lookups, and copy before sorting when the original order must survive.",
+      name: "Comparators and Stable Sort",
+      description: "מה זה? משווה (comparator) הוא פונקציה שמקבלת שני איברים ומחזירה מספר שלילי אם הראשון קודם, אפס אם שווים בסדר, וחיובי אם השני קודם. למה זה קיים? כי מיון מספרים, תלמידים לפי ציון או תאריכים דורש כלל סדר שהמנוע לא יכול לנחש. איזו בעיה זה פותר, ומה קורה בלי זה? ברירת המחדל של sort ממירה למחרוזות, אז [10, 9, 100] מתמיין כ-[10, 100, 9], באג קלאסי. איך זה עובד? למספרים מחזירים a - b לעולה או b - a ליורד. שרשור קריטריונים עם || עובד כי אפס הוא falsy ועובר לקריטריון הבא. מיון המנועים המודרניים יציב: שווי סדר שומרים סדר מקורי. מה הייחוד והמלכודת? החזרת boolean מהמשווה היא באג, ו-sort ממיין במקום ומשנה את המקור. מתי כן ומתי לא? העתיקו עם spread לפני מיון כשהסדר המקורי חשוב, והשתמשו ב-localeCompare למחרוזות בשפה של המשתמש.\n\nEnglish: A comparator returns negative, zero or positive; returning a boolean or omitting it are classic bugs, since the default sort compares string conversions. Chain criteria with || because zero is falsy. Modern engines sort stably, and sort mutates in place, so copy first when original order must survive.",
       code: `const students = [
   { name: "Dana", score: 90 },
   { name: "Noam", score: 70 },
@@ -2509,43 +3222,24 @@ const ranked = [...students].sort((a, b) =>
 console.log(ranked.map((s) => s.name + ":" + s.score));
 
 console.log([10, 9, 100].sort());            // default: string order
-console.log([10, 9, 100].sort((a, b) => a - b)); // numeric comparator
-
-// Binary search over a sorted array: O(log n)
-function binarySearch(sorted, target) {
-  let lo = 0, hi = sorted.length - 1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (sorted[mid] === target) return mid;
-    if (sorted[mid] < target) lo = mid + 1;
-    else hi = mid - 1;
-  }
-  return -1;
-}
-
-const scores = students.map((s) => s.score).sort((a, b) => a - b);
-console.log(scores);
-console.log("index of 70:", binarySearch(scores, 70));
-console.log("index of 55:", binarySearch(scores, 55));`,
+console.log([10, 9, 100].sort((a, b) => a - b)); // numeric comparator`,
       output: `[ 'Dana:90', 'Maya:90', 'Noam:70', 'Tom:60' ]
 [ 10, 100, 9 ]
-[ 9, 10, 100 ]
-[ 60, 70, 90, 90 ]
-index of 70: 1
-index of 55: -1`,
+[ 9, 10, 100 ]`,
       steps: [
-        "Lines 9-10: A comparator returns negative, zero or positive, never a boolean",
-        "Lines 9-10: Chain criteria with || : first nonzero comparison decides",
-        "Lines 13-14: The default sort compares strings, so numbers need (a, b) => a - b",
-        "Line 9: sort mutates in place; spread-copy first to preserve the original",
-        "Lines 17-26 and 28: Binary search halves the range each step, but requires sorted input",
+        "שורות 1–6: מערך תלמידים כאובייקטים. Dana לפני Maya ושניהם 90. / Lines 1-6: An array of student objects; Dana is before Maya and both have 90.",
+        "שורות 8–9: הערה, ואז העתקת המערך עם spread כדי לא לשנות מקור, ומיון העותק. / Lines 8-9: A comment, then copying the array with spread to preserve the original and sorting the copy.",
+        "שורה 10: המשווה: הפרש ציונים יורד, ואם אפס אז localeCompare על שמות עולה. כך Dana קודמת ל-Maya בשוויון. / Line 10: The comparator: descending score difference, and if zero then localeCompare on names ascending, so Dana precedes Maya on the tie.",
+        "שורה 11: map בונה מחרוזות שם נקודתיים ציון ומדפיס את הדירוג. / Line 11: map builds name-colon-score strings and prints the ranking.",
+        "שורה 13: מיון בלי משווה משווה כמחרוזות: 10, 100, 9. / Line 13: Sorting without a comparator compares as strings: 10, 100, 9.",
+        "שורה 14: מיון עם (a, b) => a - b נותן סדר מספרי נכון: 9, 10, 100. / Line 14: Sorting with (a, b) => a - b gives correct numeric order: 9, 10, 100.",
       ],
     },
     java: {
-      id: "sorting-custom-comparators",
+      id: "custom-sorting",
       category: "Sorting & Searching",
-      name: "Comparator Chains and Binary Search",
-      description: "Java comparators compose: Comparator.comparing extracts a key, reversed flips it, thenComparing breaks ties, and comparingInt avoids boxing. List.sort is stable for objects, while Arrays.sort on primitives uses a fast dual-pivot quicksort that is not stable. Collections.binarySearch needs the list sorted by the same comparator and returns a negative insertion point when the value is absent.",
+      name: "Comparator Chains",
+      description: "מה זה? Comparator ב-Java הוא אובייקט שמגדיר סדר: comparing מחלץ מפתח, reversed הופך כיוון, ו-thenComparing שובר שוויון בקריטריון הבא. למה זה קיים? כי מיון לפי ציון ואז שם, או לפי תאריך יורד, דורש כלל מורכב שהטיפוס עצמו לא מגדיר. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים compare ידני ארוך ומועד לשגיאות סימן. איך זה עובד? comparingInt נמנע מעטיפת מספרים באובייקטים. סדר טבעי (natural ordering) הוא הסדר שהטיפוס מגדיר בעצמו דרך Comparable, כמו מחרוזות אלפביתית. מה הייחוד? List.sort יציב לאובייקטים, בעוד Arrays.sort על פרימיטיבים מהיר יותר אבל לא יציב. מתי כן ומתי לא? שרשרת Comparator לקריטריונים מרובים וקריאים; סדר טבעי כשיש סדר אחד מובן מאליו לטיפוס.\n\nEnglish: Comparators compose: comparing extracts a key, reversed flips it, thenComparing breaks ties, and comparingInt avoids boxing. List.sort is stable for objects while primitive Arrays.sort is faster but not stable. Natural ordering is the type own Comparable order, like strings alphabetically.",
       code: `import java.util.*;
 
 public class Main {
@@ -2563,37 +3257,36 @@ public class Main {
         students.sort(ranking);
         System.out.println(students);
 
-        List<Integer> scores = new ArrayList<>(List.of(90, 70, 90, 60));
-        Collections.sort(scores);
-        System.out.println(scores);
-        System.out.println("index of 70: " + Collections.binarySearch(scores, 70));
-        int missing = Collections.binarySearch(scores, 55);
-        System.out.println("55 absent, insertion point: " + (-missing - 1));
-
-        // Natural ordering needs Comparable; strings already have it
+        // Natural ordering: strings already know alphabetical order
         List<String> names = new ArrayList<>(List.of("Noam", "Dana", "Maya"));
         Collections.sort(names);
         System.out.println(names);
     }
 }`,
       output: `[Student[name=Dana, score=90], Student[name=Maya, score=90], Student[name=Noam, score=70], Student[name=Tom, score=60]]
-[60, 70, 90, 90]
-index of 70: 1
-55 absent, insertion point: 0
 [Dana, Maya, Noam]`,
       steps: [
-        "Lines 12-15: Comparator.comparing extracts keys; reversed and thenComparing compose",
-        "Line 13: comparingInt and friends avoid boxing primitive keys",
-        "Line 15: List.sort is stable; primitive Arrays.sort is faster but not stable",
-        "Lines 19-21: binarySearch requires the same ordering used to sort the list",
-        "Lines 22-23: A negative result encodes the insertion point: -result - 1",
+        "שורה 1: ייבוא java.util.*. / Line 1: Importing java.util.*.",
+        "שורה 3: תחילת Main. / Line 3: Main begins.",
+        "שורה 4: record Student עם name ו-score. / Line 4: record Student with name and score.",
+        "שורה 6: תחילת main. / Line 6: main begins.",
+        "שורות 7–9: רשימת תלמידים ניתנת לשינוי. Dana לפני Maya ושניהם 90. / Lines 7-9: A mutable student list; Dana is before Maya and both have 90.",
+        "שורות 11–12: הערה ותחילת בניית שרשרת המשווה ranking. / Lines 11-12: A comment and building the ranking comparator chain begins.",
+        "שורה 13: comparingInt עם Student::score בונה משווה לפי ציון, ו-reversed הופך ליורד. / Line 13: comparingInt with Student::score builds a score comparator and reversed makes it descending.",
+        "שורה 14: thenComparing עם Student::name שובר שוויון ציון לפי שם עולה, אז Dana קודמת ל-Maya. / Line 14: thenComparing with Student::name breaks score ties by ascending name, so Dana precedes Maya.",
+        "שורה 15: sort ממיין את הרשימה במקום לפי ranking. / Line 15: sort sorts the list in place by ranking.",
+        "שורה 16: הדפסת הדירוג: Dana, Maya, Noam, Tom. / Line 16: Printing the ranking: Dana, Maya, Noam, Tom.",
+        "שורות 18–19: הערה ורשימת שמות לא ממוינת. / Lines 18-19: A comment and an unsorted name list.",
+        "שורה 20: Collections.sort בלי משווה משתמש בסדר הטבעי האלפביתי של מחרוזות. / Line 20: Collections.sort without a comparator uses the natural alphabetical order of strings.",
+        "שורה 21: הדפסת Dana, Maya, Noam. / Line 21: Printing Dana, Maya, Noam.",
+        "שורות 22–23: סגירת main ו-Main. / Lines 22-23: main and Main close.",
       ],
     },
     cpp: {
-      id: "sorting-custom-comparators",
+      id: "custom-sorting",
       category: "Sorting & Searching",
-      name: "std::sort, stable_sort and lower_bound",
-      description: "std::sort is an introsort, O(n log n) average and worst case, but not stable; stable_sort preserves the order of equal elements at some memory cost. Comparators must define a strict weak ordering, returning a < b style results, because returning <= breaks the algorithm's assumptions and can crash. lower_bound and binary_search search sorted ranges in O(log n).",
+      name: "std::sort and Strict Weak Ordering",
+      description: "מה זה? std::sort ממיין רצף לפי משווה (comparator) שמחזיר true אם האיבר הראשון צריך לבוא לפני השני. למה זה קיים? כי סדר מותאם, כמו ציון יורד ואז שם עולה, דורש כלל שהאלגוריתם לא יכול לנחש. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים מיון ידני איטי או שגוי. איך זה עובד? האלגוריתם הוא introsort, שילוב quicksort עם גיבוי heapsort ו-insertion, ב-O(n log n) בממוצע ובמקרה הגרוע, אבל לא יציב: שווי סדר עלולים להתחלף. stable_sort שומר סדר מקורי של שווים במחיר זיכרון נוסף. מה הייחוד והחובה? המשווה חייב להגדיר סדר חלש קפדני (strict weak ordering): החזרת a <= b שוברת את הנחות האלגוריתם ועלולה לקרוס, כי איבר לא יכול להיות לפני עצמו. מתי כן ומתי לא? sort כברירת מחדל, stable_sort כשהסדר המקורי של שווים משמעותי, למשל מיון שני על תוצאת מיון ראשון.\n\nEnglish: std::sort is introsort, O(n log n) average and worst case, but not stable; stable_sort preserves equal order at memory cost. Comparators must define a strict weak ordering with a < b style results, because returning a <= b breaks the algorithm assumptions and can crash.",
       code: `#include <algorithm>
 #include <iostream>
 #include <string>
@@ -2613,39 +3306,39 @@ int main() {
              return a.name < b.name;
          });
     for (const Student& s : students) cout << s.name << ":" << s.score << " ";
-    cout << "\\n";
+    cout << "\n";
 
     vector<int> scores = {90, 70, 90, 60};
     sort(scores.begin(), scores.end());
     for (int s : scores) cout << s << " ";
-    cout << "\\n";
-
-    auto it = lower_bound(scores.begin(), scores.end(), 90);
-    cout << "first 90 at: " << (it - scores.begin()) << "\\n";
-    cout << "contains 70: " << binary_search(scores.begin(), scores.end(), 70)
-         << "\\n";
-    cout << "contains 55: " << binary_search(scores.begin(), scores.end(), 55)
-         << "\\n";
+    cout << "\n";
     // Comparator rule: strict weak ordering, never return a <= b
 }`,
       output: `Dana:90 Maya:90 Noam:70 Tom:60 
-60 70 90 90 
-first 90 at: 2
-contains 70: 1
-contains 55: 0`,
+60 70 90 90 `,
       steps: [
-        "Line 14: std::sort is introsort: quicksort with heapsort and insertion fallbacks",
-        "Lines 1-34: stable_sort keeps equal elements in original order, using extra memory",
-        "Lines 14-18 and 33: Comparators must be strict weak orderings: a < b, never a <= b",
-        "Lines 27-28: lower_bound finds the first position where a value could be inserted",
-        "Lines 29-32: binary_search answers membership in O(log n) on a sorted range",
+        "שורות 1–4: ייבוא algorithm, iostream, string ו-vector. / Lines 1-4: Including algorithm, iostream, string and vector.",
+        "שורה 5: using namespace std חוסך כתיבת std::. / Line 5: using namespace std avoids writing std::.",
+        "שורה 7: הגדרת Student עם name ו-score. / Line 7: Student is defined with name and score.",
+        "שורה 9: תחילת main. / Line 9: main begins.",
+        "שורות 10–11: vector של ארבעת התלמידים. / Lines 10-11: A vector of the four students.",
+        "שורות 13–14: הערה וקריאת sort על כל ה-vector עם למבדת משווה. / Lines 13-14: A comment and calling sort over the whole vector with a comparator lambda.",
+        "שורה 15: הלמבדה מקבלת שני תלמידים בהפניה קבועה, בלי העתקה. / Line 15: The lambda takes two students by const reference, without copying.",
+        "שורה 16: אם הציונים שונים, הגבוה קודם: סדר יורד. / Line 16: If scores differ, the higher comes first: descending order.",
+        "שורה 17: בשוויון ציון, השם הקטן אלפביתית קודם, אז Dana לפני Maya. / Line 17: On a score tie, the alphabetically smaller name comes first, so Dana before Maya.",
+        "שורה 18: סגירת הלמבדה וקריאת sort. / Line 18: Closing the lambda and the sort call.",
+        "שורות 19–20: לולאה מדפיסה את הדירוג ושורה חדשה. / Lines 19-20: A loop prints the ranking and a newline.",
+        "שורה 22: vector ציונים לא ממוין. / Line 22: An unsorted scores vector.",
+        "שורה 23: sort בלי משווה משתמש בסדר הטבעי העולה של מספרים. / Line 23: sort without a comparator uses the natural ascending order of numbers.",
+        "שורות 24–25: לולאה מדפיסה 60 70 90 90 ושורה חדשה. / Lines 24-25: A loop prints 60 70 90 90 and a newline.",
+        "שורות 26–27: הערת הכלל על סדר חלש קפדני וסוף main. / Lines 26-27: The strict weak ordering rule comment and main ends.",
       ],
     },
     c: {
-      id: "sorting-custom-comparators",
+      id: "custom-sorting",
       category: "Sorting & Searching",
-      name: "qsort and bsearch with Comparators",
-      description: "qsort sorts any array given the element size and a comparator returning negative, zero or positive, moving raw bytes without knowing the type. It is not guaranteed stable. The classic comparator bug is returning a - b, which overflows for extreme values; compare with (a > b) - (a < b) instead. bsearch binary-searches an array sorted by the same comparator.",
+      name: "qsort with Comparators",
+      description: "מה זה? qsort היא פונקציית מיון גנרית בספרייה הסטנדרטית: היא מקבלת מצביע למערך, כמות איברים, גודל איבר בבתים ומשווה (comparator) שמחזיר שלילי, אפס או חיובי. היא מזיזה בתים גולמיים בלי לדעת את הטיפוס. למה זה קיים? כי C אין לה תבניות, ומיון אחד לכל טיפוס דורש את הטריק הזה. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים מיון נפרד לכל טיפוס. איך זה עובד? המשווה מקבל מצביעי void לאיברים וממיר אותם לטיפוס האמיתי. מה הייחוד והמלכודת? החזרת a - b עלולה לגלוש במספרים קיצוניים ולהשוות הפוך, אז משווים עם (a > b) - (a < b). qsort לא מובטחת יציבה: שווי סדר עלולים להתחלף, ולכן כאן שובר שוויון לפי שם מבטיח סדר. מתי כן ומתי לא? qsort למיון ב-C; אם יציבות חשובה בלי שובר שוויון, הוסיפו אינדקס מקורי כקריטריון אחרון.\n\nEnglish: qsort sorts any array given element size and a comparator returning negative, zero or positive, moving raw bytes without knowing the type. It is not guaranteed stable. Never return a - b, which overflows; compare with (a > b) - (a < b) instead.",
       code: `#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2672,38 +3365,40 @@ int main(void) {
     qsort(students, n, sizeof(Student), ranking);
     for (size_t i = 0; i < n; i++)
         printf("%s:%d ", students[i].name, students[i].score);
-    printf("\\n");
+    printf("\n");
 
     int scores[] = {90, 70, 90, 60};
     qsort(scores, 4, sizeof(int), cmp_int);
     for (int i = 0; i < 4; i++) printf("%d ", scores[i]);
-    printf("\\n");
-
-    int target = 70;
-    int *found = bsearch(&target, scores, 4, sizeof(int), cmp_int);
-    printf("70 at index: %ld\\n", found ? found - scores : -1L);
-    target = 55;
-    found = bsearch(&target, scores, 4, sizeof(int), cmp_int);
-    printf("55 found: %s\\n", found ? "yes" : "no");
+    printf("\n");
     return 0;
 }`,
       output: `Dana:90 Maya:90 Noam:70 Tom:60 
-60 70 90 90 
-70 at index: 1
-55 found: no`,
+60 70 90 90 `,
       steps: [
-        "Lines 24 and 30: qsort needs base pointer, count, element size and a comparator",
-        "Lines 8-13: Comparators return negative, zero or positive for less, equal, greater",
-        "Lines 7 and 11: Never return a - b: signed overflow makes extreme values compare wrong",
-        "Line 24: qsort is not guaranteed stable; equal elements may swap order",
-        "Lines 30 and 35: bsearch requires the array sorted by the same comparator",
+        "שורות 1–3: ייבוא stdio, stdlib ל-qsort ו-string ל-strcmp. / Lines 1-3: Including stdio, stdlib for qsort and string for strcmp.",
+        "שורה 5: הגדרת Student עם name ו-score. / Line 5: Student is defined with name and score.",
+        "שורות 7–8: הערה ותחילת משווה ranking שמקבל מצביעי void לאיברים. / Lines 7-8: A comment and the ranking comparator begins, taking void pointers to elements.",
+        "שורה 9: המרת המצביעים למצביעי Student כדי לגשת לשדות. / Line 9: Casting the pointers to Student pointers to access fields.",
+        "שורות 10–11: אם הציונים שונים, מחזירים חיובי כשהשני גבוה יותר, כך שהסדר יורד, בלי חיסור שעלול לגלוש. / Lines 10-11: If scores differ, return positive when the second is higher for descending order, without overflowing subtraction.",
+        "שורות 12–13: בשוויון ציון strcmp משווה שמות אלפביתית, אז Dana לפני Maya, וסגירת ranking. / Lines 12-13: On a score tie strcmp compares names alphabetically, so Dana before Maya, and ranking closes.",
+        "שורות 15–18: משווה cmp_int למספרים: קורא את הערכים ומחזיר (x > y) - (x < y), שלילי, אפס או חיובי בלי גלישה. / Lines 15-18: The cmp_int comparator for numbers: reading values and returning (x > y) - (x < y), negative, zero or positive without overflow.",
+        "שורה 20: תחילת main. / Line 20: main begins.",
+        "שורות 21–22: מערך ארבעת התלמידים. / Lines 21-22: An array of the four students.",
+        "שורה 23: חישוב כמות האיברים: 4. / Line 23: Computing the element count: 4.",
+        "שורה 24: qsort ממיין את התלמידים במקום לפי ranking, עם גודל איבר sizeof(Student). / Line 24: qsort sorts students in place by ranking, with element size sizeof(Student).",
+        "שורות 25–27: לולאה מדפיסה את הדירוג ושורה חדשה. / Lines 25-27: A loop prints the ranking and a newline.",
+        "שורה 29: מערך ציונים לא ממוין. / Line 29: An unsorted scores array.",
+        "שורה 30: qsort ממיין ציונים עולה לפי cmp_int. / Line 30: qsort sorts scores ascending by cmp_int.",
+        "שורות 31–32: לולאה מדפיסה 60 70 90 90 ושורה חדשה. / Lines 31-32: A loop prints 60 70 90 90 and a newline.",
+        "שורות 33–34: החזרת 0 וסגירת main. / Lines 33-34: Returning 0 and closing main.",
       ],
     },
     csharp: {
-      id: "sorting-custom-comparators",
+      id: "custom-sorting",
       category: "Sorting & Searching",
-      name: "OrderBy Chains and BinarySearch",
-      description: "LINQ ordering composes declaratively: OrderByDescending then ThenBy, stable by contract, returning a new sequence without mutating the source. List.Sort with a Comparison delegate is faster and in place but not stable. BinarySearch on a sorted list returns the index or the bitwise complement of the insertion point, and the comparer must match the sort order.",
+      name: "OrderBy Chains vs List.Sort",
+      description: "מה זה? ב-C# שתי דרכי מיון: LINQ עם OrderByDescending ו-ThenBy מצהיר קריטריונים בשרשרת, ו-List.Sort ממיין במקום עם משווה. למה שתיהן קיימות? כי לפעמים רוצים קריאות בלי לשנות מקור, ולפעמים מהירות במקום. איזו בעיה זה פותר, ומה קורה בלי זה? הייתם כותבים מיון ידני או משווה ארוך. איך זה עובד? מיון LINQ יציב לפי חוזה, לא משנה את המקור ומחזיר רצף חדש, והביצוע דחוי עד מעבר או ToList. List.Sort מהיר יותר ובמקום אבל לא יציב: שווי סדר עלולים להתחלף. מה הייחוד? ThenBy שובר שוויון בלי משווה ידני, ו-Select יכול להמיר תוך כדי שרשרת. מתי כן ומתי לא? LINQ לקריאות וליציבות, List.Sort כשהמקור לא חשוב והביצועים נמדדו. בשניהם הגדירו שובר שוויון כשהסדר בין שווים משמעותי.\n\nEnglish: LINQ ordering composes OrderByDescending then ThenBy, stable by contract, returning a new sequence without mutating the source. List.Sort is in place and faster but not stable. Use LINQ for readability and stability, List.Sort when the source is disposable and performance is measured.",
       code: `using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -2727,7 +3422,234 @@ class Program
             .Select(s => s.Name + ":" + s.Score);
         Console.WriteLine(string.Join(", ", ranked));
 
-        // List.Sort: in place, not stable, comparison delegate
+        // List.Sort: in place, not stable
+        var scores = new List<int> { 90, 70, 90, 60 };
+        scores.Sort();
+        Console.WriteLine(string.Join(", ", scores));
+    }
+}`,
+      output: `Dana:90, Maya:90, Noam:70, Tom:60
+60, 70, 90, 90`,
+      steps: [
+        "שורות 1–3: ייבוא System, Collections.Generic ו-Linq. / Lines 1-3: Importing System, Collections.Generic and Linq.",
+        "שורה 5: record Student עם Name ו-Score. / Line 5: record Student with Name and Score.",
+        "שורות 7–9: הגדרת Program ותחילת Main. / Lines 7-9: The Program class and Main entry point.",
+        "שורות 11–15: רשימת ארבעת התלמידים. Dana לפני Maya ושניהם 90. / Lines 11-15: A list of the four students; Dana is before Maya and both have 90.",
+        "שורות 17–18: הערה ותחילת שרשרת LINQ על students בלי לשנות את המקור. / Lines 17-18: A comment and the LINQ chain begins on students without mutating the source.",
+        "שורה 19: OrderByDescending ממיין יורד לפי ציון. / Line 19: OrderByDescending sorts descending by score.",
+        "שורה 20: ThenBy שובר שוויון ציון לפי שם עולה, אז Dana לפני Maya. / Line 20: ThenBy breaks score ties by ascending name, so Dana before Maya.",
+        "שורה 21: Select בונה מחרוזות שם נקודתיים ציון. / Line 21: Select builds name-colon-score strings.",
+        "שורה 22: Join מריץ את השאילתה ומחבר בפסיקים להדפסת הדירוג. / Line 22: Join runs the query and joins with commas to print the ranking.",
+        "שורות 24–25: הערה ורשימת ציונים לא ממוינת. / Lines 24-25: A comment and an unsorted scores list.",
+        "שורה 26: Sort ממיין את scores במקום בסדר עולה טבעי. / Line 26: Sort sorts scores in place in natural ascending order.",
+        "שורה 27: הדפסת 60, 70, 90, 90. / Line 27: Printing 60, 70, 90, 90.",
+        "שורות 28–29: סגירת Main ו-Program. / Lines 28-29: Main and Program close.",
+      ],
+    },
+  },
+  // ------------------------------------------------------------------
+  // binary-search
+  // ------------------------------------------------------------------
+  {
+    python: {
+      id: "binary-search",
+      category: "Sorting & Searching",
+      name: "Binary Search with bisect",
+      description: "מה זה? חיפוש בינארי (binary search) מוצא ערך ברשימה ממוינת על ידי חצייה חוזרת של טווח החיפוש: בודקים את האמצע וזורקים חצי. מודול bisect מיישם זאת. למה זה קיים? כי חיפוש לינארי ברשימה גדולה עולה O(n), וחיפוש בינארי עולה O(log n): במיליון איברים כ-20 בדיקות במקום מיליון. איזו בעיה זה פותר, ומה קורה בלי זה? כל חיפוש ברשימה ממוינת היה סורק מההתחלה. איך זה עובד? bisect_left מחזיר את האינדקס הראשון שבו הערך יכול להיכנס בלי לשבור סדר, כלומר מיקום המופע הראשון אם קיים. בדיקת קיום משווה את האיבר באותו אינדקס, בזהירות מגבול סוף הרשימה. insort מכניס במקום הנכון ושומר סדר. מה הייחוד והמגבלה? החיפוש מהיר אבל ההכנסה עדיין O(n) בגלל הזזת איברים, והרשימה חייבת להיות ממוינת באותו סדר. מתי כן ומתי לא? bisect לחיפושים חוזרים ברשימה ממוינת שמשתנה מעט; למפתח-ערך השתמשו ב-dict, ולהכנסות תכופות מבנה מאוזן.\n\nEnglish: Binary search halves a sorted range each step, costing O(log n) instead of a linear O(n) scan. bisect_left returns the first insertion slot, insort inserts keeping order but still shifts elements at O(n). The list must be sorted in the same order; use dict for key lookup.",
+      code: `import bisect
+
+scores = [60, 70, 90, 90]
+pos = bisect.bisect_left(scores, 90)  # first slot where 90 belongs
+print("first 90 at:", pos)
+print("contains 70:", scores[bisect.bisect_left(scores, 70)] == 70)
+print("contains 55:", bisect.bisect_left(scores, 55) < len(scores)
+      and scores[bisect.bisect_left(scores, 55)] == 55)
+
+bisect.insort(scores, 80)  # insert keeping sorted order
+print(scores)`,
+      output: `first 90 at: 2
+contains 70: True
+contains 55: False
+[60, 70, 80, 90, 90]`,
+      steps: [
+        "שורה 1: ייבוא מודול bisect לחיפוש בינארי. / Line 1: Importing the bisect module for binary search.",
+        "שורה 3: רשימת ציונים ממוינת עולה: תנאי הכרחי לחיפוש בינארי. / Line 3: A scores list sorted ascending: a necessary condition for binary search.",
+        "שורה 4: bisect_left מחפש בחציות ומחזיר 2, האינדקס הראשון שבו 90 שייך, לפני שני ה-90 הקיימים. / Line 4: bisect_left searches by halving and returns 2, the first index where 90 belongs, before the two existing 90s.",
+        "שורה 5: הדפסת first 90 at: 2. / Line 5: Printing first 90 at: 2.",
+        "שורה 6: בדיקת קיום 70: האינדקס שלו הוא 1 והאיבר שם שווה 70, אז True. / Line 6: Checking 70 exists: its index is 1 and the element there equals 70, so True.",
+        "שורות 7–8: בדיקת 55 בזהירות: קודם מוודאים שהאינדקס בתוך הרשימה, ורק אז משווים. 55 חסר, אז False. / Lines 7-8: Checking 55 carefully: first ensuring the index is inside the list, then comparing; 55 is absent, so False.",
+        "שורה 10: insort מכניס 80 במקום הנכון בין 70 ל-90 ומזיז את השאר. החיפוש מהיר, ההזזה O(n). / Line 10: insort inserts 80 in the right place between 70 and 90, shifting the rest; search is fast, shifting is O(n).",
+        "שורה 11: הדפסת הרשימה הממוינת עם 80. / Line 11: Printing the sorted list with 80.",
+      ],
+    },
+    javascript: {
+      id: "binary-search",
+      category: "Sorting & Searching",
+      name: "Binary Search by Hand",
+      description: "מה זה? חיפוש בינארי מוצא ערך במערך ממוין על ידי חצייה חוזרת של הטווח: בודקים אמצע, ואם היעד גדול יותר זורקים את החצי השמאלי, אחרת את הימני. ב-JavaScript אין חיפוש בינארי מובנה, אז כותבים אותו. למה זה קיים? כי חיפוש לינארי עולה O(n) וחיפוש בינארי O(log n): במיליון איברים כ-20 בדיקות. איזו בעיה זה פותר, ומה קורה בלי זה? indexOf ו-includes סורקים מההתחלה בכל פעם. איך זה עובד? שומרים גבולות lo ו-hi, מחשבים mid, ומצמצמים עד שנמצא או שהטווח מתרוקן ומחזירים -1. הזזת הביטים >> 1 היא חלוקה ב-2 עם עיגול למטה. מה הייחוד והמלכודת? המערך חייב להיות ממוין באותו סדר, ועם כפילויות מוחזר אינדקס כלשהו של היעד, לא בהכרח הראשון. מתי כן ומתי לא? חיפוש ידני למערך ממוין גדול עם חיפושים חוזרים; למפתח-ערך השתמשו ב-Map, ולמערך קטן סריקה פשוטה ברורה יותר.\n\nEnglish: Binary search halves a sorted range each step for O(log n) instead of a linear scan. JavaScript has no built-in, so write it with lo and hi bounds, returning -1 when the range empties. The array must be sorted in the same order, and with duplicates any matching index may return.",
+      code: `function binarySearch(sorted, target) {
+  let lo = 0, hi = sorted.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] === target) return mid;
+    if (sorted[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
+const scores = [60, 70, 90, 90];
+console.log("index of 70:", binarySearch(scores, 70));
+console.log("index of 55:", binarySearch(scores, 55));`,
+      output: `index of 70: 1
+index of 55: -1`,
+      steps: [
+        "שורה 1: תחילת binarySearch: מקבלת מערך ממוין ויעד. / Line 1: binarySearch begins: taking a sorted array and a target.",
+        "שורה 2: lo מתחיל ב-0 ו-hi באינדקס האחרון: כל המערך הוא טווח החיפוש. / Line 2: lo starts at 0 and hi at the last index: the whole array is the search range.",
+        "שורה 3: הלולאה רצה כל עוד הטווח לא ריק. / Line 3: The loop runs while the range is not empty.",
+        "שורה 4: mid הוא אמצע הטווח, מחושב כסכום הגבולות מוזז ביט אחד ימינה, כלומר חלקי 2 מעוגל למטה. / Line 4: mid is the range middle, computed as the bounds sum shifted right one bit, halved and rounded down.",
+        "שורה 5: אם איבר האמצע שווה ליעד, מחזירים את האינדקס שלו מיד. / Line 5: If the middle element equals the target, return its index immediately.",
+        "שורה 6: אם איבר האמצע קטן מהיעד, היעד מימין: lo קופץ אחרי mid וזורק את החצי השמאלי. / Line 6: If the middle is below the target, the target is right: lo jumps past mid, discarding the left half.",
+        "שורה 7: אחרת היעד משמאל: hi יורד לפני mid וזורק את החצי הימני. / Line 7: Otherwise the target is left: hi drops before mid, discarding the right half.",
+        "שורה 8: סגירת הלולאה. / Line 8: The loop closes.",
+        "שורה 9: הטווח התרוקן בלי מציאה: מחזירים -1 כסימן לחסר. / Line 9: The range emptied without a find: return -1 for absent.",
+        "שורה 10: סגירת הפונקציה. / Line 10: The function closes.",
+        "שורה 12: מערך ציונים ממוין עולה. / Line 12: A scores array sorted ascending.",
+        "שורה 13: חיפוש 70: אמצע ראשון הוא 70 באינדקס 1, ומודפס index of 70: 1. / Line 13: Searching 70: the first middle is 70 at index 1, printing index of 70: 1.",
+        "שורה 14: חיפוש 55: הטווח מצטמצם ומתרוקן, ומודפס index of 55: -1. / Line 14: Searching 55: the range narrows and empties, printing index of 55: -1.",
+      ],
+    },
+    java: {
+      id: "binary-search",
+      category: "Sorting & Searching",
+      name: "Collections.binarySearch",
+      description: "מה זה? חיפוש בינארי מוצא ערך ברשימה ממוינת בחצייה חוזרת של הטווח, בעלות O(log n) במקום סריקה O(n). Collections.binarySearch מיישם זאת. למה זה קיים? כי חיפוש חוזר ברשימה גדולה ממוינת לא צריך לסרוק מההתחלה בכל פעם. איזו בעיה זה פותר, ומה קורה בלי זה? indexOf סורק לינארית. איך זה עובד? הרשימה חייבת להיות ממוינת באותו סדר שבו מחפשים, טבעי או לפי אותו Comparator. אם הערך נמצא מוחזר אינדקסו, עם כפילויות אינדקס כלשהו מהן. אם חסר, מוחזר מספר שלילי שמקודד את נקודת ההכנסה: מינוס התוצאה מינוס 1. מה הייחוד? הקידוד השלילי מבחין בין נמצא באינדקס 0 לבין חסר עם נקודת הכנסה 0. מתי כן ומתי לא? binarySearch לחיפושים חוזרים ברשימה ממוינת יציבה; למפתח-ערך HashMap, ולרשימה שמשתנה תכופות המיון החוזר מבטל את היתרון.\n\nEnglish: Collections.binarySearch halves a sorted list for O(log n) lookup. The list must be sorted in the same order searched. A found value returns its index; a missing value returns a negative encoding of the insertion point, recovered as -result - 1.",
+      code: `import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> scores = new ArrayList<>(List.of(90, 70, 90, 60));
+        Collections.sort(scores);
+        System.out.println(scores);
+        System.out.println("index of 70: " + Collections.binarySearch(scores, 70));
+        int missing = Collections.binarySearch(scores, 55);
+        System.out.println("55 absent, insertion point: " + (-missing - 1));
+    }
+}`,
+      output: `[60, 70, 90, 90]
+index of 70: 1
+55 absent, insertion point: 0`,
+      steps: [
+        "שורה 1: ייבוא java.util.*. / Line 1: Importing java.util.*.",
+        "שורות 3–4: הגדרת Main ו-main. / Lines 3-4: The Main class and main method.",
+        "שורה 5: רשימת ציונים לא ממוינת. / Line 5: An unsorted scores list.",
+        "שורה 6: מיון עולה של הרשימה: תנאי הכרחי לחיפוש בינארי. / Line 6: Sorting the list ascending: a necessary condition for binary search.",
+        "שורה 7: הדפסת 60, 70, 90, 90. / Line 7: Printing 60, 70, 90, 90.",
+        "שורה 8: binarySearch מחפש 70 בחציות ומחזיר אינדקס 1. / Line 8: binarySearch looks up 70 by halving and returns index 1.",
+        "שורה 9: חיפוש 55 החסר מחזיר ערך שלילי מקודד, נשמר ב-missing. / Line 9: Searching missing 55 returns an encoded negative value stored in missing.",
+        "שורה 10: פענוח נקודת ההכנסה: מינוס missing מינוס 1 שווה 0, כי 55 שייך לפני 60. / Line 10: Decoding the insertion point: -missing - 1 equals 0, because 55 belongs before 60.",
+        "שורות 11–12: סגירת main ו-Main. / Lines 11-12: main and Main close.",
+      ],
+    },
+    cpp: {
+      id: "binary-search",
+      category: "Sorting & Searching",
+      name: "lower_bound and binary_search",
+      description: "מה זה? lower_bound ו-binary_search מחפשים בטווח ממוין בחצייה חוזרת, בעלות O(log n) במקום סריקה O(n). lower_bound מחזיר iterator, מצביע-מעבר, לאיבר הראשון שאינו קטן מהערך, כלומר נקודת ההכנסה. binary_search רק עונה אם הערך קיים. למה זה קיים? כי חיפוש חוזר ב-vector גדול ממוין לא צריך לסרוק מההתחלה. איזו בעיה זה פותר, ומה קורה בלי זה? find סורק לינארית. איך זה עובד? הטווח חייב להיות ממוין באותו סדר, ואפשר להעביר משווה מותאם. הפרש iterators נותן אינדקס. upper_bound משלים את התמונה עם האיבר הראשון שגדול מהערך, כך שזוג lower ו-upper תוחם את כל הכפילויות. מה הייחוד? אותם אלגוריתמים עובדים על כל טווח עם גישה אקראית או קדמית, עם ביצועים לפי סוג ה-iterator. מתי כן ומתי לא? lower_bound כשצריך מיקום או הכנסה מסודרת, binary_search לבדיקת קיום, ו-unordered_set למפתח בלי סדר.\n\nEnglish: lower_bound returns an iterator to the first element not less than the value, the insertion point, and binary_search answers membership, both O(log n) on a sorted range. upper_bound completes the pair bounding all duplicates. The range must be sorted in the same order searched.",
+      code: `#include <algorithm>
+#include <iostream>
+#include <vector>
+using namespace std;
+
+int main() {
+    vector<int> scores = {90, 70, 90, 60};
+    sort(scores.begin(), scores.end());
+    for (int s : scores) cout << s << " ";
+    cout << "\n";
+
+    auto it = lower_bound(scores.begin(), scores.end(), 90);
+    cout << "first 90 at: " << (it - scores.begin()) << "\n";
+    cout << "contains 70: " << binary_search(scores.begin(), scores.end(), 70)
+         << "\n";
+    cout << "contains 55: " << binary_search(scores.begin(), scores.end(), 55)
+         << "\n";
+}`,
+      output: `60 70 90 90 
+first 90 at: 2
+contains 70: 1
+contains 55: 0`,
+      steps: [
+        "שורות 1–3: ייבוא algorithm, iostream ו-vector. / Lines 1-3: Including algorithm, iostream and vector.",
+        "שורה 4: using namespace std חוסך כתיבת std::. / Line 4: using namespace std avoids writing std::.",
+        "שורה 6: תחילת main. / Line 6: main begins.",
+        "שורה 7: vector ציונים לא ממוין. / Line 7: An unsorted scores vector.",
+        "שורה 8: מיון עולה של כל ה-vector: תנאי לחיפוש בינארי. / Line 8: Sorting the whole vector ascending: a condition for binary search.",
+        "שורות 9–10: לולאה מדפיסה 60 70 90 90 ושורה חדשה. / Lines 9-10: A loop prints 60 70 90 90 and a newline.",
+        "שורה 12: lower_bound מחפש 90 בחציות ומחזיר iterator ל-90 הראשון. / Line 12: lower_bound searches 90 by halving and returns an iterator to the first 90.",
+        "שורה 13: הפרש ה-iterator מתחילת ה-vector נותן אינדקס 2 ומודפס. / Line 13: The iterator difference from the vector start gives index 2, printed.",
+        "שורות 14–15: binary_search בודק קיום 70 ומחזיר true, מודפס כ-1 כי אין boolalpha. / Lines 14-15: binary_search checks 70 exists returning true, printed as 1 without boolalpha.",
+        "שורות 16–17: binary_search על 55 החסר מחזיר false, מודפס כ-0. / Lines 16-17: binary_search on missing 55 returns false, printed as 0.",
+        "שורה 18: סוף main. / Line 18: main ends.",
+      ],
+    },
+    c: {
+      id: "binary-search",
+      category: "Sorting & Searching",
+      name: "bsearch with Comparators",
+      description: "מה זה? bsearch היא חיפוש בינארי גנרי בספרייה הסטנדרטית: מערך ממוין, כמות, גודל איבר ומשווה כמו של qsort, והיא מחזירה מצביע לאיבר שנמצא או NULL. חיפוש בינארי חוצה טווח ממוין בכל צעד, בעלות O(log n) במקום סריקה O(n). למה זה קיים? כי חיפוש חוזר במערך גדול ממוין לא צריך לסרוק מההתחלה, ו-C צריכה את טריק ה-void* לגנריות. איזו בעיה זה פותר, ומה קורה בלי זה? לולאת חיפוש ידנית לינארית בכל פעם. איך זה עובד? המערך חייב להיות ממוין באותו משווה בדיוק, והיעד מועבר בכתובתו כי המשווה מקבל מצביעים. הפרש מצביעים מהבסיס נותן אינדקס. מה הייחוד והמלכודת? עם כפילויות מוחזר איבר כלשהו מהן, ומשווה עם חיסור עלול לגלוש. מתי כן ומתי לא? bsearch למערך ממוין יציב ב-C; לטבלת מפתח-ערך משתנה בנו טבלת גיבוב או השתמשו בספרייה.\n\nEnglish: bsearch is generic binary search: a sorted array, count, element size and the same comparator as qsort, returning a pointer to the found element or NULL, in O(log n). The target is passed by address and pointer difference gives the index. With duplicates any match may return.",
+      code: `#include <stdio.h>
+#include <stdlib.h>
+
+static int cmp_int(const void *a, const void *b) {
+    int x = *(const int *)a, y = *(const int *)b;
+    return (x > y) - (x < y);
+}
+
+int main(void) {
+    int scores[] = {90, 70, 90, 60};
+    qsort(scores, 4, sizeof(int), cmp_int);
+    for (int i = 0; i < 4; i++) printf("%d ", scores[i]);
+    printf("\n");
+
+    int target = 70;
+    int *found = bsearch(&target, scores, 4, sizeof(int), cmp_int);
+    printf("70 at index: %ld\n", found ? found - scores : -1L);
+    target = 55;
+    found = bsearch(&target, scores, 4, sizeof(int), cmp_int);
+    printf("55 found: %s\n", found ? "yes" : "no");
+    return 0;
+}`,
+      output: `60 70 90 90 
+70 at index: 1
+55 found: no`,
+      steps: [
+        "שורות 1–2: ייבוא stdio ו-stdlib ל-qsort ו-bsearch. / Lines 1-2: Including stdio and stdlib for qsort and bsearch.",
+        "שורות 4–7: משווה cmp_int: קורא שני מספרים ומחזיר שלילי, אפס או חיובי בלי חיסור שעלול לגלוש. / Lines 4-7: The cmp_int comparator: reading two numbers and returning negative, zero or positive without overflowing subtraction.",
+        "שורה 9: תחילת main. / Line 9: main begins.",
+        "שורה 10: מערך ציונים לא ממוין. / Line 10: An unsorted scores array.",
+        "שורה 11: qsort ממיין עולה לפי cmp_int: תנאי לחיפוש בינארי באותו משווה. / Line 11: qsort sorts ascending by cmp_int: a condition for binary search with the same comparator.",
+        "שורות 12–13: לולאה מדפיסה 60 70 90 90 ושורה חדשה. / Lines 12-13: A loop prints 60 70 90 90 and a newline.",
+        "שורה 15: target הוא 70 ויועבר בכתובתו, כי המשווה מקבל מצביעים. / Line 15: target is 70 and will be passed by address, because the comparator takes pointers.",
+        "שורה 16: bsearch מחפש בחציות ומחזיר מצביע לאיבר 70 במערך. / Line 16: bsearch searches by halving and returns a pointer to the 70 element.",
+        "שורה 17: הפרש המצביע מבסיס המערך נותן אינדקס 1, או -1 אם NULL. מודפס 1. / Line 17: Pointer difference from the array base gives index 1, or -1 if NULL; 1 is printed.",
+        "שורה 18: שינוי target ל-55 החסר. / Line 18: Changing target to missing 55.",
+        "שורה 19: bsearch על 55 מחזיר NULL כי הערך לא במערך. / Line 19: bsearch on 55 returns NULL because the value is absent.",
+        "שורה 20: הדפסת 55 found: no לפי האם found הוא NULL. / Line 20: Printing 55 found: no based on whether found is NULL.",
+        "שורות 21–22: החזרת 0 וסגירת main. / Lines 21-22: Returning 0 and closing main.",
+      ],
+    },
+    csharp: {
+      id: "binary-search",
+      category: "Sorting & Searching",
+      name: "List.BinarySearch",
+      description: "מה זה? BinarySearch על List מחפש ערך ברשימה ממוינת בחצייה חוזרת, בעלות O(log n) במקום סריקה O(n) של IndexOf. למה זה קיים? כי חיפוש חוזר ברשימה גדולה ממוינת לא צריך לסרוק מההתחלה בכל פעם. איזו בעיה זה פותר, ומה קורה בלי זה? כל חיפוש היה לינארי. איך זה עובד? הרשימה חייבת להיות ממוינת באותו סדר ובאותו משווה שבו מחפשים. אם נמצא מוחזר אינדקס, עם כפילויות אינדקס כלשהו מהן. אם חסר מוחזר המשלים הביטי של נקודת ההכנסה, ומפענחים עם ~ על התוצאה. מה הייחוד? הקידוד השלילי מבחין בין נמצא באינדקס 0 לבין חסר עם נקודת הכנסה 0, ונקודת ההכנסה שימושית להכנסה מסודרת עם Insert. מתי כן ומתי לא? BinarySearch לרשימה ממוינת יציבה עם חיפושים חוזרים; Dictionary למפתח-ערך, ורשימה שמשתנה תכופות מאבדת את יתרון המיון.\n\nEnglish: List.BinarySearch halves a sorted list for O(log n) lookup. The list must be sorted with the same comparer searched. A found value returns its index; a missing value returns the bitwise complement of the insertion point, decoded with ~result, useful for ordered Insert.",
+      code: `using System;
+using System.Collections.Generic;
+
+class Program
+{
+    static void Main()
+    {
         var scores = new List<int> { 90, 70, 90, 60 };
         scores.Sort();
         Console.WriteLine(string.Join(", ", scores));
@@ -2736,16 +3658,19 @@ class Program
         Console.WriteLine("55 absent, insertion point: " + ~missing);
     }
 }`,
-      output: `Dana:90, Maya:90, Noam:70, Tom:60
-60, 70, 90, 90
+      output: `60, 70, 90, 90
 index of 70: 1
 55 absent, insertion point: 0`,
       steps: [
-        "Lines 18-21: OrderBy/OrderByDescending plus ThenBy chain criteria declaratively",
-        "Lines 17-22: LINQ ordering is stable and does not mutate the source collection",
-        "Lines 24-26: List.Sort is in place and faster, but equal elements may reorder",
-        "Lines 26-28: BinarySearch needs the list sorted with the same comparer",
-        "Lines 29-30: A negative result is the complement of the insertion point: ~result",
+        "שורות 1–2: ייבוא System ו-System.Collections.Generic ל-List. / Lines 1-2: Importing System and System.Collections.Generic for List.",
+        "שורות 4–6: הגדרת Program ותחילת Main. / Lines 4-6: The Program class and Main entry point.",
+        "שורה 8: רשימת ציונים לא ממוינת. / Line 8: An unsorted scores list.",
+        "שורה 9: Sort ממיין עולה במקום: תנאי לחיפוש בינארי. / Line 9: Sort sorts ascending in place: a condition for binary search.",
+        "שורה 10: הדפסת 60, 70, 90, 90. / Line 10: Printing 60, 70, 90, 90.",
+        "שורה 11: BinarySearch מחפש 70 בחציות ומחזיר אינדקס 1. / Line 11: BinarySearch looks up 70 by halving and returns index 1.",
+        "שורה 12: חיפוש 55 החסר מחזיר ערך שלילי מקודד, נשמר ב-missing. / Line 12: Searching missing 55 returns an encoded negative value stored in missing.",
+        "שורה 13: פענוח עם ~missing נותן נקודת הכנסה 0, כי 55 שייך לפני 60. / Line 13: Decoding with ~missing gives insertion point 0, because 55 belongs before 60.",
+        "שורות 14–15: סגירת Main ו-Program. / Lines 14-15: Main and Program close.",
       ],
     },
   },
