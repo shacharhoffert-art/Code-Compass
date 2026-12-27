@@ -42,7 +42,7 @@ export const languagesData: Language[] = [
     operations: [
       {
         id: "output-basic",
-        category: "Output",
+        category: "Document Structure",
         name: "Basic Page",
         description: "A minimal valid HTML document",
         code: `<!DOCTYPE html>
@@ -67,7 +67,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "var-headings",
-        category: "Variables",
+        category: "Text & Headings",
         name: "Headings & Text",
         description: "Heading hierarchy and text elements",
         code: `<h1>Heading 1 (largest)</h1>
@@ -81,7 +81,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "loop-lists",
-        category: "Loops",
+        category: "Lists",
         name: "Lists",
         description: "Ordered and unordered lists",
         code: `<!-- Unordered list -->
@@ -101,7 +101,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "func-links",
-        category: "Functions",
+        category: "Links & Media",
         name: "Links & Images",
         description: "Hyperlinks and embedded images",
         code: `<!-- Link -->
@@ -120,7 +120,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "cond-table",
-        category: "Conditionals",
+        category: "Tables & Data",
         name: "Tables",
         description: "Data organized in rows and columns",
         code: `<table border="1">
@@ -148,7 +148,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "arr-form",
-        category: "Arrays",
+        category: "Forms",
         name: "Forms",
         description: "User input with form elements",
         code: `<form action="/submit" method="post">
@@ -175,7 +175,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "class-semantic",
-        category: "Classes",
+        category: "Semantic Structure & Accessibility",
         name: "Semantic Elements",
         description: "Modern HTML5 semantic structure",
         code: `<header>
@@ -203,7 +203,7 @@ export const languagesData: Language[] = [
       },
       {
         id: "advanced-styled",
-        category: "Advanced",
+        category: "Styling Hooks",
         name: "HTML + Inline CSS Card",
         description: "A styled card component using HTML with inline styles",
         code: `<!DOCTYPE html>

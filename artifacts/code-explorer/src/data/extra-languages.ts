@@ -802,7 +802,7 @@ First over 4: 5`
     operations: [
       {
         id: "output-print",
-        category: "Output",
+        category: "Selectors & Basics",
         name: "Basic Styling",
         description: "Style elements with selectors, properties, and values",
         code: `h1 {
@@ -826,7 +826,7 @@ p {
       },
       {
         id: "var-decl",
-        category: "Variables",
+        category: "Variables & Functions",
         name: "CSS Variables",
         description: "Custom properties defined once and reused with var()",
         code: `:root {
@@ -851,7 +851,7 @@ p {
       },
       {
         id: "loop-for",
-        category: "Loops",
+        category: "Animation & Transitions",
         name: "Keyframe Animations",
         description: "Repeat motion with @keyframes and animation",
         code: `@keyframes pulse {
@@ -881,7 +881,7 @@ p {
       },
       {
         id: "loop-while",
-        category: "Loops",
+        category: "Animation & Transitions",
         name: "Transitions",
         description: "Animate smoothly between two states while they change",
         code: `.button {
@@ -911,7 +911,7 @@ p {
       },
       {
         id: "func-decl",
-        category: "Functions",
+        category: "Variables & Functions",
         name: "CSS Functions",
         description: "Compute values with calc, clamp, min, and max",
         code: `.container {
@@ -938,7 +938,7 @@ h1 {
       },
       {
         id: "cond-if",
-        category: "Conditionals",
+        category: "Responsive Design",
         name: "Media & Supports Queries",
         description: "Apply styles only when a condition about the device is true",
         code: `.grid {
@@ -972,7 +972,7 @@ h1 {
       },
       {
         id: "arr-decl",
-        category: "Arrays",
+        category: "Layout: Flexbox & Grid",
         name: "Flexbox & Grid Layouts",
         description: "Arrange collections of items in rows and grids",
         code: `/* Flexbox: one-dimensional row or column */
@@ -998,7 +998,7 @@ h1 {
       },
       {
         id: "str-ops",
-        category: "Strings",
+        category: "Typography & Text",
         name: "Typography & Text",
         description: "Control how text looks, wraps, and is decorated",
         code: `h1 {
@@ -1030,7 +1030,7 @@ p {
       },
       {
         id: "class-decl",
-        category: "Classes",
+        category: "Selectors & Basics",
         name: "Selectors",
         description: "Target elements by class, id, position, and attributes",
         code: `/* Class selector: reusable, the workhorse of CSS */
@@ -1056,7 +1056,7 @@ a:hover { color: #0d4d7a; }`,
       },
       {
         id: "advanced-has-container",
-        category: "Advanced",
+        category: "Responsive Design",
         name: ":has() & Container Queries",
         description: "Style parents by their children and components by their own size",
         code: `/* :has() styles a parent based on what is inside it */
@@ -1097,7 +1097,7 @@ form:has(input:invalid) button[type="submit"] {
       },
       {
         id: "input-basic",
-        category: "Input",
+        category: "Interaction States",
         name: "Reacting to User Input",
         description: "Pseudo-classes respond to hover, focus, and checked state",
         code: `button:hover {
@@ -1128,7 +1128,7 @@ input[type="checkbox"]:checked + label {
       },
       {
         id: "errors-try",
-        category: "Error Handling",
+        category: "Variables & Functions",
         name: "Fallback Values",
         description: "CSS never crashes; unsupported values fall back gracefully",
         code: `.box {
@@ -1161,7 +1161,7 @@ export const extraOperationsByLanguage: Record<string, Operation[]> = {
   html: [
     {
       id: "input-basic",
-      category: "Input",
+      category: "Forms",
       name: "Input Types",
       description: "Built-in controls for text, dates, ranges, and more",
       code: `<form>
@@ -1194,7 +1194,7 @@ export const extraOperationsByLanguage: Record<string, Operation[]> = {
     },
     {
       id: "files-read-write",
-      category: "Files",
+      category: "Media & Files",
       name: "File Upload & Download",
       description: "Let users pick files and download files from the page",
       code: `<!-- Pick one or more files, images only -->
@@ -1216,7 +1216,7 @@ export const extraOperationsByLanguage: Record<string, Operation[]> = {
     },
     {
       id: "errors-try",
-      category: "Error Handling",
+      category: "Form Validation",
       name: "Form Validation",
       description: "The browser blocks invalid submissions before any code runs",
       code: `<form>

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Layers, Table2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CodeBlock, HighlightedCode } from "@/components/CodeBlock";
-import { getLanguage, LANGUAGE_ORDER } from "@/data/all";
+import { getLanguage, LANGUAGE_ORDER, langHref } from "@/data/all";
 import { crossPrograms, syntaxDiffs, type CrossProgram } from "@/data/learning";
 import { useI18n } from "@/lib/i18n";
 
@@ -78,7 +78,7 @@ function ProgramCard({ program }: { program: CrossProgram }) {
                   {activeLanguage && (
                     <>
                       {" · "}
-                      <Link href={`/languages/${activeLanguage.id}`} className="hover:underline" dir="ltr">
+                      <Link href={langHref(activeLanguage.id)} className="hover:underline" dir="ltr">
                         {activeLanguage.name}
                       </Link>
                     </>
@@ -167,7 +167,7 @@ export default function ProgramsPage() {
                                 style={{ backgroundColor: lang?.color }}
                               />
                               {lang ? (
-                                <Link href={`/languages/${lang.id}`} className="hover:underline" dir="ltr">
+                                <Link href={langHref(lang.id)} className="hover:underline" dir="ltr">
                                   {lang.name}
                                 </Link>
                               ) : (

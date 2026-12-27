@@ -72,6 +72,14 @@ export function getLanguage(id: string): Language | undefined {
 }
 
 /** Stable, URL-safe anchor id for a category section on a language page. */
+/** Python has one unified home: the track page holds the lessons, the
+ *  getting-started material, every operation and the unique features.
+ *  Old /languages/python links redirect there, anchors included. */
+export function langHref(langId: string, anchor?: string): string {
+  const base = langId === "python" ? "/python-track" : `/languages/${langId}`;
+  return anchor ? `${base}#${anchor}` : base;
+}
+
 export function categoryAnchor(category: string): string {
   return `cat-${category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
 }

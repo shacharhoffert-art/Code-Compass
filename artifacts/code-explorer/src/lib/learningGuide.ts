@@ -1,5 +1,6 @@
 import { normalizeLang } from "@/components/CodeBlock";
 import type { UiLanguage } from "@/lib/i18n";
+import { NAME_DOCS } from "./nameDocs";
 
 /**
  * Learning guide derived from the snippet itself.
@@ -21,6 +22,8 @@ export interface GuideName {
   origin: string;
   line: number;
   meaning: string;
+  /** Later lines where the same name appears again. */
+  alsoLines?: number[];
 }
 export interface GuideWhy {
   title: string;
@@ -43,6 +46,7 @@ export interface GuidePart {
 }
 export interface GuideTerm {
   term: string;
+  line: number;
   definition: string;
   href: string;
   linkLabel: string;
@@ -1059,121 +1063,468 @@ const KIND_LABEL: Record<string, [string, string]> = {
   value: ["ערך", "value"],
 };
 
-function extractNames(code: string, lines: string[], langKey: string, lang: L): GuideName[] {
-  const found = new Map<string, GuideName>();
-  const add = (name: string, kind: string, origin: [string, string], line: number, meaning: [string, string]) => {
-    if (!found.has(name))
-      found.set(name, { name, kind: pick(lang, ...KIND_LABEL[kind] ?? [kind, kind]), origin: pick(lang, ...origin), line, meaning: pick(lang, ...meaning) });
-  };
-  const ours: [string, string] = ["אנחנו הגדרנו אותו בקוד הזה", "defined by us in this code"];
-  const languageGives: [string, string] = ["השפה נותנת אותו, לא הגדרנו אותו", "provided by the language, we did not define it"];
+/* ---------- name dictionary: specific, contextual, in line order ---------- */
 
+/**
+ * Every name gets a specific explanation, never a repeated generic
+ * sentence. Library and built-in names come from NAME_DOCS (what it
+ * does, what it receives, what it returns). Names we defined are
+ * explained from this snippet itself: the value they hold, where they
+ * are used later, what changes them. Keywords, tags, properties and
+ * commands each have their own entry. Entries are sorted by the line
+ * where the name first appears, so reading the dictionary follows the
+ * code top to bottom; later appearances are listed on the same entry.
+ */
+
+const ORIGIN_OURS: [string, string] = ["שלנו", "ours"];
+const ORIGIN_LIB: [string, string] = ["מהספרייה", "from the library"];
+const ORIGIN_LANG: [string, string] = ["מהשפה", "from the language"];
+
+/** Lines (1-based) where a name appears as a whole word, strings stripped. */
+function usageLines(name: string, lines: string[], langKey: string): number[] {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`(?<![\\w$])${escaped}(?![\\w$])`);
+  const result: number[] = [];
   lines.forEach((raw, i) => {
-    const lineNo = i + 1;
-    const clean = stripStringsAndComments(raw, langKey);
-    let m: RegExpMatchArray | null;
-    if (langKey === "html") {
-      for (const tag of raw.matchAll(/<\/?([a-zA-Z][\w-]*)/g))
-        add(tag[1], "tag", languageGives, lineNo, ["תגית שמגדירה מבנה בדף, נפתחת ונסגרת", "a tag defining page structure, opened and closed"]);
-      for (const attr of raw.matchAll(/\s([a-zA-Z-]+)=/g))
-        add(attr[1], "attribute", languageGives, lineNo, ["מאפיין שנותן לתגית מידע נוסף", "an attribute giving the tag extra information"]);
-      return;
-    }
-    if (langKey === "css") {
-      if ((m = clean.match(/^\s*([.#][\w-]+|[a-zA-Z][\w-]*)\s*\{/)))
-        add(m[1], "selector", ours, lineNo, ["בורר: אומר על אילו אלמנטים הכללים חלים", "selector: says which elements the rules apply to"]);
-      if ((m = clean.match(/^\s*([a-z-]+)\s*:/)))
-        add(m[1], "property", languageGives, lineNo, ["מאפיין עיצוב, הערך אחרי הנקודתיים הוא הבחירה שלנו", "a styling property, the value after the colon is our choice"]);
-      return;
-    }
-    if (langKey === "sql") {
+    if (re.test(stripStringsAndComments(raw, langKey))) result.push(i + 1);
+  });
+  return result;
+}
+
+/** Short human description of an expression's shape and content. */
+function describeExpr(expr: string, lang: L): string {
+  const say = (he: string, en: string) => pick(lang, he, en);
+  const e = expr.trim().replace(/;$/, "");
+  const short = e.length > 60 ? `${e.slice(0, 57)}...` : e;
+  if (/^\{\s*\}$/.test(e)) return say("מילון ריק שיתמלא בהמשך", "an empty dictionary to fill later");
+  if (/^\{[^}]*:[^}]*\}/.test(e)) {
+    const pairs = splitArgs(e.slice(1, e.lastIndexOf("}"))).filter((p) => p.includes(":"));
+    const keys = pairs.map((p) => p.split(":")[0].trim()).slice(0, 4).join(", ");
+    return say(`מילון עם ${pairs.length} זוגות מפתח וערך (${keys})`, `a dictionary with ${pairs.length} key and value pairs (${keys})`);
+  }
+  if (/^\{/.test(e) || /^set\(/.test(e)) return say(`סט מהערכים ${short}, כפילויות ייעלמו`, `a set from ${short}, duplicates will vanish`);
+  if (/^\[/.test(e) && /\bfor\b/.test(e)) return say(`רשימה שנבנית בלולאה קצרה: ${short}`, `a list built in a short loop: ${short}`);
+  if (/^\[/.test(e)) {
+    const items = splitArgs(e.slice(1, e.lastIndexOf("]"))).filter(Boolean);
+    return say(`רשימה של ${items.length} פריטים: ${short}`, `a list of ${items.length} items: ${short}`);
+  }
+  if (/^\(.*,.+\)$/.test(e)) return say(`טאפל קבוע: ${short}`, `a fixed tuple: ${short}`);
+  if (/^f["']/.test(e) || /^`/.test(e)) return say(`מחרוזת עם ערכים שמוכנסים לתוכה: ${short}`, `a string with values inserted into it: ${short}`);
+  if (/^"[^"]*"$/.test(e) || /^'[^']*'$/.test(e)) return say(`הטקסט ${short}`, `the text ${short}`);
+  if (/^-?\d+$/.test(e)) return say(`המספר השלם ${e}`, `the whole number ${e}`);
+  if (/^-?\d+\.\d+$/.test(e)) return say(`המספר העשרוני ${e}`, `the decimal number ${e}`);
+  if (/^(True|False|true|false)$/.test(e)) return say(`ערך האמת ${e}`, `the truth value ${e}`);
+  if (/^(None|null|undefined)$/.test(e)) return say(`ערך ריק ${e}, סימן ששום דבר לא שם עדיין`, `the empty value ${e}, marking that nothing is there yet`);
+  if (/^input\(/.test(e)) return say("מה שהמשתמש מקליד, תמיד כטקסט", "what the user types, always as text");
+  if (/^lambda\b/.test(e) || /=>/.test(e)) return say(`פונקציה קצרה: ${short}`, `a short function: ${short}`);
+  let m: RegExpMatchArray | null;
+  if ((m = e.match(/^(?:await\s+)?([A-Za-z_$][\w$.]*)\s*\((.*)\)$/s))) {
+    const args = m[2].trim();
+    return say(
+      `התוצאה של ${m[1]}(${args.length > 40 ? `${args.slice(0, 37)}...` : args})`,
+      `the result of ${m[1]}(${args.length > 40 ? `${args.slice(0, 37)}...` : args})`);
+  }
+  if (/[+\-*/%]/.test(e) && /^[\w\s.+\-*/%()]+$/.test(e))
+    return say(`תוצאת החישוב ${short}`, `the result of the calculation ${short}`);
+  return say(`הערך ${short}`, `the value ${short}`);
+}
+
+/** "used again on lines X and Y" suffix, or empty. */
+function alsoUsedSuffix(name: string, firstLine: number, lines: string[], langKey: string, lang: L): string {
+  const rest = usageLines(name, lines, langKey).filter((l) => l !== firstLine).slice(0, 4);
+  if (rest.length === 0) return "";
+  return pick(lang,
+    ` מופיע שוב בשורות ${rest.join(", ")}.`,
+    ` It appears again on lines ${rest.join(", ")}.`);
+}
+
+function docFor(langKey: string, name: string): [string, string] | undefined {
+  const own = (docs: Record<string, [string, string]> | undefined, key: string) =>
+    docs && Object.prototype.hasOwnProperty.call(docs, key) ? docs[key] : undefined;
+  const last = name.split(".").pop() ?? name;
+  return (
+    own(NAME_DOCS[langKey], name) ??
+    own(NAME_DOCS[langKey], last) ??
+    own(NAME_DOCS.common, name) ??
+    own(NAME_DOCS.common, last) ??
+    // Any language's entry beats a generic sentence: method names such as
+    // exit, read or sort mean nearly the same across languages.
+    Object.values(NAME_DOCS).map((docs) => own(docs, name) ?? own(docs, last)).find(Boolean) ??
+    own(BUILTINS[langKey], name) ??
+    own(BUILTINS[langKey], last)
+  );
+}
+
+function extractNames(code: string, lines: string[], langKey: string, lang: L): GuideName[] {
+  const say = (he: string, en: string) => pick(lang, he, en);
+  const found = new Map<string, GuideName>();
+  const add = (name: string, kind: string, origin: [string, string], line: number, meaning: [string, string] | string) => {
+    if (!name || found.has(name)) return;
+    found.set(name, {
+      name,
+      kind: pick(lang, ...(KIND_LABEL[kind] ?? [kind, kind])),
+      origin: pick(lang, ...origin),
+      line,
+      meaning: typeof meaning === "string" ? meaning : pick(lang, ...meaning),
+      alsoLines: usageLines(name, lines, langKey).filter((l) => l !== line).slice(0, 6),
+    });
+  };
+  const cleanLines = lines.map((raw) => stripStringsAndComments(raw, langKey));
+
+  /* ----- HTML: every tag and attribute explained specifically ----- */
+  if (langKey === "html") {
+    lines.forEach((raw, i) => {
+      for (const tag of raw.matchAll(/<\/?([a-zA-Z][\w-]*)/g)) {
+        const doc = docFor("html", tag[1].toLowerCase());
+        if (doc) add(tag[1], "tag", ORIGIN_LANG, i + 1, doc);
+      }
+      for (const attr of raw.matchAll(/\s([a-zA-Z-]+)=("[^"]*"|'[^']*')/g)) {
+        const doc = docFor("html", attr[1].toLowerCase());
+        if (doc) add(attr[1], "attribute", ORIGIN_LANG, i + 1,
+          `${pick(lang, ...doc)} ${say(`כאן הערך הוא ${attr[2]}.`, `Here the value is ${attr[2]}.`)}`);
+      }
+    });
+    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+  }
+
+  /* ----- CSS: selector, property with its actual value ----- */
+  if (langKey === "css") {
+    lines.forEach((raw, i) => {
+      const clean = cleanLines[i];
+      let m: RegExpMatchArray | null;
+      if ((m = clean.match(/^\s*([.#][\w-]+|[a-zA-Z][\w-]*)\s*\{/))) {
+        const sel = m[1];
+        const what = sel.startsWith(".")
+          ? say(`בורר מחלקה: הכללים חלים על כל אלמנט עם class="${sel.slice(1)}"`, `class selector: rules apply to every element with class="${sel.slice(1)}"`)
+          : sel.startsWith("#")
+            ? say(`בורר מזהה: הכללים חלים על האלמנט היחיד עם id="${sel.slice(1)}"`, `id selector: rules apply to the single element with id="${sel.slice(1)}"`)
+            : say(`בורר תגית: הכללים חלים על כל אלמנטי ${sel} בדף`, `tag selector: rules apply to every ${sel} element on the page`);
+        add(sel, "selector", ORIGIN_OURS, i + 1, what);
+      }
+      if ((m = raw.match(/^\s*([a-z-]+)\s*:\s*([^;]+);?/))) {
+        const doc = docFor("css", m[1]);
+        if (doc) add(m[1], "property", ORIGIN_LANG, i + 1,
+          `${pick(lang, ...doc)} ${say(`כאן בחרנו ${m[2].trim()}.`, `Here we chose ${m[2].trim()}.`)}`);
+      }
+      for (const fn of raw.matchAll(/\b(var|calc|rgb|rgba|hsl|translateY|translateX|rotate|scale|url|linear-gradient|min|max|clamp)\s*\(/g)) {
+        const doc = docFor("css", fn[1]);
+        if (doc) add(fn[1], "function", ORIGIN_LANG, i + 1, doc);
+      }
+    });
+    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+  }
+
+  /* ----- SQL: keyword by keyword, tables with their columns ----- */
+  if (langKey === "sql") {
+    lines.forEach((raw, i) => {
+      const clean = cleanLines[i];
       for (const kw of KEYWORDS.sql) {
-        if (new RegExp(`\\b${kw}\\b`, "i").test(clean))
-          add(kw, "keyword", languageGives, lineNo, ["מילת מפתח של SQL, אי אפשר להשתמש בה כשם שלנו", "an SQL keyword, cannot be used as our own name"]);
+        if (new RegExp(`\\b${kw}\\b`, "i").test(clean)) {
+          const doc = docFor("sql", kw);
+          if (doc) add(kw, "keyword", ORIGIN_LANG, i + 1, doc);
+        }
       }
-      if ((m = clean.match(/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+([A-Za-z_]\w*)/i)))
-        add(m[1], "table", ours, lineNo, ["שם טבלה במסד הנתונים, מישהו יצר אותה קודם", "a database table name, someone created it earlier"]);
-      return;
-    }
-    if (langKey === "shell") {
-      const first = clean.trim().split(/\s+/)[0]?.replace(/^\$\s*/, "");
-      if (first && /^[a-z][\w.-]*$/.test(first) && !KEYWORDS.shell.includes(first)) {
-        const known = BUILTINS.shell[first];
-        add(first, "command", languageGives, lineNo, known ?? ["פקודה שרצה בטרמינל", "a command that runs in the terminal"]);
+      let m: RegExpMatchArray | null;
+      if ((m = clean.match(/\b(?:FROM|JOIN|INTO|UPDATE|TABLE)\s+([A-Za-z_]\w*)/i))) {
+        const table = m[1];
+        const cols = [...code.matchAll(new RegExp(`\\b${table}\\.(\\w+)`, "g"))].map((x) => x[1]);
+        add(table, "table", ORIGIN_OURS, i + 1, cols.length
+          ? say(`טבלה במסד הנתונים. מהקוד רואים שיש לה עמודות ${[...new Set(cols)].join(", ")}.`, `A database table. From the code it has columns ${[...new Set(cols)].join(", ")}.`)
+          : say("טבלה במסד הנתונים, שורות של נתונים עם עמודות קבועות.", "A database table, rows of data with fixed columns."));
       }
-      for (const v of clean.matchAll(/\$([A-Za-z_]\w*)/g))
-        add("$" + v[1], "variable", ours, lineNo, ["משתנה סביבה או משתנה שהגדרנו, הסימן $ קורא את הערך", "an environment or our own variable, $ reads its value"]);
-      if ((m = clean.match(/^\s*([A-Za-z_]\w*)=/)))
-        add(m[1], "variable", ours, lineNo, ["משתנה שהגדרנו, בלי רווחים סביב השווה", "a variable we defined, no spaces around the equals"]);
+      for (const fn of clean.matchAll(/\b(COUNT|SUM|AVG|MIN|MAX|COALESCE|ROUND|UPPER|LOWER|LENGTH)\s*\(/gi)) {
+        const doc = docFor("sql", fn[1].toUpperCase());
+        if (doc) add(fn[1].toUpperCase(), "function", ORIGIN_LANG, i + 1, doc);
+      }
+    });
+    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+  }
+
+  /* ----- shell: command by command, with its arguments here ----- */
+  if (langKey === "shell") {
+    lines.forEach((raw, i) => {
+      const clean = cleanLines[i].trim().replace(/^\$\s*/, "");
+      if (!clean || clean.startsWith("#")) return;
+      for (const segment of clean.split(/\s*(?:\||&&|;)\s*/)) {
+        const words = segment.split(/\s+/).filter(Boolean);
+        const first = words[0];
+        if (!first || !/^[a-z][\w.-]*$/.test(first) || KEYWORDS.shell.includes(first)) continue;
+        const two = words.length > 1 ? `${first} ${words[1]}` : "";
+        const doc = (two && docFor("shell", two)) || docFor("shell", first);
+        const shownName = two && docFor("shell", two) ? two : first;
+        if (doc) add(shownName, "command", ORIGIN_LIB, i + 1,
+          `${pick(lang, ...doc)}${words.length > 1 ? say(` כאן: ${segment}.`, ` Here: ${segment}.`) : ""}`);
+      }
+      for (const v of clean.matchAll(/\$([A-Za-z_]\w*)/g)) {
+        const doc = docFor("shell", "$" + v[1]) || docFor("shell", v[1]);
+        add("$" + v[1], "variable", doc ? ORIGIN_LIB : ORIGIN_OURS, i + 1, doc ??
+          say(`משתנה בשם ${v[1]}: הסימן $ אומר ל־shell להחליף אותו בערך שלו לפני שהפקודה רצה.`, `Variable ${v[1]}: the $ tells the shell to replace it with its value before the command runs.`));
+      }
+      let m: RegExpMatchArray | null;
+      if ((m = clean.match(/^\s*(?:export\s+)?([A-Za-z_]\w*)=(\S*)/)))
+        add(m[1], "variable", ORIGIN_OURS, i + 1,
+          say(`משתנה שהגדרנו עם הערך ${m[2] || "(ריק)"}. בלי רווחים סביב השווה, אחרת ה־shell חושב שזו פקודה.`, `A variable we set to ${m[2] || "(empty)"}. No spaces around the equals, or the shell thinks it is a command.`));
+    });
+    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+  }
+
+  /* ----- YAML keys ----- */
+  if (langKey === "yaml") {
+    lines.forEach((raw, i) => {
+      const m = raw.match(/^(\s*)([\w-]+):\s*(.*)$/);
+      if (!m) return;
+      const doc = docFor("yaml", m[2]);
+      add(m[2], "property", ORIGIN_LANG, i + 1, doc
+        ? `${pick(lang, ...doc)}${m[3] ? say(` כאן הערך: ${m[3]}.`, ` Here the value is ${m[3]}.`) : ""}`
+        : say(`מפתח הגדרות בשם ${m[2]}${m[3] ? ` עם הערך ${m[3]}` : ", וההזחה מתחתיו שייכת לו"}.`, `A settings key named ${m[2]}${m[3] ? ` with value ${m[3]}` : ", and the indented lines below belong to it"}.`));
+    });
+    return [...found.values()].sort((a, b) => a.line - b.line).slice(0, 16);
+  }
+
+  /* ----- definitions we wrote, explained from their body and calls ----- */
+  const definedFunctions = new Map<string, { line: number; params: string[] }>();
+  const definedClasses = new Map<string, { line: number; base?: string }>();
+  lines.forEach((raw, i) => {
+    const clean = cleanLines[i];
+    let m: RegExpMatchArray | null;
+    if ((m = clean.match(/\bdef\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/)) ||
+        (m = clean.match(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/))) {
+      const params = m[2].split(",").map((p) => p.trim().split(/[:=]/)[0].trim())
+        .filter((p) => /^[A-Za-z_$][\w$]*$/.test(p) && p !== "self" && p !== "this");
+      definedFunctions.set(m[1], { line: i + 1, params });
+      // What does the body do: return value, print, or change something?
+      const indent = raw.length - raw.trimStart().length;
+      const body: string[] = [];
+      for (let j = i + 1; j < lines.length; j++) {
+        const l = lines[j];
+        if (!l.trim()) continue;
+        const ind = l.length - l.trimStart().length;
+        if (langKey === "python" ? ind <= indent : /^\}/.test(l.trim())) break;
+        body.push(l.trim());
+        if (body.length >= 12) break;
+      }
+      const ret = body.find((l) => /^return\b/.test(l));
+      const prints = body.some((l) => /^(print|console\.log|System\.out|printf|Console\.Write)/.test(l));
+      const calls = usageLines(m[1], lines, langKey).filter((l) => l !== i + 1);
+      const special = m[1] === "__init__"
+        ? say("הבנאי של המחלקה: רץ אוטומטית כשנוצר אובייקט חדש, ושומר את הנתונים ההתחלתיים על self.", "The class constructor: runs automatically when a new object is created, storing the starting data on self.")
+        : m[1] === "main"
+          ? say("נקודת הכניסה של התוכנית: מכאן הביצוע מתחיל.", "The program entry point: execution starts here.")
+          : null;
+      add(m[1], "function", ORIGIN_OURS, i + 1, special ??
+        say(
+          `פונקציה שהגדרנו. מקבלת ${params.length ? params.join(", ") : "שום קלט"}${ret ? ` ומחזירה ${ret.replace(/^return\s*/, "").replace(/;$/, "")}` : prints ? " ומדפיסה למסך" : ""}. ${calls.length ? `נקראת בשורות ${calls.slice(0, 4).join(", ")}.` : "עדיין לא נקראת בקטע הזה."}`,
+          `A function we defined. It receives ${params.length ? params.join(", ") : "no input"}${ret ? ` and returns ${ret.replace(/^return\s*/, "").replace(/;$/, "")}` : prints ? " and prints to the screen" : ""}. ${calls.length ? `Called on lines ${calls.slice(0, 4).join(", ")}.` : "Not called yet in this snippet."}`));
+      for (const p of params) {
+        const usedInBody = body.filter((l) => new RegExp(`\\b${p}\\b`).test(l));
+        add(p, "parameter", ORIGIN_OURS, i + 1,
+          say(
+            `קלט של ${m[1]}: הערך נקבע בקריאה, לא בהגדרה.${usedInBody.length ? ` בתוך הפונקציה משתמשים בו למשל ב: ${usedInBody[0].replace(/;$/, "")}.` : ""}`,
+            `Input of ${m[1]}: the value is set at call time, not in the definition.${usedInBody.length ? ` Inside the function it is used e.g. in: ${usedInBody[0].replace(/;$/, "")}.` : ""}`));
+      }
     }
-    // Definitions we wrote
-    if ((m = clean.match(/\bdef\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/)) || (m = clean.match(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/))) {
-      add(m[1], "function", ours, lineNo, ["פונקציה שהגדרנו, קוראים לה עם סוגריים", "a function we defined, called with parentheses"]);
-      m[2].split(",").map((p) => p.trim().split(/[:=]/)[0].trim()).filter((p) => /^[A-Za-z_$][\w$]*$/.test(p) && p !== "self")
-        .forEach((p) => add(p, "parameter", ours, lineNo, ["קלט שהפונקציה מקבלת מבחוץ, הערך נקבע בקריאה", "input the function receives from outside, set at call time"]));
+    if ((m = clean.match(/\bclass\s+([A-Za-z_]\w*)(?:\s*(?:\(|:|extends|implements)\s*([A-Za-z_][\w.]*))?/))) {
+      definedClasses.set(m[1], { line: i + 1, base: m[2] });
+      const methods = [
+        ...[...code.matchAll(/\bdef\s+(\w+)\s*\(/g)].map((x) => x[1]),
+        ...[...code.matchAll(/^\s*(?:public|private|protected|static|virtual|override|async|\s)*(?:[A-Z]\w*(?:<[^>]+>)?|int|double|float|long|char|bool|boolean|string|void)\s+(\w+)\s*\([^)]*\)\s*\{?\s*$/gm)].map((x) => x[1]),
+      ].filter((x) => x !== "__init__" && x !== m![1]);
+      const created = usageLines(m[1], lines, langKey).filter((l) => l !== i + 1);
+      add(m[1], "class", ORIGIN_OURS, i + 1,
+        say(
+          `מחלקה שהגדרנו${m[2] ? `, יורשת מ־${m[2]} ולוקחת ממנה התנהגות מוכנה` : ""}: תבנית לאובייקטים.${methods.length ? ` המתודות שלה: ${[...new Set(methods)].slice(0, 6).join(", ")}.` : ""}${created.length ? ` אובייקטים ממנה נוצרים בשורות ${created.slice(0, 4).join(", ")}.` : ""}`,
+          `A class we defined${m[2] ? `, inheriting ready-made behavior from ${m[2]}` : ""}: a template for objects.${methods.length ? ` Its methods: ${[...new Set(methods)].slice(0, 6).join(", ")}.` : ""}${created.length ? ` Objects are created from it on lines ${created.slice(0, 4).join(", ")}.` : ""}`));
     }
-    if ((m = clean.match(/\bclass\s+([A-Za-z_]\w*)/)))
-      add(m[1], "class", ours, lineNo, ["מחלקה שהגדרנו, תבנית ליצירת אובייקטים", "a class we defined, a template for objects"]);
-    if ((m = clean.match(/^\s*(?:import|from)\s+([A-Za-z_][\w.]*)/)) || (m = clean.match(/\busing\s+([A-Za-z_][\w.]*)\s*;/)) || (m = clean.match(/#include\s*<([\w.]+)>/)))
-      add(m[1], "module", languageGives, lineNo, ["מודול או ספרייה שמייבאים כדי להשתמש במה שיש בהם", "a module or library imported to use what is inside"]);
-    if (langKey === "python" && (m = clean.match(/^\s*for\s+([A-Za-z_][\w, ]*?)\s+in\b/)))
-      m[1].split(",").map((x) => x.trim()).filter(Boolean).forEach((v) =>
-        add(v, "variable", ours, lineNo, ["משתנה לולאה, בכל סיבוב הוא מקבל את הפריט הבא", "loop variable, receives the next item each round"]));
-    if ((langKey === "javascript") && (m = clean.match(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:\(|function|async)/)))
-      add(m[1], "function", ours, lineNo, ["פונקציה ששמרנו במשתנה, קוראים לה כמו פונקציה רגילה", "a function stored in a variable, called like a normal function"]);
   });
 
-  for (const a of findAssignments(lines, langKey))
-    add(a.name, "variable", ours, a.line, ["משתנה שהגדרנו, השם מצביע על הערך שבצד ימין של השווה", "a variable we defined, the name points at the value right of the equals"]);
+  /* ----- imports: what this module is for, and what we take from it ----- */
+  lines.forEach((raw, i) => {
+    const clean = cleanLines[i];
+    let m: RegExpMatchArray | null;
+    const imported: { module: string; taken?: string[]; alias?: string }[] = [];
+    if ((m = clean.match(/^\s*from\s+([\w.]+)\s+import\s+(.+)$/)))
+      imported.push({ module: m[1], taken: m[2].split(",").map((x) => x.trim().split(/\s+as\s+/)[0].replace(/[()]/g, "")).filter(Boolean) });
+    else if ((m = clean.match(/^\s*import\s+([\w.]+)(?:\s+as\s+(\w+))?/)))
+      imported.push({ module: m[1], alias: m[2] });
+    else if ((m = clean.match(/\busing\s+([\w.]+)\s*;/)))
+      imported.push({ module: m[1] });
+    else if ((m = clean.match(/#include\s*<([\w./]+)>/)))
+      imported.push({ module: m[1] });
+    else if ((m = clean.match(/^\s*import\s+(?:static\s+)?([\w.]+?)(?:\.\*)?\s*;/)))
+      imported.push({ module: m[1] });
+    for (const imp of imported) {
+      const doc = docFor(langKey, imp.module) ?? docFor(langKey, imp.module.split(".")[0]);
+      const usedNames = imp.taken?.length
+        ? imp.taken
+        : [...new Set([...lines.slice(i + 1).join("\n").matchAll(new RegExp(`\\b${(imp.alias ?? imp.module.split(".")[0]).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.(\\w+)`, "g"))].map((x) => x[1]))].slice(0, 5);
+      add(imp.module, "module", ORIGIN_LIB, i + 1, doc
+        ? `${pick(lang, ...doc)}${usedNames.length ? say(` כאן לוקחים ממנו: ${usedNames.join(", ")}.`, ` Here we take from it: ${usedNames.join(", ")}.`) : ""}`
+        : say(
+            `מודול שמייבאים בשורה הזאת${usedNames.length ? `, ומשתמשים ממנו ב: ${usedNames.join(", ")}` : ""}. בלי הייבוא השמות האלה לא היו קיימים בקובץ.`,
+            `A module imported on this line${usedNames.length ? `, used here for: ${usedNames.join(", ")}` : ""}. Without the import those names would not exist in this file.`));
+      for (const taken of imp.taken ?? []) {
+        const takenDoc = docFor(langKey, taken);
+        if (takenDoc && !found.has(taken))
+          add(taken, /^[A-Z]/.test(taken) ? "class" : "function", ORIGIN_LIB, i + 1, takenDoc);
+      }
+    }
+  });
 
-  // Typed declarations in Java / C / C++ / C#
+  /* ----- with/except targets: the opened resource, by name ----- */
+  lines.forEach((raw, i) => {
+    const clean = cleanLines[i];
+    let m: RegExpMatchArray | null;
+    if ((m = raw.match(/^\s*with\s+(.+?)\s+as\s+(\w+)\s*:/)) && !found.has(m[2])) {
+      const later = usageLines(m[2], lines, langKey).filter((l) => l > i + 1);
+      add(m[2], "variable", ORIGIN_OURS, i + 1, say(
+        `משתנה שמקבל את מה ש-${m[1].trim()} פותח, למשל קובץ או תיקייה, וחי רק בתוך הבלוק המוזח. ביציאה מהבלוק הוא נסגר או נמחק לבד.${later.length ? ` משתמשים בו בשורות ${later.slice(0, 5).join(", ")}.` : ""}`,
+        `A variable receiving what ${m[1].trim()} opens, for example a file or folder, living only inside the indented block. On leaving the block it is closed or deleted automatically.${later.length ? ` Used on lines ${later.slice(0, 5).join(", ")}.` : ""}`));
+    } else if ((m = clean.match(/^\s*except\s+([\w.]+)\s+as\s+(\w+)\s*:/)) && !found.has(m[2])) {
+      add(m[2], "variable", ORIGIN_OURS, i + 1, say(
+        `משתנה שמקבל את אובייקט השגיאה ${m[1]} שנתפסה, כדי לקרוא את ההודעה שלה בתוך הבלוק.`,
+        `A variable receiving the caught ${m[1]} error object, so its message can be read inside the block.`));
+    }
+  });
+
+  /* ----- loop variables: what they receive each round ----- */
+  lines.forEach((raw, i) => {
+    const clean = cleanLines[i];
+    let m: RegExpMatchArray | null;
+    const addLoopVar = (v: string, over: string) => {
+      if (found.has(v)) return;
+      const overShort = over.length > 40 ? `${over.slice(0, 37)}...` : over;
+      add(v, "variable", ORIGIN_OURS, i + 1,
+        say(
+          `משתנה לולאה: בכל סיבוב הוא מקבל את הפריט הבא מתוך ${overShort}, ובסוף הלולאה נשאר איתו הערך האחרון.`,
+          `Loop variable: each round it receives the next item from ${overShort}, and after the loop it keeps the last value.`));
+    };
+    if ((m = clean.match(/^\s*for\s+([A-Za-z_][\w, ]*?)\s+in\s+(.+?):?\s*$/)))
+      m[1].split(",").map((x) => x.trim()).filter(Boolean).forEach((v) => addLoopVar(v, m![2].replace(/:$/, "")));
+    else if ((m = clean.match(/\bfor\s*\(\s*(?:const|let|var|auto|int)?\s*&?\s*([A-Za-z_$][\w$]*)\s*(?::|of|in)\s*([^)]+)\)/)))
+      addLoopVar(m[1], m[2]);
+    else if ((m = clean.match(/\bforeach\s*\(\s*(?:var|[\w<>]+)\s+(\w+)\s+in\s+([^)]+)\)/)))
+      addLoopVar(m[1], m[2]);
+  });
+
+  /* ----- variables we assigned: value, later uses, changes ----- */
+  const assignments = findAssignments(lines, langKey);
+  const traceEnv = new Map<string, Value>();
+  const traceValues = new Map<string, string>();
+  lines.forEach((raw, i) => {
+    if (raw.length - raw.trimStart().length > 0) return;
+    const applied = applyStatement(raw, traceEnv, langKey);
+    if (applied) for (const r of applied) if (!traceValues.has(r.name)) traceValues.set(r.name, r.value);
+  });
+  for (const a of assignments) {
+    if (found.has(a.name)) continue;
+    const later = usageLines(a.name, lines, langKey).filter((l) => l > a.line);
+    const changes = assignments.filter((x) => x.name === a.name && x.line > a.line).map((x) => x.line);
+    const traced = traceValues.get(a.name);
+    add(a.name, "variable", ORIGIN_OURS, a.line,
+      say(
+        `משתנה שהערך שלו הוא ${describeExpr(a.expr, lang)}.${traced ? ` ערך התחלתי: ${traced}.` : ""}${changes.length ? ` משתנה שוב בשורות ${changes.slice(0, 4).join(", ")}.` : ""}${later.length ? ` משתמשים בו בשורות ${later.slice(0, 5).join(", ")}.` : " בקטע הזה עוד לא משתמשים בו אחר כך."}`,
+        `A variable holding ${describeExpr(a.expr, lang)}.${traced ? ` Starting value: ${traced}.` : ""}${changes.length ? ` Changed again on lines ${changes.slice(0, 4).join(", ")}.` : ""}${later.length ? ` Used on lines ${later.slice(0, 5).join(", ")}.` : " Not used again in this snippet yet."}`));
+  }
+
+  /* ----- typed declarations and methods in Java / C / C++ / C# ----- */
   if (["java", "cpp", "c", "csharp"].includes(langKey)) {
     lines.forEach((raw, i) => {
-      const clean = stripStringsAndComments(raw, langKey);
+      const clean = cleanLines[i];
       let m: RegExpMatchArray | null;
-      if ((m = clean.match(/^\s*(?:public|private|protected|static|final|const|\s)*([A-Z]\w*(?:<[^>]+>)?|int|double|float|long|short|char|bool|boolean|var|auto|string)\s+([A-Za-z_]\w*)\s*(?:=|;|\()/))) {
-        const isMethod = clean.includes(`${m[2]}(`) && /\)\s*\{?\s*$/.test(clean.trim());
-        add(m[2], isMethod ? "method" : "variable", ours, i + 1,
-          isMethod ? ["מתודה שהגדרנו בתוך מחלקה", "a method we defined inside a class"]
-                   : ["משתנה שהגדרנו עם טיפוס מפורש לפני השם", "a variable we defined with an explicit type before the name"]);
-        if (/^[A-Z]/.test(m[1])) add(m[1].replace(/<.*>/, ""), "type", languageGives, i + 1, ["טיפוס, אומר איזה סוג ערך המשתנה מחזיק", "a type, says what kind of value the variable holds"]);
+      if ((m = clean.match(/^\s*(?:public|private|protected|static|final|const|virtual|override|async|\s)*([A-Z]\w*(?:<[^>]+>)?|int|double|float|long|short|char|bool|boolean|var|auto|string|void)\s+([A-Za-z_]\w*)\s*(\(|=|;|,)/))) {
+        const typeName = m[1].replace(/<.*>/, "");
+        const isMethod = m[3] === "(";
+        if (isMethod && !found.has(m[2])) {
+          const paramsText = clean.match(/\(([^)]*)\)/)?.[1]?.trim() ?? "";
+          const bodyText = lines.slice(i + 1, i + 14).join("\n");
+          const retMatch = bodyText.match(/return\s+([^;]+);/);
+          const special = m[2] === "main" || m[2] === "Main"
+            ? langKey === "c" || langKey === "cpp"
+              ? say("נקודת הכניסה של התוכנית: מכאן הביצוע מתחיל. המספר שמחזירים בסוף הוא קוד היציאה, 0 להצלחה.", "The program entry point: execution starts here. The number returned at the end is the exit code, 0 for success.")
+              : say("נקודת הכניסה של התוכנית: מכאן הביצוע מתחיל, והארגומנטים מהטרמינל מגיעים לתוך המערך שבסוגריים.", "The program entry point: execution starts here, and terminal arguments arrive in the array in parentheses.")
+            : null;
+          add(m[2], "method", ORIGIN_OURS, i + 1, special ??
+            say(
+              `מתודה ${m[2]} שהגדרנו. מקבלת ${paramsText || "שום קלט"} ומחזירה ${typeName === "void" ? "שום ערך, רק עושה פעולה" : `ערך מטיפוס ${typeName}${retMatch ? `, כאן ${retMatch[1].trim()}` : ""}`}.`,
+              `Method ${m[2]}, defined by us. It receives ${paramsText || "no input"} and returns ${typeName === "void" ? "no value, it only acts" : `a value of type ${typeName}${retMatch ? `, here ${retMatch[1].trim()}` : ""}`}.`));
+        } else if (!isMethod && !found.has(m[2])) {
+          const rhs = clean.slice(clean.indexOf("=") + 1).replace(/;$/, "").trim();
+          const later = usageLines(m[2], lines, langKey).filter((l) => l > i + 1);
+          add(m[2], "variable", ORIGIN_OURS, i + 1,
+            say(
+              `משתנה מטיפוס ${typeName}${clean.includes("=") ? ` שמתחיל עם ${describeExpr(rhs, lang)}` : ", עדיין בלי ערך התחלתי"}.${later.length ? ` משתמשים בו בשורות ${later.slice(0, 5).join(", ")}.` : ""}`,
+              `A variable of type ${typeName}${clean.includes("=") ? ` starting with ${describeExpr(rhs, lang)}` : ", with no starting value yet"}.${later.length ? ` Used on lines ${later.slice(0, 5).join(", ")}.` : ""}`));
+        }
+        if (/^[A-Z]/.test(typeName) && !definedClasses.has(typeName)) {
+          const doc = docFor(langKey, typeName);
+          if (doc) add(typeName, "type", ORIGIN_LIB, i + 1, doc);
+        }
       }
     });
   }
 
-  // Built-ins and keywords that actually appear
-  const builtins = BUILTINS[langKey] ?? {};
+  /* ----- built-ins, library calls and methods, with this call's context ----- */
   lines.forEach((raw, i) => {
-    const clean = stripStringsAndComments(raw, langKey);
-    for (const [name, meaning] of Object.entries(builtins)) {
-      if (new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(clean) && !found.has(name))
-        add(name, name[0] === name[0].toUpperCase() && langKey !== "python" ? "type" : "builtin", languageGives, i + 1, meaning);
+    const clean = cleanLines[i];
+    // Dotted calls first: receiver.method(args), Module.function(args)
+    for (const call of clean.matchAll(/([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*\(/g)) {
+      const full = call[1];
+      const parts = full.split(".");
+      const name = parts[parts.length - 1];
+      if ((KEYWORDS[langKey] ?? []).includes(name)) continue;
+      if (found.has(name) || definedFunctions.has(name)) continue;
+      const doc = docFor(langKey, full) ?? docFor(langKey, name);
+      const receiver = parts.length > 1 ? parts.slice(0, -1).join(".") : null;
+      const rawCall = raw.indexOf(full);
+      const argsMatch = (rawCall >= 0 ? raw.slice(rawCall + full.length) : clean.slice((call.index ?? 0) + full.length)).match(/^\s*\(([^)]*)\)/);
+      const args = argsMatch?.[1]?.trim();
+      if (doc) {
+        add(name, receiver ? "method" : /^[A-Z]/.test(name) ? "class" : "builtin", ORIGIN_LIB, i + 1,
+          `${pick(lang, ...doc)}${receiver ? say(` כאן נקרא על ${receiver}${args ? ` עם ${args.length > 40 ? `${args.slice(0, 37)}...` : args}` : ""}.`, ` Here it is called on ${receiver}${args ? ` with ${args.length > 40 ? `${args.slice(0, 37)}...` : args}` : ""}.`) : args ? say(` כאן עם ${args.length > 40 ? `${args.slice(0, 37)}...` : args}.`, ` Here with ${args.length > 40 ? `${args.slice(0, 37)}...` : args}.`) : ""}`);
+      } else if (/^[A-Z]/.test(name) && !receiver) {
+        add(name, "class", ORIGIN_LIB, i + 1,
+          say(
+            `יוצר אובייקט חדש מהמחלקה ${name}${args ? ` עם הערכים ${args}` : ""}. המחלקה עצמה הוגדרה במקום אחר, כאן רק משתמשים בה.`,
+            `Creates a new object of class ${name}${args ? ` with the values ${args}` : ""}. The class itself is defined elsewhere, here we only use it.`));
+      } else if (receiver) {
+        add(name, "method", ORIGIN_LIB, i + 1,
+          say(
+            `מתודה בשם ${name} שנקראת על ${receiver}${args ? ` עם ${args}` : ""}. היא שייכת לטיפוס של ${receiver}, לא הגדרנו אותה בקטע הזה.`,
+            `A method named ${name} called on ${receiver}${args ? ` with ${args}` : ""}. It belongs to the type of ${receiver}, we did not define it in this snippet.`));
+      } else {
+        add(name, "function", ORIGIN_LIB, i + 1,
+          say(
+            `פונקציה בשם ${name}${args ? ` שמקבלת ${args}` : ""}, הוגדרה מחוץ לקטע הזה, בספרייה או בקוד אחר של התוכנית.`,
+            `A function named ${name}${args ? ` receiving ${args}` : ""}, defined outside this snippet, in a library or other program code.`));
+      }
     }
+    // Built-in names used without a call: types, constants, objects
+    for (const [name, meaning] of Object.entries(BUILTINS[langKey] ?? {})) {
+      if (found.has(name)) continue;
+      if (new RegExp(`(?<![\\w$.])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w$])`).test(clean)) {
+        const doc = docFor(langKey, name) ?? meaning;
+        add(name, /^[A-Z]/.test(name) && langKey !== "python" ? "type" : "builtin", ORIGIN_LIB, i + 1, doc);
+      }
+    }
+    // Keywords: each with its own specific explanation
     for (const kw of KEYWORDS[langKey] ?? []) {
-      if (new RegExp(`\\b${kw}\\b`).test(clean) && !found.has(kw))
-        add(kw, "keyword", languageGives, i + 1, ["מילה שמורה של השפה, יש לה משמעות קבועה ואי אפשר לקרוא למשתנה ככה", "a reserved word of the language with fixed meaning, cannot name a variable this"]);
-    }
-    // Called names we did not define: library or object methods
-    for (const call of clean.matchAll(/(?:\.|\b)([A-Za-z_]\w*)\s*\(/g)) {
-      const name = call[1];
-      if (!found.has(name) && !(KEYWORDS[langKey] ?? []).includes(name))
-        add(name, clean.includes(`.${name}(`) ? "method" : "function", languageGives, i + 1,
-          clean.includes(`.${name}(`)
-            ? ["מתודה של האובייקט שלפני הנקודה, לא הגדרנו אותה כאן", "a method of the object before the dot, not defined here"]
-            : ["פונקציה שלא הוגדרה בקטע הזה, מגיעה מספרייה או מקוד אחר", "a function not defined in this snippet, comes from a library or other code"]);
+      if (found.has(kw)) continue;
+      if (new RegExp(`(?<![\\w$.])${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w$])`).test(clean)) {
+        const doc = docFor(langKey, kw);
+        if (doc) add(kw, "keyword", ORIGIN_LANG, i + 1, doc);
+      }
     }
   });
 
-  const order = (n: GuideName) => {
-    const kindHe = n.kind;
-    if (kindHe.includes("משתנה") || kindHe === "variable") return 0;
-    if (kindHe.includes("פונקציה") || kindHe === "function") return 1;
-    if (kindHe.includes("מחלקה") || kindHe === "class") return 2;
-    if (kindHe.includes("מובנה") || kindHe.includes("built")) return 3;
-    if (kindHe.includes("מילת מפתח") || kindHe.includes("keyword")) return 5;
-    return 4;
-  };
-  return [...found.values()].sort((a, b) => order(a) - order(b) || a.line - b.line).slice(0, 16);
+  // Line order, top to bottom, exactly like reading the code. When a long
+  // example has more names than fit comfortably on a phone, the names that
+  // carry the story (variables, methods, modules) win over keywords.
+  const all = [...found.values()].sort((a, b) => a.line - b.line || a.name.localeCompare(b.name));
+  if (all.length <= 20) return all;
+  const keep = new Set<string>();
+  for (const entry of all) if (entry.kind !== "keyword" && keep.size < 20) keep.add(entry.name);
+  for (const entry of all) if (keep.size < 20) keep.add(entry.name);
+  return all.filter((entry) => keep.has(entry.name));
 }
 
 
@@ -1551,17 +1902,34 @@ function extractWhy(lines: string[], langKey: string, lang: L): GuideWhy[] {
     if (rule.langs && !rule.langs.includes(langKey)) continue;
     const idx = lines.findIndex((l) => rule.test.test(l));
     if (idx === -1) continue;
+    let title = pick(lang, ...rule.title);
+    let what = pick(lang, ...rule.what);
+    // Make the card about this line, not about the concept in general.
+    const lineText = splitCodeComment(lines[idx], langKey).code.trim();
+    const imp = lineText.match(/^(?:from\s+([\w.]+)\s+import|import\s+([\w.]+)|#include\s*<([\w./]+)>|using\s+([\w.]+)\s*;)/);
+    if (imp) {
+      const mod = (imp[1] ?? imp[2] ?? imp[3] ?? imp[4]).replace(/\.$/, "") + (lineText.includes(".*") ? ".*" : "");
+      const doc = docFor(langKey, mod) ?? docFor(langKey, mod.split(".")[0]);
+      title = pick(lang, `ייבוא ${mod}`, `Importing ${mod}`);
+      if (doc) what = pick(lang, ...doc);
+    }
+    const defm = lineText.match(/\b(?:def|function)\s+(\w+)\s*\(([^)]*)\)/);
+    if (defm && rule.title[1] === "A function")
+      title = pick(lang, `הפונקציה ${defm[1]}`, `Function ${defm[1]}`);
+    const classm = lineText.match(/\bclass\s+(\w+)/);
+    if (classm && rule.title[1] === "A class")
+      title = pick(lang, `המחלקה ${classm[1]}`, `Class ${classm[1]}`);
     result.push({
-      title: pick(lang, ...rule.title),
+      title,
       line: idx + 1,
-      what: pick(lang, ...rule.what),
+      what,
       why: pick(lang, ...rule.why),
       alternative: pick(lang, ...rule.alternative),
       mistake: pick(lang, ...rule.mistake),
     });
-    if (result.length >= 5) break;
   }
-  return result;
+  // Follow the code top to bottom, like every other layer.
+  return result.sort((a, b) => a.line - b.line).slice(0, 5);
 }
 
 /* ---------- inline comments ---------- */
@@ -1987,10 +2355,10 @@ function lineComment(raw: string, langKey: string, lang: L, env?: Map<string, Va
     return say("לולאה עם מונה: התחלה, תנאי המשך ועדכון", "counter loop: start, continue condition and update");
   if (/^foreach\b/.test(clean))
     return say("לולאה על כל פריט באוסף", "loop over each item in the collection");
-  if (/^while\b/.test(clean))
-    return say("לולאה כל עוד התנאי נכון, נבדק בכל סיבוב", "loop while the condition holds, checked each round");
-  if (/^(if|elif)\b/.test(clean))
-    return say("בדיקת תנאי: הבלוק מתחת רץ רק אם נכון", "condition check: the block below runs only if true");
+  if ((m = clean.match(/^while\s+\(?(.+?)\)?\s*:?$/)))
+    return say(`לולאה כל עוד ${m[1]} נכון, נבדק מחדש בכל סיבוב`, `loop while ${m[1]} holds, checked again each round`);
+  if ((m = clean.match(/^(?:if|elif)\s+\(?(.+?)\)?\s*:?$/)))
+    return say(`בדיקת תנאי: הבלוק מתחת רץ רק אם ${m[1]} נכון`, `condition check: the block below runs only if ${m[1]} is true`);
   if (/^else\b/.test(clean))
     return say("רץ כששום תנאי קודם לא התאים", "runs when no earlier condition matched");
   if (/^try\b/.test(clean))
@@ -2006,8 +2374,10 @@ function lineComment(raw: string, langKey: string, lang: L, env?: Map<string, Va
   if ((m = clean.match(/^@(\w+)/)))
     return say(`דקורטור ${m[1]}: עוטף את ההגדרה שמתחת ומוסיף לה התנהגות`,
                `decorator ${m[1]}: wraps the definition below and adds behavior`);
-  if (/^return\b/.test(clean))
-    return say("מחזיר תוצאה למי שקרא ומסיים את הפונקציה", "returns a result to the caller and ends the function");
+  if ((m = clean.match(/^return\s*(.*)$/)))
+    return m[1]
+      ? say(`מחזיר ${m[1]} למי שקרא ומסיים את הפונקציה`, `returns ${m[1]} to the caller and ends the function`)
+      : say("מסיים את הפונקציה בלי להחזיר ערך", "ends the function without returning a value");
   if (/^yield\b/.test(clean))
     return say("מחזיר ערך ועוצר כאן עד הבקשה הבאה", "yields a value and pauses here until the next request");
   if (/^(break|continue)\b/.test(clean))
@@ -2017,10 +2387,20 @@ function lineComment(raw: string, langKey: string, lang: L, env?: Map<string, Va
     return say("לא עושה כלום, ממלא מקום ריק", "does nothing, fills an empty spot");
   if (/^(raise|throw)\b/.test(clean))
     return say("זורק שגיאה בכוונה", "raises an error on purpose");
-  if (/^(import|from)\b/.test(clean) || /^#include\b/.test(clean) || /^using\s+[\w.]+;/.test(clean))
-    return say("ייבוא מודול מוכן כדי להשתמש במה שיש בו", "imports a ready-made module to use what is inside");
-  if (/^(print|console\.log|System\.out|printf|Console\.Write|echo\b)/.test(clean))
-    return say("הדפסה למסך", "prints to the screen");
+  if ((m = clean.match(/^(?:from\s+([\w.]+)\s+import\s+(.+)|import\s+([\w.]+)(?:\s+as\s+(\w+))?|#include\s*<([\w./]+)>|using\s+([\w.]+)\s*;)/))) {
+    const mod = m[1] ?? m[3] ?? m[5] ?? m[6];
+    const doc = docFor(langKey, mod) ?? docFor(langKey, mod.split(".")[0]);
+    const taken = m[2] ? say(`, לוקחים ממנו ${m[2]}`, `, taking ${m[2]} from it`) : "";
+    return doc
+      ? `${pick(lang, ...doc).replace(/\.$/, "")}${taken}`
+      : say(`ייבוא ${mod}${taken}`, `imports ${mod}${taken}`);
+  }
+  if ((m = clean.match(/^(?:print|console\.log|System\.out\.print\w*|printf|Console\.Write\w*|echo)\s*\(?\s*(.*)$/))) {
+    const arg = m[1].replace(/\)\s*;?$/, "").trim();
+    return arg
+      ? say(`הדפסה למסך: ${arg.length > 50 ? arg.slice(0, 47) + "..." : arg}`, `prints to the screen: ${arg.length > 50 ? arg.slice(0, 47) + "..." : arg}`)
+      : say("הדפסת שורה ריקה למסך", "prints an empty line to the screen");
+  }
 
   // Subscript assignment: person["age"] = 19, fruits[0] = "pear"
   if ((m = clean.match(/^([A-Za-z_]\w*)\s*\[([^\]]+)\]\s*(\+|-|\*|\/)?=(?!=)/))) {
@@ -2045,9 +2425,16 @@ function lineComment(raw: string, langKey: string, lang: L, env?: Map<string, Va
   if ((m = clean.match(/^del\s+(\w+)\s*\[(.+)\]/)))
     return say(`מחיקת ${m[2]} מתוך ${m[1]}`, `deletes ${m[2]} from ${m[1]}`);
 
-  // Method calls with a known meaning
-  if ((m = clean.match(/\.(\w+)\s*\(/)) && METHOD_COMMENTS[m[1]])
-    return say(...METHOD_COMMENTS[m[1]]);
+  // Method calls: the specific doc for this method, on this receiver
+  if ((m = clean.match(/([A-Za-z_$][\w$]*)\.(\w+)\s*\(([^)]*)\)/))) {
+    const doc = docFor(langKey, m[2]);
+    const short = doc ? pick(lang, ...doc).split(". ")[0] : null;
+    if (short)
+      return say(
+        `${m[2]} על ${m[1]}${m[3].trim() ? ` עם ${m[3].trim()}` : ""}: ${short.replace(/\.$/, "")}`,
+        `${m[2]} on ${m[1]}${m[3].trim() ? ` with ${m[3].trim()}` : ""}: ${short.replace(/\.$/, "")}`);
+    if (METHOD_COMMENTS[m[2]]) return say(...METHOD_COMMENTS[m[2]]);
+  }
 
   // Assignments, by the shape of the right-hand side
   const assign = splitAssignment(clean.replace(/^(?:const|let|var)\s+/, ""));
@@ -2080,16 +2467,27 @@ function lineComment(raw: string, langKey: string, lang: L, env?: Map<string, Va
       return say(`${name} מקבל קלט מהמשתמש, תמיד כטקסט`, `${name} receives user input, always as text`);
     if (/^lambda\b/.test(rhs) || /=>/.test(rhs))
       return say(`פונקציה קצרה בשם ${name}`, `a short function named ${name}`);
-    return say(`השמה: ${name} מקבל את הערך מימין`, `assignment: ${name} receives the value on the right`);
+    return say(`${name} מקבל ${describeExpr(rhs, lang)}`, `${name} receives ${describeExpr(rhs, lang)}`);
   }
   if ((m = clean.match(/^([\w,\s]+?)\s*=(?!=)/)) && m[1].includes(","))
     return say("פירוק לכמה משתנים בשורה אחת", "unpacking into several variables in one line");
   if ((m = clean.match(/^(?:const|let|var)\s+([A-Za-z_$][\w$]*)/)))
     return say(`הגדרת משתנה ${m[1]}`, `defines variable ${m[1]}`);
-  if ((m = clean.match(/^([A-Za-z_]\w*)\s*\(/)))
-    return say(`קריאה לפונקציה ${m[1]}`, `calls function ${m[1]}`);
-  if ((m = clean.match(/^(?:public|private|protected|static|final|const|\s)*([A-Z]\w*|int|double|float|long|char|bool|boolean|var|auto|string)\s+(\w+)\s*(?:=|;|\()/)))
-    return say(`הגדרת ${m[2]} מטיפוס ${m[1]}`, `defines ${m[2]} of type ${m[1]}`);
+  if ((m = clean.match(/^([A-Za-z_]\w*)\s*\(([^)]*)\)/))) {
+    const doc = docFor(langKey, m[1]);
+    const short = doc ? pick(lang, ...doc).split(". ")[0].replace(/\.$/, "") : null;
+    return short
+      ? say(`${m[1]}${m[2].trim() ? ` עם ${m[2].trim()}` : ""}: ${short}`, `${m[1]}${m[2].trim() ? ` with ${m[2].trim()}` : ""}: ${short}`)
+      : say(`קריאה ל־${m[1]}${m[2].trim() ? ` עם ${m[2].trim()}` : ""}`, `calls ${m[1]}${m[2].trim() ? ` with ${m[2].trim()}` : ""}`);
+  }
+  if ((m = clean.match(/^(?:public|private|protected|static|final|const|\s)*([A-Z]\w*|int|double|float|long|char|bool|boolean|var|auto|string|void)\s+(\w+)\s*(?:=|;|\()/))) {
+    if (m[2] === "main")
+      return say("main: מכאן התוכנית מתחילה לרוץ", "main: the program starts running here");
+    const rhs = clean.includes("=") ? clean.slice(clean.indexOf("=") + 1).replace(/;$/, "").trim() : "";
+    return rhs
+      ? say(`${m[2]} מטיפוס ${m[1]} מתחיל עם ${describeExpr(rhs, lang)}`, `${m[2]} of type ${m[1]} starts with ${describeExpr(rhs, lang)}`)
+      : say(`הגדרת ${m[2]} מטיפוס ${m[1]}`, `defines ${m[2]} of type ${m[1]}`);
+  }
   if (/^\}\s*(else|catch|finally)?/.test(clean))
     return say("סגירת הבלוק", "closes the block");
   return null;
@@ -2142,7 +2540,7 @@ function annotate(code: string, lines: string[], langKey: string, lang: L, addGe
         } else if (clean) {
           result = codePart;
         } else {
-          result = `${raw.slice(0, raw.length - raw.trimStart().length)}${lineMarker} ${lang === "he" ? "הערה" : "note"}${lineClosing}`;
+          result = "";
         }
       }
     } else if (addGenerated && (!localizeOnly || scriptLine) && clean) {
@@ -2277,14 +2675,17 @@ export function buildLearningGuide(
     if (!pattern.test(haystack)) continue;
     const def = TERMS[key];
     if (!def) continue;
+    const lineIdx = lines.findIndex((l) => pattern.test(l));
     terms.push({
       term: key,
+      line: lineIdx === -1 ? lines.length + 1 : lineIdx + 1,
       definition: pick(lang, def.he, def.en),
       href: def.href,
       linkLabel: pick(lang, def.labelHe, def.labelEn),
     });
-    if (terms.length >= 6) break;
   }
+  terms.sort((a, b) => a.line - b.line);
+  terms.splice(6);
 
   let check: LearningGuide["check"];
   const firstVar = names.find((n) => n.kind.includes("משתנה") || n.kind === "variable");

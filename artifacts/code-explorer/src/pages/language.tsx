@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/CodeBlock";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
 import { LanguageIcon } from "@/components/LanguageIcon";
-import { allLanguages, ALL_CATEGORIES, categoryAnchor } from "@/data/all";
+import { allLanguages, ALL_CATEGORIES, categoryAnchor, langHref } from "@/data/all";
 import { gettingStarted, uniqueFeatures } from "@/data/learning";
 import { advancedFeatures } from "@/data/advanced-languages";
 import { FavoriteButton } from "@/lib/favorites";
@@ -22,6 +22,13 @@ export default function LanguagePage() {
     if (!match || !params?.lang) return null;
     return allLanguages.find((l) => l.id === params.lang) ?? null;
   }, [match, params]);
+
+  // Python lives in one unified home now; old links keep their anchor.
+  useEffect(() => {
+    if (params?.lang === "python") {
+      window.location.replace(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/python-track${window.location.hash}`);
+    }
+  }, [params]);
 
   useEffect(() => {
     if (language) {
@@ -42,9 +49,17 @@ export default function LanguagePage() {
   }, [language]);
 
   if (!match) return null;
+  if (params?.lang === "python") return null;
   if (!language) return <NotFound />;
 
-  const operationsByCategory = ALL_CATEGORIES.reduce((acc, cat) => {
+  // Programming languages follow the shared learning order. HTML and CSS
+  // have their own real categories (document structure, forms, layout,
+  // responsive design), shown in the order they are taught.
+  const categoryOrder = [
+    ...ALL_CATEGORIES,
+    ...language.operations.map((o) => o.category).filter((cat) => !ALL_CATEGORIES.includes(cat)),
+  ].filter((cat, i, arr) => arr.indexOf(cat) === i);
+  const operationsByCategory = categoryOrder.reduce((acc, cat) => {
     const ops = language.operations.filter((o) => o.category === cat);
     if (ops.length > 0) acc[cat] = ops;
     return acc;

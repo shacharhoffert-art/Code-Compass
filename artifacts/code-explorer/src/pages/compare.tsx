@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
-import { allLanguages, ALL_CATEGORIES, type Operation } from "@/data/all";
+import { allLanguages, ALL_CATEGORIES, type Operation, langHref } from "@/data/all";
 import { FavoriteButton } from "@/lib/favorites";
 import { useI18n } from "@/lib/i18n";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
@@ -240,7 +240,7 @@ export default function ComparePage() {
                 <div key={langId} className={`min-w-0 ${mobileTab === langId ? "block" : "hidden"} lg:block`}>
                   <div className="mb-2 flex items-center gap-2" dir="ltr">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: lang.color }} />
-                    <Link href={`/languages/${lang.id}`} className="text-sm font-semibold hover:underline">{lang.name}</Link>
+                    <Link href={langHref(lang.id)} className="text-sm font-semibold hover:underline">{lang.name}</Link>
                     {opData && <span className="ms-auto"><FavoriteButton langId={lang.id} opId={opData.id} /></span>}
                   </div>
                   {opData ? (

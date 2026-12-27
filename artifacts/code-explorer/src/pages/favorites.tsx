@@ -5,7 +5,7 @@ import { Heart, ArrowRight, ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
-import { allLanguages, categoryAnchor } from "@/data/all";
+import { allLanguages, categoryAnchor, langHref } from "@/data/all";
 import { useFavorites, FavoriteButton } from "@/lib/favorites";
 import { useI18n } from "@/lib/i18n";
 
@@ -96,7 +96,7 @@ export default function FavoritesPage() {
                   description={op.description}
                 />
                 <Link
-                  href={`/languages/${lang.id}#${categoryAnchor(op.category)}`}
+                  href={langHref(lang.id, categoryAnchor(op.category))}
                   className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
                   data-testid={`fav-view-${lang.id}-${op.id}`}
                 >

@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
 import { LearningGuide } from "./LearningGuide";
+import { useAccordion } from "./Accordion";
 import { buildLearningGuide, localizeCodeComments } from "@/lib/learningGuide";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
@@ -23,7 +24,7 @@ interface CodeWithOutputProps {
 
 export function CodeWithOutput({ code, language, output, htmlPreview, steps, title, description, guide = true }: CodeWithOutputProps) {
   const [showOutput, setShowOutput] = useState(false);
-  const [showSteps, setShowSteps] = useState(false);
+  const accordion = useAccordion();
   const [showComments, setShowComments] = useState(true);
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
@@ -31,6 +32,10 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
   const reduceMotion = useReducedMotion();
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const stepsId = `steps-${instanceId}`;
+  // Steps share the page accordion with the learning layers below:
+  // opening one closes the other, in this box and every other box.
+  const showSteps = accordion.openId === `${instanceId}:steps`;
+  const toggleSteps = () => accordion.toggle(`${instanceId}:steps`);
   const hasOutput = !!(output || htmlPreview);
   // Even with added comments off, existing comments follow the display language.
   const localizedCode = useMemo(
@@ -201,7 +206,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
       {steps && steps.length > 0 && (
         <div className="border-t border-[#313244]">
           <button
-            onClick={() => setShowSteps((s) => !s)}
+            onClick={toggleSteps}
             aria-expanded={showSteps}
             aria-controls={stepsId}
             className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#6c7086] hover:text-[#cdd6f4] hover:bg-[#313244]/30 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#89b4fa]"

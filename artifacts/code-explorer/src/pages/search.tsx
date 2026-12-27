@@ -5,7 +5,7 @@ import { Search, ChevronRight, ChevronLeft, Hash, Code2, Sparkles, Layers, Gradu
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { allLanguages, categoryAnchor, getLanguage } from "@/data/all";
+import { allLanguages, categoryAnchor, getLanguage, langHref } from "@/data/all";
 import { uniqueFeatures, crossPrograms, syntaxDiffs, pythonTrack } from "@/data/learning";
 import { pythonAdvancedLessons } from "@/data/python-advanced";
 import { pythonBasicsLessons } from "@/data/python-basics";
@@ -103,7 +103,7 @@ export default function SearchPage() {
           key: `unique-${f.langId}-${i}`,
           title: loc(f.title),
           description: loc(f.description),
-          href: `/languages/${f.langId}#unique-features`,
+          href: langHref(f.langId, "unique-features"),
           badge: lang?.name ?? f.langId,
           color: lang?.color,
         };
@@ -292,7 +292,7 @@ export default function SearchPage() {
                     {data.items.map((item) => (
                       <Link
                         key={`${item.langId}-${item.opId}`}
-                        href={`/languages/${item.langId}#${categoryAnchor(item.opCategory)}`}
+                        href={langHref(item.langId, categoryAnchor(item.opCategory))}
                       >
                         <Card className="hover:border-primary/50 hover:bg-muted/30 transition-all cursor-pointer border-border/50 shadow-sm">
                           <CardContent className="p-5 flex items-center justify-between gap-3">

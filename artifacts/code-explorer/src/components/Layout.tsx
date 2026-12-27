@@ -22,6 +22,7 @@ import {
   Globe,
   Hammer,
   Map,
+  Home,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,8 +32,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { LANGUAGE_META as allLanguages } from "@/data/lang-meta";
+import { langHref } from "@/data/all";
 import { LanguageIcon } from "@/components/LanguageIcon";
 import { useI18n, THEME_STORAGE_KEY } from "@/lib/i18n";
+import { AccordionProvider } from "@/components/Accordion";
 
 export function readStoredTheme(): "light" | "dark" {
   try {
@@ -53,6 +56,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  // Mobile breadcrumb bar: appears after scrolling up a little, hides again
+  // while scrolling down so it never steals reading space.
+  const [showCrumbs, setShowCrumbs] = useState(false);
+  const [currentSection, setCurrentSection] = useState<{ id: string; title: string } | null>(null);
+  const lastScrollYRef = useRef(0);
+  const scrollDeltaRef = useRef(0);
   const [location] = useLocation();
   const { lang, toggleLang, t } = useI18n();
   const reduceMotion = useReducedMotion();
@@ -74,18 +83,39 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Route change: close the menu and start the new page at the top.
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setShowCrumbs(false);
+    setCurrentSection(null);
+    scrollDeltaRef.current = 0;
     if (previousLocationRef.current !== location) {
       previousLocationRef.current = location;
       window.scrollTo({ top: 0, behavior: "auto" });
     }
   }, [location]);
 
-  // Header shadow once scrolled, and the floating back-to-top button.
+  // Header shadow once scrolled, the floating back-to-top button, and the
+  // mobile breadcrumb bar that slides in on a small upward scroll.
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setIsScrolled(y > 8);
       setShowBackToTop(y > 600);
+      const dy = y - lastScrollYRef.current;
+      lastScrollYRef.current = y;
+      if (Math.sign(dy) !== Math.sign(scrollDeltaRef.current)) scrollDeltaRef.current = 0;
+      scrollDeltaRef.current += dy;
+      if (y < 240) setShowCrumbs(false);
+      else if (scrollDeltaRef.current <= -28) setShowCrumbs(true);
+      else if (scrollDeltaRef.current >= 28) setShowCrumbs(false);
+      // Which lesson is at the top of the screen right now, for the crumbs.
+      const sections = document.querySelectorAll<HTMLElement>('[id^="lesson-"]');
+      let current: { id: string; title: string } | null = null;
+      sections.forEach((section) => {
+        if (section.getBoundingClientRect().top <= 160) {
+          const heading = section.querySelector("h2, h3");
+          if (heading?.textContent) current = { id: section.id, title: heading.textContent.trim() };
+        }
+      });
+      setCurrentSection((prev) => (prev?.id === current?.id && prev?.title === current?.title ? prev : current));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -112,7 +142,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     `nav-underline whitespace-nowrap transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:text-foreground ${
       isActive(path) ? "text-foreground font-semibold" : "text-muted-foreground"
     }`;
-  const languagesActive = location.startsWith("/languages/");
+  const languagesActive = location.startsWith("/languages/") || location === "/python-track";
 
   const trackLinks = [
     { href: "/learning-path", label: t("navLearningPath"), testId: "nav-learning-path", icon: Map },
@@ -140,10 +170,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
+  // Breadcrumb trail for the current page: home, then this page, then the
+  // lesson currently on screen when there is one.
+  const pageCrumb = (() => {
+    if (location === "/") return null;
+    const language = allLanguages.find((item) => location === `/languages/${item.id}`);
+    if (language) return { href: langHref(language.id), label: language.name, ltr: true };
+    const link = [...trackLinks, ...mainLinks].find((item) => item.href === location);
+    if (link) return { href: link.href, label: link.label, ltr: false };
+    if (location === "/quiz") return { href: "/quiz", label: t("navQuiz"), ltr: false };
+    return null;
+  })();
+  const crumbsVisible = showCrumbs && !isMobileMenuOpen && pageCrumb !== null;
+
   return (
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip bg-background transition-colors duration-300">
       <header
-        className={`sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300 ${
+        className={`sticky top-0 z-50 w-full border-b relative bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300 ${
           isScrolled ? "border-border shadow-[0_4px_24px_-12px_rgba(0,0,0,0.35)]" : "border-border/40"
         }`}
       >
@@ -180,7 +223,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {allLanguages.map((language) => (
                   <DropdownMenuItem key={language.id} asChild>
                     <Link
-                      href={`/languages/${language.id}`}
+                      href={langHref(language.id)}
                       className="flex items-center gap-2.5 cursor-pointer"
                       data-testid={`nav-${language.id}`}
                     >
@@ -302,6 +345,55 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
+        {/* Mobile breadcrumbs: slide in when scrolling up a little so going
+            back is one tap away, slide away while reading downward. */}
+        <AnimatePresence initial={false}>
+          {crumbsVisible && pageCrumb && (
+            <motion.nav
+              key="breadcrumbs"
+              aria-label={t("mainNav")}
+              data-testid="mobile-breadcrumbs"
+              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.32, 0.72, 0, 1] }}
+              className="xl:hidden absolute inset-x-0 top-full overflow-hidden border-b border-border/60 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 shadow-[0_10px_24px_-16px_rgba(0,0,0,0.5)]"
+            >
+              <div className="container mx-auto flex items-center gap-1 px-3 py-1 text-sm">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  data-testid="crumb-home"
+                >
+                  <Home className="h-4 w-4 flex-none" /> {t("homeLabel")}
+                </Link>
+                <span aria-hidden="true" className="text-muted-foreground/60">/</span>
+                <Link
+                  href={pageCrumb.href}
+                  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                  className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 font-semibold text-foreground transition-colors hover:bg-muted"
+                  data-testid="crumb-page"
+                >
+                  <span className="truncate" dir={pageCrumb.ltr ? "ltr" : undefined}>{pageCrumb.label}</span>
+                </Link>
+                {currentSection && (
+                  <>
+                    <span aria-hidden="true" className="text-muted-foreground/60">/</span>
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById(currentSection.id)?.scrollIntoView({ behavior: "smooth" })}
+                      className="inline-flex min-h-11 min-w-0 items-center rounded-lg px-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      data-testid="crumb-section"
+                    >
+                      <span className="truncate" dir="auto">{currentSection.title}</span>
+                    </button>
+                  </>
+                )}
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
+
         {/* The mobile panel lives inside the sticky header, so it always
             opens right below the bar, wherever the page is scrolled. */}
         <AnimatePresence initial={false}>
@@ -330,13 +422,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     {allLanguages.map((language) => (
                       <Link
                         key={language.id}
-                        href={`/languages/${language.id}`}
+                        href={langHref(language.id)}
                         className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors duration-200 hover:bg-muted ${
-                          isActive(`/languages/${language.id}`) ? "bg-muted text-foreground" : ""
+                          isActive(langHref(language.id)) ? "bg-muted text-foreground" : ""
                         }`}
                         onClick={closeMobileMenu}
                         data-testid={`nav-mobile-${language.id}`}
-                        aria-current={isActive(`/languages/${language.id}`) ? "page" : undefined}
+                        aria-current={isActive(langHref(language.id)) ? "page" : undefined}
                       >
                         <span style={{ color: language.color }} className="flex-none">
                           <LanguageIcon langId={language.id} icon={language.icon} className="w-4.5 h-4.5" />
@@ -390,7 +482,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
         >
-          {children}
+          <AccordionProvider>{children}</AccordionProvider>
         </motion.div>
       </main>
 

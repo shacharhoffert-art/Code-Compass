@@ -185,7 +185,9 @@ const en = {
   // Python track
   pythonTrackTitle: "Python Track",
   pythonTrackSubtitle:
-    "From zero to expert, with no gaps: foundations first, then intermediate, advanced and expert. Read the lesson, run the code in your head, then solve the exercise.",
+    "One home for all of Python: getting started, 39 lessons from zero to expert with no gaps, every operation for quick reference, and what makes Python unique. Read the lesson, run the code in your head, then solve the exercise.",
+  pythonReferenceTitle: "Python quick reference: every operation",
+  pythonReferenceSubtitle: "The same topics as the lessons, in short form for quick lookup and extra practice. Each example opens with the full learning explanations.",
   environmentsTitle: "Linux & Work Environments",
   environmentsSubtitle:
     "Master the terminal and the tools around your code: Linux, Git, virtual environments and SSH, lesson by lesson.",
@@ -434,7 +436,9 @@ const he: Record<TranslationKey, string> = {
 
   pythonTrackTitle: "מסלול פייתון",
   pythonTrackSubtitle:
-    "מאפס ועד מומחה, בלי חוסרים: קודם יסודות, אחר כך בינוני, מתקדם ומומחה. קוראים את השיעור, מריצים את הקוד בראש, ואז פותרים את התרגיל.",
+    "בית אחד לכל פייתון: איך מתחילים, 39 שיעורים מאפס ועד מומחה בלי חוסרים, כל הפעולות לעיון מהיר, ומה ייחודי בפייתון. קוראים את השיעור, מריצים את הקוד בראש, ואז פותרים את התרגיל.",
+  pythonReferenceTitle: "עיון מהיר בפייתון: כל הפעולות",
+  pythonReferenceSubtitle: "אותם נושאים כמו בשיעורים, בצורה קצרה לעיון מהיר ולתרגול נוסף. כל דוגמה נפתחת עם כל שכבות ההסבר הלימודיות.",
   environmentsTitle: "לינוקס וסביבות עבודה",
   environmentsSubtitle:
     "שולטים בטרמינל ובכלים שסביב הקוד: לינוקס, Git, סביבות וירטואליות ו־SSH, שיעור אחרי שיעור.",
@@ -524,6 +528,23 @@ const CATEGORY_HE: Record<string, string> = {
   Files: "קבצים",
   "Error Handling": "טיפול בשגיאות",
   "Sorting & Searching": "מיון וחיפוש",
+  "Document Structure": "מבנה המסמך",
+  "Text & Headings": "טקסט וכותרות",
+  Lists: "רשימות",
+  "Links & Media": "קישורים ומדיה",
+  "Tables & Data": "טבלאות ונתונים",
+  Forms: "טפסים",
+  "Semantic Structure & Accessibility": "מבנה סמנטי ונגישות",
+  "Styling Hooks": "חיבור לעיצוב",
+  "Media & Files": "מדיה וקבצים",
+  "Form Validation": "אימות טפסים",
+  "Selectors & Basics": "בוררים ויסודות",
+  "Variables & Functions": "משתנים ופונקציות CSS",
+  "Animation & Transitions": "אנימציה ומעברים",
+  "Responsive Design": "עיצוב רספונסיבי",
+  "Layout: Flexbox & Grid": "פריסה: Flexbox ו-Grid",
+  "Typography & Text": "טיפוגרפיה וטקסט",
+  "Interaction States": "מצבי אינטראקציה",
 };
 
 export interface LocalizedText {

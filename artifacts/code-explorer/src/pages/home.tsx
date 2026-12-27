@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { allLanguages } from "@/data/all";
+import { allLanguages, langHref } from "@/data/all";
 import { LanguageIcon } from "@/components/LanguageIcon";
 import { useI18n } from "@/lib/i18n";
 
@@ -268,7 +268,7 @@ export default function Home() {
         >
           {allLanguages.map((language) => (
             <motion.div key={language.id} variants={item} className="min-w-0">
-              <Link href={`/languages/${language.id}`} data-testid={`link-lang-${language.id}`} className="block h-full">
+              <Link href={langHref(language.id)} data-testid={`link-lang-${language.id}`} className="block h-full">
                 <Card
                   className="group h-full overflow-hidden border-border/50 bg-card transition-all duration-300 hover:-translate-y-1 hover:border-[var(--hover-color)] hover:shadow-lg"
                   style={{ "--hover-color": language.color } as React.CSSProperties}

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
 import type { Localized, TrackLesson } from "@/data/track";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { useAccordion } from "@/components/Accordion";
 
 const LEVEL_LABELS: Record<TrackLesson["level"], TranslationKey> = {
   beginner: "levelBeginner",
@@ -28,11 +29,19 @@ interface TrackPageProps {
   color: string;
   lessons: TrackLesson[];
   prerequisite?: { text: Localized; href: string; linkLabel: Localized };
+  /** Rendered after the subtitle, before the contents (hero, getting started). */
+  intro?: React.ReactNode;
+  /** Rendered after the last lesson (reference sections). */
+  extra?: React.ReactNode;
+  /** Extra contents entries pointing at intro/extra anchors. */
+  extraToc?: { id: string; label: string }[];
 }
 
 /** Shared lesson-track page: where am I, contents, lesson, prev/next. */
-export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, color, lessons, prerequisite }: TrackPageProps) {
+export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, color, lessons, prerequisite, intro, extra, extraToc }: TrackPageProps) {
   const { t, loc, dir } = useI18n();
+  const accordion = useAccordion();
+  const contentsOpen = accordion.openId === "track-contents";
   const PrevIcon = dir === "rtl" ? ChevronRight : ChevronLeft;
   const NextIcon = dir === "rtl" ? ChevronLeft : ChevronRight;
 
@@ -88,11 +97,19 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
         )}
       </div>
 
-      <details className="mb-12 rounded-2xl border border-border/60 bg-card p-5" data-testid="track-contents">
-        <summary className="cursor-pointer list-none flex items-center gap-2 font-bold">
+      {intro}
+
+      <div className="mb-12 rounded-2xl border border-border/60 bg-card p-5" data-testid="track-contents">
+        <button
+          type="button"
+          onClick={() => accordion.toggle("track-contents")}
+          aria-expanded={contentsOpen}
+          className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-start font-bold"
+        >
           <ListOrdered className="h-5 w-5 text-primary" />
           {t("trackContents")} ({lessons.length})
-        </summary>
+        </button>
+        {contentsOpen && (<>
         <div className="mt-4 space-y-5">
           {levelGroups.map((group) => (
             <div key={group.level}>
@@ -113,12 +130,33 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
             </div>
           ))}
         </div>
+        {extraToc && extraToc.length > 0 && (
+          <div className="mt-5 border-t border-border/60 pt-4">
+            <div className="grid gap-1 sm:grid-cols-2">
+              {extraToc.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    document.getElementById(item.id)?.scrollIntoView({ behavior: "smooth" });
+                    window.history.replaceState(null, "", `#${item.id}`);
+                  }}
+                  className="min-h-11 w-full rounded-lg px-3 py-2 text-start text-sm font-semibold hover:bg-muted transition-colors"
+                  data-testid={`toc-extra-${item.id}`}
+                >
+                  <span dir="auto">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {lessons[0] && (
-          <button type="button" onClick={() => jumpTo(lessons[0].id)} className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors">
+          <button type="button" onClick={() => jumpTo(lessons[0].id)} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors">
             {t("startFirstLesson")} <NextIcon className="h-4 w-4" />
           </button>
         )}
-      </details>
+        </>)}
+      </div>
 
       <div className="space-y-16">
         {lessons.map((lesson, index) => {
@@ -184,6 +222,8 @@ export function TrackPage({ titleKey, subtitleKey, documentTitle, icon: Icon, co
           );
         })}
       </div>
+
+      {extra}
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Puzzle, Shapes, TriangleAlert, Waypoints } from "lucide-react";
 import { buildLearningGuide } from "@/lib/learningGuide";
+import { useAccordion } from "./Accordion";
 import { useI18n } from "@/lib/i18n";
 
 interface LearningGuideProps {
@@ -26,8 +27,14 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
     [code, language, lang, title, description, steps],
   );
   const he = lang === "he";
-  const [open, setOpen] = useState<string | null>(null);
-  const toggle = (id: string) => setOpen((cur) => (cur === id ? null : id));
+  // Page-wide accordion: opening a layer closes any other open layer,
+  // in this code box or any other, so the page never grows endless.
+  const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const accordion = useAccordion();
+  const open = accordion.openId?.startsWith(`${instanceId}:`)
+    ? accordion.openId.slice(instanceId.length + 1)
+    : null;
+  const toggle = (id: string) => accordion.toggle(`${instanceId}:${id}`);
 
   const section = (id: string, icon: ReactNode, label: string, body: ReactNode) => (
     <div key={id} className="border-t border-[#313244]">
@@ -64,9 +71,15 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
               <li key={n.name} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <code dir="ltr" className="rounded bg-[#313244] px-1.5 py-0.5 font-mono text-[13px] text-[#f9e2af]">{n.name}</code>
                 <span className="rounded-full border border-[#45475a] px-2 py-0.5 text-[11px] font-semibold text-[#89b4fa]">{n.kind}</span>
+                <span className="rounded-full bg-[#313244]/70 px-2 py-0.5 text-[11px] text-[#a6adc8]">{n.origin}</span>
                 {lineRef(n.line)}
+                {n.alsoLines && n.alsoLines.length > 0 && (
+                  <span className="text-xs text-[#6c7086]">
+                    {he ? `וגם בשורות ${n.alsoLines.join(", ")}` : `also on lines ${n.alsoLines.join(", ")}`}
+                  </span>
+                )}
                 <span dir="auto" className="min-w-0 basis-full text-[#a6adc8] sm:basis-auto sm:flex-1">
-                  {n.meaning}. {n.origin}.
+                  {n.meaning}
                 </span>
               </li>
             ))}
@@ -194,6 +207,7 @@ export function LearningGuide({ code, language, title, description, steps }: Lea
           <ul className="space-y-2.5">
             {guide.terms.map((t) => (
               <li key={t.term} dir="auto">
+                {lineRef(t.line)}{" "}
                 <code dir="ltr" className="rounded bg-[#313244] px-1.5 py-0.5 font-mono text-[13px] text-[#f9e2af]">{t.term}</code>{" "}
                 <span className="text-[#a6adc8]">{t.definition}. </span>
                 <Link href={t.href} className="font-semibold text-[#89b4fa] hover:underline">
