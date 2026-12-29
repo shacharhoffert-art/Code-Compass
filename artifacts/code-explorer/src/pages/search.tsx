@@ -71,9 +71,9 @@ export default function SearchPage() {
         let matchType: OperationHit["matchType"] | null = null;
         if (matchesQuery(`${op.name} ${op.category}`, terms)) {
           matchType = "title";
-        } else if (matchesQuery(op.description, terms)) {
+        } else if (matchesQuery(`${op.description.en} ${op.description.he}`, terms)) {
           matchType = "desc";
-        } else if (matchesQuery(`${op.code} ${guideSearchText(op.code, lang.name, { title: op.name, description: op.description })}`, terms)) {
+        } else if (matchesQuery(`${op.code} ${guideSearchText(op.code, lang.name, { title: op.name, description: op.description.en })}`, terms)) {
           matchType = "code";
         }
         if (matchType) {
@@ -84,7 +84,7 @@ export default function SearchPage() {
             opId: op.id,
             opName: op.name,
             opCategory: op.category,
-            opDesc: op.description,
+            opDesc: loc(op.description),
             matchType,
           });
         }

@@ -1,4 +1,5 @@
 import { GraduationCap, Rocket, Sparkles, Terminal } from "lucide-react";
+import { Paragraphs } from "@/components/Paragraphs";
 import { BiText } from "@/components/BiText";
 import { TrackPage } from "@/components/TrackPage";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -72,7 +73,7 @@ export default function PythonTrackPage() {
             )}
             <div>
               <h3 className="mb-3 text-xl font-semibold">{t("firstProgram")}</h3>
-              <CodeBlock code={start.firstProgram} language="Python" title={t("firstProgram")} description={language.description} />
+              <CodeBlock code={start.firstProgram} language="Python" title={t("firstProgram")} description={loc(language.description)} />
             </div>
             {start.runCommand && (
               <div>
@@ -112,7 +113,7 @@ export default function PythonTrackPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h4 className="mb-1 text-xl font-semibold">{op.name}</h4>
-                    <p className="mb-4 text-sm text-muted-foreground" dir="auto"><BiText text={op.description} /></p>
+                    <Paragraphs text={loc(op.description)} className="mb-4 text-sm leading-relaxed text-muted-foreground" />
                   </div>
                   <FavoriteButton langId="python" opId={op.id} />
                 </div>
@@ -121,9 +122,9 @@ export default function PythonTrackPage() {
                   language="Python"
                   output={op.output}
                   htmlPreview={op.htmlPreview}
-                  steps={op.steps}
+                  steps={op.steps?.map(loc)}
                   title={op.name}
-                  description={op.description}
+                  description={loc(op.description)}
                 />
               </div>
             ))}

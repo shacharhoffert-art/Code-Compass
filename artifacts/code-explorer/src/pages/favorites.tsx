@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from "react";
+import { Paragraphs } from "@/components/Paragraphs";
 import { Link } from "wouter";
 import { motion } from "framer-motion";
 import { Heart, ArrowRight, ArrowLeft } from "lucide-react";
@@ -10,7 +11,7 @@ import { useFavorites, FavoriteButton } from "@/lib/favorites";
 import { useI18n } from "@/lib/i18n";
 
 export default function FavoritesPage() {
-  const { t, categoryName, dir } = useI18n();
+  const { t, loc, categoryName, dir } = useI18n();
   const { favorites } = useFavorites();
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
 
@@ -83,7 +84,7 @@ export default function FavoritesPage() {
                   </span>
                 </div>
                 <h2 className="text-lg md:text-xl font-bold">{op.name}</h2>
-                <p className="text-muted-foreground text-sm">{op.description}</p>
+                <Paragraphs text={loc(op.description)} className="text-muted-foreground text-sm leading-relaxed" />
               </div>
               <div className="p-4 md:p-5 space-y-4">
                 <CodeWithOutput
@@ -91,9 +92,9 @@ export default function FavoritesPage() {
                   language={lang.name}
                   output={op.output}
                   htmlPreview={op.htmlPreview}
-                  steps={op.steps}
+                  steps={op.steps?.map(loc)}
                   title={op.name}
-                  description={op.description}
+                  description={loc(op.description)}
                 />
                 <Link
                   href={langHref(lang.id, `op-${op.id}`)}

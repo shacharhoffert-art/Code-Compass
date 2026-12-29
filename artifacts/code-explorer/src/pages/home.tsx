@@ -254,7 +254,7 @@ export default function Home() {
                   {language.name}
                 </span>
                 <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
-                  {LANG_BLURB[language.id]?.[lang] ?? language.description}
+                  {LANG_BLURB[language.id]?.[lang] ?? language.description[lang]}
                 </span>
               </Link>
             </motion.div>

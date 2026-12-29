@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { CodeWithOutput } from "@/components/CodeWithOutput";
 import { allLanguages, ALL_CATEGORIES, type Operation, langHref } from "@/data/all";
 import { FavoriteButton } from "@/lib/favorites";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type LocalizedText } from "@/lib/i18n";
+import { Paragraphs } from "@/components/Paragraphs";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
 
 // Programming languages only. HTML describes structure and CSS describes
@@ -24,7 +25,7 @@ interface Topic {
   id: string;
   category: string;
   name: string;
-  description: string;
+  description: LocalizedText;
   langs: Record<string, Operation>;
 }
 
@@ -48,7 +49,7 @@ function loadChoice(): { langs: string[]; topicId: string | null } {
 }
 
 export default function ComparePage() {
-  const { t, categoryName } = useI18n();
+  const { t, loc, categoryName } = useI18n();
   const [initial] = useState(loadChoice);
   const [selectedLangs, setSelectedLangs] = useState<string[]>(initial.langs);
   const [topicId, setTopicId] = useState<string | null>(initial.topicId);
@@ -87,7 +88,7 @@ export default function ComparePage() {
   const visibleTopics = useMemo(() => {
     const terms = expandQuery(searchQuery);
     if (terms.length === 0) return topics;
-    return topics.filter((topic) => matchesQuery(`${topic.name} ${topic.description} ${topic.category}`, terms));
+    return topics.filter((topic) => matchesQuery(`${topic.name} ${topic.description.en} ${topic.description.he} ${topic.category}`, terms));
   }, [topics, searchQuery]);
 
   const topic = topics.find((x) => x.id === topicId) ?? visibleTopics[0] ?? topics[0];
@@ -213,7 +214,7 @@ export default function ComparePage() {
             <Badge variant="outline" className="text-xs">{categoryName(topic.category)}</Badge>
             <h2 className="text-2xl font-bold">{topic.name}</h2>
           </div>
-          <p className="mb-5 max-w-3xl text-muted-foreground leading-relaxed">{topic.description}</p>
+          <Paragraphs text={loc(topic.description)} className="mb-5 max-w-3xl text-muted-foreground leading-relaxed" />
 
           <div className="mb-4 flex gap-1 overflow-x-auto border-b border-border lg:hidden" role="tablist" aria-label={t("comparePickLanguages")}>
             {selectedLangs.map((langId) => {
@@ -244,7 +245,7 @@ export default function ComparePage() {
                     {opData && <span className="ms-auto"><FavoriteButton langId={lang.id} opId={opData.id} /></span>}
                   </div>
                   {opData ? (
-                    <CodeWithOutput code={opData.code} language={lang.name} output={opData.output} steps={opData.steps} title={opData.name} description={opData.description} />
+                    <CodeWithOutput code={opData.code} language={lang.name} output={opData.output} steps={opData.steps?.map(loc)} title={opData.name} description={loc(opData.description)} />
                   ) : (
                     <div dir="auto" className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/50 bg-muted/20 p-6 text-center">
                       <Info className="h-5 w-5 text-muted-foreground/60" />

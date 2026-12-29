@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Paragraphs } from "./Paragraphs";
 import { BiText } from "./BiText";
 import { Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -154,7 +155,7 @@ const LessonsList = memo(function LessonsList({
                 <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={lessons.length} aria-label={`${t("lessonLabel")} ${index + 1} ${t("of")} ${lessons.length}`}>
                   <div className="h-full rounded-full" style={{ width: `${((index + 1) / lessons.length) * 100}%`, backgroundColor: color }} />
                 </div>
-                <p className="mb-6 text-base leading-8 text-muted-foreground" dir="auto"><BiText text={loc(lesson.description)} /></p>
+                <Paragraphs text={loc(lesson.description)} className="mb-6 text-base leading-8 text-muted-foreground" />
                 <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
                 <div className="mt-5 flex gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-5">
                   <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: color }}>

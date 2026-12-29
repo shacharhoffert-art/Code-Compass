@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Paragraphs } from "@/components/Paragraphs";
 import { BiText } from "@/components/BiText";
 import { useRoute, Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -130,9 +131,7 @@ export default function LanguagePage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.12, ease: "easeOut" }}
         >
-          <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            {language.description}
-          </p>
+          <Paragraphs text={loc(language.description)} className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg" />
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             {t("coursePromise")}
           </p>
@@ -246,7 +245,7 @@ export default function LanguagePage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <h3 className="text-xl font-semibold mb-1">{op.name}</h3>
-                        <p className="text-muted-foreground mb-4 text-sm" dir="auto"><BiText text={op.description} /></p>
+                        <Paragraphs text={loc(op.description)} className="text-muted-foreground mb-4 text-sm leading-relaxed" />
                       </div>
                       <FavoriteButton langId={language.id} opId={op.id} />
                     </div>
@@ -255,9 +254,9 @@ export default function LanguagePage() {
                       language={language.name}
                       output={op.output}
                       htmlPreview={op.htmlPreview}
-                      steps={op.steps}
+                      steps={op.steps?.map(loc)}
                       title={op.name}
-                      description={op.description}
+                      description={loc(op.description)}
                     />
                   </div>
                 ))}
@@ -333,7 +332,7 @@ export default function LanguagePage() {
 
                 <div>
                   <h3 className="text-xl font-semibold mb-3">{t("firstProgram")}</h3>
-                  <CodeBlock code={start.firstProgram} language={language.name} title={t("firstProgram")} description={language.description} />
+                  <CodeBlock code={start.firstProgram} language={language.name} title={t("firstProgram")} description={loc(language.description)} />
                 </div>
 
                 {start.runCommand && (
