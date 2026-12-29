@@ -7,7 +7,7 @@ import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
 import { LearningGuide } from "./LearningGuide";
 import { LazyMount } from "./LazyMount";
-import { toggleAnchored, useAccordionOpen } from "./Accordion";
+import { useAccordionOpen } from "./Accordion";
 import { buildLearningGuide, localizeCodeComments } from "@/lib/learningGuide";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
@@ -33,8 +33,8 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
   const reduceMotion = useReducedMotion();
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const stepsId = `steps-${instanceId}`;
-  // Steps share the page accordion with the learning layers below:
-  // opening one closes the other, in this box and every other box.
+  // Steps are independent of the learning layers below: opening one
+  // never closes the other, so the page cannot jump under the tap.
   const { open: showSteps, toggle: toggleSteps } = useAccordionOpen(`${instanceId}:steps`);
   const hasOutput = !!(output || htmlPreview);
   // Even with added comments off, existing comments follow the display language.
@@ -221,7 +221,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
       {steps && steps.length > 0 && (
         <div className="border-t border-[#313244]">
           <button
-            onClick={(event) => toggleAnchored(event.currentTarget, toggleSteps)}
+            onClick={toggleSteps}
             aria-expanded={showSteps}
             aria-controls={stepsId}
             className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#6c7086] hover:text-[#cdd6f4] hover:bg-[#313244]/30 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#89b4fa]"

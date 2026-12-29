@@ -3,7 +3,7 @@ import { BiText } from "./BiText";
 import { Link } from "wouter";
 import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Puzzle, Shapes, TriangleAlert, Waypoints } from "lucide-react";
 import { buildLearningGuide } from "@/lib/learningGuide";
-import { toggleAnchored, useAccordionSection } from "./Accordion";
+import { useAccordionSection } from "./Accordion";
 import { useI18n } from "@/lib/i18n";
 
 interface LearningGuideProps {
@@ -28,17 +28,17 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
     [code, language, lang, title, description, steps],
   );
   const he = lang === "he";
-  // Page-wide accordion: opening a layer closes any other open layer,
-  // in this code box or any other, so the page never grows endless.
+  // Layers are independent: opening one never closes another, so
+  // nothing above the tap changes height and the page cannot jump.
   const instanceId = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const { open, toggle } = useAccordionSection(instanceId);
+  const { openSections, toggle } = useAccordionSection(instanceId);
 
   const section = (id: string, icon: ReactNode, label: string, body: () => ReactNode) => (
     <div key={id} className="border-t border-[#313244]">
       <button
         type="button"
-        onClick={(event) => toggleAnchored(event.currentTarget, () => toggle(id))}
-        aria-expanded={open === id}
+        onClick={() => toggle(id)}
+        aria-expanded={openSections.has(id)}
         data-testid={`btn-guide-${id}`}
         className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-start text-xs text-[#a6adc8] transition-colors hover:bg-[#313244]/30 hover:text-[#cdd6f4] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#89b4fa]"
       >
@@ -46,9 +46,9 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
           {icon}
           {label}
         </span>
-        <ChevronDown className={`h-4 w-4 flex-none transition-transform duration-200 ${open === id ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 flex-none transition-transform duration-200 ${openSections.has(id) ? "rotate-180" : ""}`} />
       </button>
-      {open === id && (
+      {openSections.has(id) && (
         <div className="guide-panel px-4 pb-4 pt-1 text-sm leading-relaxed text-[#cdd6f4]">{body()}</div>
       )}
     </div>

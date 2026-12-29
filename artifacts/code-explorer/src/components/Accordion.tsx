@@ -1,38 +1,40 @@
 import { createContext, useCallback, useContext, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 
 /**
- * One accordion for the whole page: opening any collapsible section
- * (a learning layer, the step-by-step explanation, in any code box)
- * closes whichever section was open before, so a phone page never
- * grows into a half-kilometer scroll of open panels.
+ * Open/closed state for the collapsible sections inside a lesson:
+ * the step-by-step explanation and the learning layers (name
+ * dictionary, why this way, ...) under every code box.
  *
- * Backed by an external store with per-instance snapshots, so opening
- * one layer re-renders only the two code boxes involved, not every
- * guide on a 39-lesson page.
+ * Sections are independent: opening one never closes another, and a
+ * section closes only when its own button is tapped again. This is
+ * deliberate. When opening "who is who" used to close the explanation
+ * above it, the collapsing height yanked the page and the tapped
+ * button vanished off screen on a real iPhone, and scroll anchoring
+ * could not hold it there. With independent sections nothing above
+ * the tap ever changes height, so the page cannot jump.
+ *
+ * Backed by an external store with per-instance snapshots, so
+ * toggling one layer re-renders only the code box involved, not
+ * every guide on a 47-lesson page.
  */
 interface AccordionStore {
-  getOpenId: () => string | null;
+  getOpenIds: () => ReadonlySet<string>;
   toggle: (id: string) => void;
-  close: () => void;
   subscribe: (listener: () => void) => () => void;
 }
 
 function createStore(): AccordionStore {
-  let openId: string | null = null;
+  let openIds: ReadonlySet<string> = new Set();
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
   return {
-    getOpenId: () => openId,
+    getOpenIds: () => openIds,
     toggle: (id) => {
-      openId = openId === id ? null : id;
+      const next = new Set(openIds);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      openIds = next;
       emit();
-    },
-    close: () => {
-      if (openId !== null) {
-        openId = null;
-        emit();
-      }
     },
     subscribe: (listener) => {
       listeners.add(listener);
@@ -57,60 +59,42 @@ function useStore(): AccordionStore {
 }
 
 /**
- * Open section inside one instance (the part after "instanceId:"),
- * or null. Re-renders only when this instance's open section changes.
+ * Open sections inside one instance (the part after "instanceId:").
+ * Several may be open at once. Re-renders only when this instance's
+ * open set changes: the filtered snapshot is cached against the
+ * store's set reference, so toggles in other code boxes keep the
+ * same snapshot object and React skips the re-render.
  */
-export function useAccordionSection(instanceId: string): { open: string | null; toggle: (id: string) => void } {
+export function useAccordionSection(instanceId: string): { openSections: ReadonlySet<string>; toggle: (id: string) => void } {
   const store = useStore();
-  const open = useSyncExternalStore(store.subscribe, () => {
-    const id = store.getOpenId();
-    return id?.startsWith(`${instanceId}:`) ? id.slice(instanceId.length + 1) : null;
+  const cacheRef = useRef<{ source: ReadonlySet<string>; filtered: ReadonlySet<string> } | null>(null);
+  const openSections = useSyncExternalStore(store.subscribe, () => {
+    const all = store.getOpenIds();
+    if (cacheRef.current?.source === all) return cacheRef.current.filtered;
+    const prefix = `${instanceId}:`;
+    const filtered = new Set<string>();
+    all.forEach((id) => {
+      if (id.startsWith(prefix)) filtered.add(id.slice(prefix.length));
+    });
+    // Keep the previous object when this instance's set is unchanged,
+    // so a toggle elsewhere does not re-render this guide.
+    const prev = cacheRef.current?.filtered;
+    const same =
+      prev !== undefined &&
+      prev.size === filtered.size &&
+      [...filtered].every((id) => prev.has(id));
+    const result = same ? prev : filtered;
+    cacheRef.current = { source: all, filtered: result };
+    return result;
   });
   const toggle = useCallback((id: string) => store.toggle(`${instanceId}:${id}`), [store, instanceId]);
-  return { open, toggle };
-}
-
-/**
- * Toggle a section while pinning the tapped button to its exact spot
- * on screen. Opening one layer closes whichever was open before, and
- * when that closing panel sits above the tap, its collapsing height
- * used to yank the whole page up and the button vanished off screen.
- * So: remember where the button sits in the viewport, toggle, then
- * for the length of the height animation keep nudging the scroll so
- * the button never moves. The new panel opens right under the finger.
- */
-export function toggleAnchored(anchor: HTMLElement | null, toggle: () => void) {
-  if (!anchor || typeof window === "undefined") {
-    toggle();
-    return;
-  }
-  const pinnedTop = anchor.getBoundingClientRect().top;
-  // Render the toggle synchronously and correct the scroll before the
-  // browser paints, so the button never visibly jumps at all. The
-  // closing panel then animates its height and the hold below keeps
-  // compensating frame by frame.
-  flushSync(toggle);
-  const immediateDrift = anchor.getBoundingClientRect().top - pinnedTop;
-  if (Math.abs(immediateDrift) > 0.5) {
-    window.scrollBy({ top: immediateDrift, behavior: "instant" as ScrollBehavior });
-  }
-  const started = performance.now();
-  const hold = () => {
-    const drift = anchor.getBoundingClientRect().top - pinnedTop;
-    if (Math.abs(drift) > 0.5) {
-      window.scrollBy({ top: drift, behavior: "instant" as ScrollBehavior });
-    }
-    // The closing panel animates its height for ~250ms; hold the
-    // anchor through that plus a margin, then let go.
-    if (performance.now() - started < 420) requestAnimationFrame(hold);
-  };
-  requestAnimationFrame(hold);
+  return { openSections, toggle };
 }
 
 /** Whether one exact accordion id is open. */
 export function useAccordionOpen(id: string): { open: boolean; toggle: () => void } {
   const store = useStore();
-  const open = useSyncExternalStore(store.subscribe, () => store.getOpenId() === id);
+  const open = useSyncExternalStore(store.subscribe, () => store.getOpenIds().has(id));
   const toggle = useCallback(() => store.toggle(id), [store, id]);
   return { open, toggle };
 }
