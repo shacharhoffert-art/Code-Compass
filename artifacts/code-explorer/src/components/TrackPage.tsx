@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { BiText } from "./BiText";
 import { Link } from "wouter";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Home,
   ListOrdered,
   Map,
   Play,
@@ -53,6 +52,109 @@ interface TrackPageProps {
   extraToc?: { id: string; label: string }[];
 }
 
+
+/**
+ * The 47 lessons, memoized: opening the lesson menu or tracking the
+ * current lesson on scroll must never re-render every code box on
+ * the page. That re-render was the real cost behind slow buttons.
+ */
+const LessonsList = memo(function LessonsList({
+  lessons,
+  color,
+  titleKey,
+  jumpTo,
+  reduceMotion,
+  nextIcon: NextIcon,
+}: {
+  lessons: TrackLesson[];
+  color: string;
+  titleKey: TranslationKey;
+  jumpTo: (id: string) => void;
+  reduceMotion: boolean;
+  nextIcon: ComponentType<{ className?: string; style?: React.CSSProperties }>;
+}) {
+  const { t, loc } = useI18n();
+  return (
+      <div className="space-y-16">
+        {lessons.map((lesson, index) => {
+          const prev = lessons[index - 1];
+          const next = lessons[index + 1];
+          const showLevelHeading = !prev || prev.level !== lesson.level;
+          const levelCount = lessons.filter((l) => l.level === lesson.level).length;
+          return (
+            <div key={lesson.id} className="space-y-8">
+              {showLevelHeading && (
+                <div className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-3" data-testid={`level-section-${lesson.level}`}>
+                  <Badge variant="outline" className={`px-3 py-1 text-sm ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
+                  <span className="text-sm font-semibold text-muted-foreground">{levelCount} {t("levelSectionLessons")} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}</span>
+                </div>
+              )}
+              <motion.section
+                id={`lesson-${lesson.id}`}
+                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeOut" }}
+                className="lesson-section scroll-mt-24"
+              >
+                <div className="mb-2 flex flex-wrap items-center gap-3">
+                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
+                  <h2 className="text-2xl font-bold" dir="auto"><BiText text={loc(lesson.title)} /></h2>
+                  <Badge variant="outline" className={`text-xs ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
+                </div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t(titleKey)} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}
+                </p>
+                {/* Only the next lesson, right at the start of this one. */}
+                {next ? (
+                  <button
+                    type="button"
+                    onClick={() => jumpTo(next.id)}
+                    data-testid="btn-next-lesson"
+                    className="glass-soft press mb-5 flex min-h-11 w-full items-center gap-2 rounded-2xl border px-4 py-2.5 text-start hover:-translate-y-0.5 sm:w-auto"
+                    style={{ borderColor: color }}
+                  >
+                    <span className="text-sm font-bold" style={{ color }}>
+                      {t("nextLesson")} · {index + 2}
+                    </span>
+                    <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-semibold">
+                      <BiText text={loc(next.title)} />
+                    </span>
+                    <NextIcon className="h-4 w-4 flex-none" style={{ color }} />
+                  </button>
+                ) : (
+                  <Link
+                    href="/learning-path"
+                    data-testid="btn-back-learning-path"
+                    className="glass-soft press mb-5 flex min-h-11 w-full items-center gap-2 rounded-2xl border px-4 py-2.5 text-start hover:-translate-y-0.5 sm:w-auto"
+                    style={{ borderColor: color }}
+                  >
+                    <Map className="h-4 w-4 flex-none" style={{ color }} />
+                    <span className="text-sm font-bold" style={{ color }}>{t("backToLearningPath")}</span>
+                  </Link>
+                )}
+                <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={lessons.length} aria-label={`${t("lessonLabel")} ${index + 1} ${t("of")} ${lessons.length}`}>
+                  <div className="h-full rounded-full" style={{ width: `${((index + 1) / lessons.length) * 100}%`, backgroundColor: color }} />
+                </div>
+                <p className="mb-6 text-base leading-8 text-muted-foreground" dir="auto"><BiText text={loc(lesson.description)} /></p>
+                <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
+                <div className="mt-5 flex gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+                  <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: color }}>
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="mb-1 text-sm font-semibold">{t("exerciseLabel")}</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground" dir="auto"><BiText text={loc(lesson.exercise)} /></p>
+                  </div>
+                </div>
+              </motion.section>
+            </div>
+          );
+        })}
+      </div>
+  );
+});
+
 /**
  * Shared lesson-track page, redesigned: a big clear hero with the name and
  * logo, exactly two buttons (all lessons first, then continue where you
@@ -76,6 +178,20 @@ export function TrackPage({
   const { t, loc, dir } = useI18n();
   const reduceMotion = useReducedMotion();
   const [contentsOpen, setContentsOpen] = useState(false);
+  // The lesson menu is built once, quietly after the page settles,
+  // and stays mounted. Opening it is then only a transform, never a
+  // 47-row render paid for by the tap.
+  const [menuMounted, setMenuMounted] = useState(false);
+  useEffect(() => {
+    const mount = () => setMenuMounted(true);
+    if ("requestIdleCallback" in window) {
+      const id = (window as unknown as { requestIdleCallback: (cb: () => void, o?: { timeout: number }) => number })
+        .requestIdleCallback(mount, { timeout: 2500 });
+      return () => (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(id);
+    }
+    const id = (window as Window).setTimeout(mount, 600);
+    return () => (window as Window).clearTimeout(id);
+  }, []);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inLessons, setInLessons] = useState(false);
   const menuListRef = useRef<HTMLDivElement>(null);
@@ -110,7 +226,7 @@ export function TrackPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentTitle]);
 
-  const jumpTo = (id: string) => {
+  const jumpTo = useCallback((id: string) => {
     const index = lessons.findIndex((lesson) => lesson.id === id);
     if (index >= 0) {
       setCurrentIndex(index);
@@ -146,7 +262,7 @@ export function TrackPage({
       target?.scrollIntoView({ behavior: "smooth" });
     }
     window.history.replaceState(null, "", `#lesson-${id}`);
-  };
+  }, [lessons, trackId, reduceMotion]);
 
   // Mark the lesson currently on screen and remember where the learner
   // stopped. Nothing resizes or moves on scroll, so scrolling stays smooth.
@@ -188,27 +304,26 @@ export function TrackPage({
     };
   }, [lessons, trackId]);
 
-  // Lesson menu: lock page scroll behind it, close on Escape, and land
-  // scrolled to the current lesson so it is visible the moment it opens.
+  // Lesson menu: close on Escape, and land scrolled to the current
+  // lesson so it is visible the moment it opens. No body scroll lock:
+  // toggling overflow on a 47-lesson page forces a full relayout and
+  // was the real cost of opening the menu. The backdrop swallows
+  // touch scrolling instead.
+  const menuScrolledForRef = useRef(-1);
   useEffect(() => {
     if (!contentsOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setContentsOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    const timer = window.setTimeout(() => {
+    if (menuScrolledForRef.current !== menuCurrentIndex) {
+      menuScrolledForRef.current = menuCurrentIndex;
       menuListRef.current
         ?.querySelector<HTMLElement>("[data-menu-current='true']")
         ?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
-    }, 60);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-      window.clearTimeout(timer);
-    };
-  }, [contentsOpen]);
+    }
+    return () => window.removeEventListener("keydown", onKey);
+  }, [contentsOpen, menuCurrentIndex]);
 
   const levelGroups: { level: TrackLesson["level"]; items: { lesson: TrackLesson; index: number }[] }[] = [];
   lessons.forEach((lesson, index) => {
@@ -220,19 +335,7 @@ export function TrackPage({
   const heroTitle = heroName ?? t(titleKey);
 
   return (
-    <div className="container mx-auto max-w-4xl min-w-0 px-4 pb-24 pt-4 md:pt-10">
-      <nav aria-label={t("mainNav")} className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground md:mb-8">
-        <Link href="/" className="inline-flex min-h-9 items-center gap-1.5 py-1 transition-colors hover:text-foreground">
-          <Home className="h-4 w-4" /> {t("homeLabel")}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <Link href="/learning-path" className="inline-flex min-h-9 items-center gap-1.5 py-1 transition-colors hover:text-foreground">
-          <Map className="h-4 w-4" /> {t("navLearningPath")}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span className="font-semibold text-foreground" aria-current="page">{t(titleKey)}</span>
-      </nav>
-
+    <div className="container mx-auto max-w-4xl min-w-0 px-4 pb-24 pt-6 md:pt-10">
       {/* Hero: the name big, the real logo, what this course is. */}
       <header className="mb-5 md:mb-8">
         <motion.div
@@ -312,7 +415,7 @@ export function TrackPage({
           aria-haspopup="dialog"
           aria-expanded={contentsOpen}
           data-testid="btn-all-lessons"
-          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-base font-bold transition-all hover:-translate-y-0.5 active:translate-y-0"
+          className="glass-soft press flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-base font-bold hover:-translate-y-0.5"
           style={{ borderColor: color, color }}
         >
           <ListOrdered className="h-5 w-5 flex-none" />
@@ -323,7 +426,7 @@ export function TrackPage({
           type="button"
           onClick={() => jumpTo(lessons[hasSaved ? savedIndex : 0].id)}
           data-testid={hasSaved ? "btn-continue-lesson" : "btn-lets-start"}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 py-3 text-base font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:brightness-110 active:translate-y-0"
+          className="press flex min-h-14 items-center justify-center gap-2 rounded-2xl px-3 py-3 text-base font-bold text-white shadow-lg hover:-translate-y-0.5 hover:brightness-110"
           style={{ backgroundColor: color, boxShadow: `0 12px 28px -12px ${color}` }}
         >
           <Play className="h-5 w-5 flex-none" />
@@ -342,83 +445,14 @@ export function TrackPage({
         </button>
       </div>
 
-      <div className="space-y-16">
-        {lessons.map((lesson, index) => {
-          const prev = lessons[index - 1];
-          const next = lessons[index + 1];
-          const showLevelHeading = !prev || prev.level !== lesson.level;
-          const levelCount = lessons.filter((l) => l.level === lesson.level).length;
-          return (
-            <div key={lesson.id} className="space-y-8">
-              {showLevelHeading && (
-                <div className="flex flex-wrap items-center gap-3 border-b border-border/60 pb-3" data-testid={`level-section-${lesson.level}`}>
-                  <Badge variant="outline" className={`px-3 py-1 text-sm ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
-                  <span className="text-sm font-semibold text-muted-foreground">{levelCount} {t("levelSectionLessons")} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}</span>
-                </div>
-              )}
-              <motion.section
-                id={`lesson-${lesson.id}`}
-                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeOut" }}
-                className="lesson-section scroll-mt-24"
-              >
-                <div className="mb-2 flex flex-wrap items-center gap-3">
-                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
-                  <h2 className="text-2xl font-bold" dir="auto"><BiText text={loc(lesson.title)} /></h2>
-                  <Badge variant="outline" className={`text-xs ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
-                </div>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t(titleKey)} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}
-                </p>
-                {/* Only the next lesson, right at the start of this one. */}
-                {next ? (
-                  <button
-                    type="button"
-                    onClick={() => jumpTo(next.id)}
-                    data-testid="btn-next-lesson"
-                    className="mb-5 flex min-h-11 w-full items-center gap-2 rounded-2xl border px-4 py-2.5 text-start transition-all hover:-translate-y-0.5 sm:w-auto"
-                    style={{ borderColor: color }}
-                  >
-                    <span className="text-sm font-bold" style={{ color }}>
-                      {t("nextLesson")} · {index + 2}
-                    </span>
-                    <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-semibold">
-                      <BiText text={loc(next.title)} />
-                    </span>
-                    <NextIcon className="h-4 w-4 flex-none" style={{ color }} />
-                  </button>
-                ) : (
-                  <Link
-                    href="/learning-path"
-                    data-testid="btn-back-learning-path"
-                    className="mb-5 flex min-h-11 w-full items-center gap-2 rounded-2xl border px-4 py-2.5 text-start transition-all hover:-translate-y-0.5 sm:w-auto"
-                    style={{ borderColor: color }}
-                  >
-                    <Map className="h-4 w-4 flex-none" style={{ color }} />
-                    <span className="text-sm font-bold" style={{ color }}>{t("backToLearningPath")}</span>
-                  </Link>
-                )}
-                <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={lessons.length} aria-label={`${t("lessonLabel")} ${index + 1} ${t("of")} ${lessons.length}`}>
-                  <div className="h-full rounded-full" style={{ width: `${((index + 1) / lessons.length) * 100}%`, backgroundColor: color }} />
-                </div>
-                <p className="mb-6 text-base leading-8 text-muted-foreground" dir="auto"><BiText text={loc(lesson.description)} /></p>
-                <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
-                <div className="mt-5 flex gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-5">
-                  <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: color }}>
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="mb-1 text-sm font-semibold">{t("exerciseLabel")}</p>
-                    <p className="text-sm leading-relaxed text-muted-foreground" dir="auto"><BiText text={loc(lesson.exercise)} /></p>
-                  </div>
-                </div>
-              </motion.section>
-            </div>
-          );
-        })}
-      </div>
+      <LessonsList
+        lessons={lessons}
+        color={color}
+        titleKey={titleKey}
+        jumpTo={jumpTo}
+        reduceMotion={!!reduceMotion}
+        nextIcon={NextIcon}
+      />
 
       {extra}
 
@@ -440,7 +474,10 @@ export function TrackPage({
             whileTap={reduceMotion ? undefined : { scale: 0.96 }}
             style={{
               bottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))",
-              backgroundColor: color,
+              backgroundColor: `color-mix(in srgb, ${color} 78%, transparent)`,
+              backdropFilter: "blur(14px) saturate(1.6)",
+              WebkitBackdropFilter: "blur(14px) saturate(1.6)",
+              border: "1px solid rgba(255,255,255,0.35)",
               boxShadow: `0 14px 32px -12px ${color}`,
             }}
             className="fixed end-4 z-40 flex min-h-10 items-center gap-1.5 rounded-full px-3 py-1.5 font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:end-6"
@@ -456,25 +493,34 @@ export function TrackPage({
       {/* Lesson menu: an animated sheet over the page. Comfortable rows,
           smooth scrolling, the current lesson marked with a ring and a
           dot only, and a quick next-lesson button in the header. */}
-      <AnimatePresence>
-        {contentsOpen && (
-          <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={t("allLessons")} data-testid="lesson-menu">
-            <motion.button
+      {(menuMounted || contentsOpen) && (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
+            role="dialog"
+            aria-modal="true"
+            aria-hidden={!contentsOpen}
+            aria-label={t("allLessons")}
+            data-testid="lesson-menu"
+            style={{
+              visibility: contentsOpen ? "visible" : "hidden",
+              pointerEvents: contentsOpen ? "auto" : "none",
+              transition: contentsOpen ? "none" : "visibility 0s linear 0.3s",
+            }}
+          >
+            <button
               type="button"
               aria-label={t("closeLabel")}
+              tabIndex={contentsOpen ? 0 : -1}
               onClick={() => setContentsOpen(false)}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
-              className="absolute inset-0 cursor-default bg-black/50 backdrop-blur-[2px]"
+              className="sheet-backdrop absolute inset-0 cursor-default touch-none overscroll-none bg-black/45"
+              style={{ opacity: contentsOpen ? 1 : 0 }}
             />
-            <motion.div
-              initial={reduceMotion ? false : { y: 64, opacity: 0, scale: 0.98 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={reduceMotion ? undefined : { y: 64, opacity: 0, scale: 0.98 }}
-              transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 340, damping: 34 }}
-              className="relative flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-card shadow-2xl sm:rounded-3xl"
+            <div
+              className="glass sheet-panel relative flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
+              style={{
+                opacity: contentsOpen ? 1 : 0,
+                transform: contentsOpen || reduceMotion ? "translateY(0) scale(1)" : "translateY(56px) scale(0.985)",
+              }}
             >
               <div className="flex-none border-b border-border/60 px-4 pb-3 pt-3 sm:px-6">
                 <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-muted-foreground/30 sm:hidden" aria-hidden="true" />
@@ -520,7 +566,7 @@ export function TrackPage({
               >
                 <div className="space-y-6">
                   {levelGroups.map((group) => (
-                    <div key={group.level}>
+                    <div key={group.level} className="menu-group">
                       <h3 className="mb-2 flex items-center gap-2 text-sm font-bold">
                         <Badge variant="outline" className={`text-xs ${LEVEL_COLORS[group.level]}`}>{t(LEVEL_LABELS[group.level])}</Badge>
                         <span className="font-semibold text-muted-foreground">{group.items.length} {t("levelSectionLessons")}</span>
@@ -536,8 +582,9 @@ export function TrackPage({
                                 onClick={() => jumpTo(lesson.id)}
                                 data-testid={`contents-lesson-${index + 1}`}
                                 data-menu-current={isCurrent ? "true" : undefined}
+                                tabIndex={contentsOpen ? 0 : -1}
                                 aria-current={isCurrent ? "true" : undefined}
-                                className={`flex min-h-12 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-start text-[15px] transition-colors hover:bg-muted active:bg-muted ${
+                                className={`press flex min-h-12 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-start text-[15px] hover:bg-muted active:bg-muted ${
                                   isCurrent ? "bg-muted font-extrabold" : "font-medium"
                                 }`}
                               >
@@ -588,10 +635,9 @@ export function TrackPage({
                   </div>
                 )}
               </div>
-            </motion.div>
+            </div>
           </div>
-        )}
-      </AnimatePresence>
+      )}
     </div>
   );
 }

@@ -36,6 +36,7 @@ import { langHref } from "@/data/all";
 import { LanguageIcon } from "@/components/LanguageIcon";
 import { useI18n, THEME_STORAGE_KEY } from "@/lib/i18n";
 import { AccordionProvider } from "@/components/Accordion";
+import { prefetchLikelyRoutes, prefetchRoute } from "@/lib/prefetch";
 
 export function readStoredTheme(): "light" | "dark" {
   try {
@@ -130,6 +131,36 @@ export function Layout({ children }: { children: React.ReactNode }) {
     handleScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Prefetch: warm likely next pages while idle, and any internal
+  // link the moment a finger or cursor touches it, so route changes
+  // never wait on a chunk download.
+  useEffect(() => {
+    prefetchLikelyRoutes(location);
+  }, [location]);
+  useEffect(() => {
+    const onIntent = (event: Event) => {
+      const anchor = (event.target as HTMLElement).closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      try {
+        const url = new URL(anchor.href);
+        if (url.origin !== window.location.origin) return;
+        const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+        const path = url.pathname.startsWith(base) ? url.pathname.slice(base.length) || "/" : url.pathname;
+        prefetchRoute(path);
+      } catch {
+        // not a routable link, ignore
+      }
+    };
+    document.addEventListener("pointerover", onIntent, { passive: true });
+    document.addEventListener("touchstart", onIntent, { passive: true });
+    document.addEventListener("focusin", onIntent);
+    return () => {
+      document.removeEventListener("pointerover", onIntent);
+      document.removeEventListener("touchstart", onIntent);
+      document.removeEventListener("focusin", onIntent);
+    };
   }, []);
 
   // Escape closes the mobile menu and returns focus to its button.
@@ -229,7 +260,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t("navLanguages")}
                 <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-52">
+              <DropdownMenuContent align="start" className="glass w-52">
                 {allLanguages.map((language) => (
                   <DropdownMenuItem key={language.id} asChild>
                     <Link
@@ -257,7 +288,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 {t("navTracks")}
                 <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-60">
+              <DropdownMenuContent align="start" className="glass w-60">
                 {trackLinks.map((link) => (
                   <DropdownMenuItem key={link.href} asChild>
                     <Link
@@ -414,7 +445,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               animate={{ height: "auto", opacity: 1 }}
               exit={reduceMotion ? undefined : { height: 0, opacity: 0 }}
               transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.32, 0.72, 0, 1] }}
-              className="xl:hidden overflow-hidden border-t border-border/60"
+              className="glass-soft xl:hidden overflow-hidden border-t border-border/60"
             >
               <nav
                 aria-label={t("mainNav")}
@@ -485,7 +516,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
       </header>
 
-      <main className="flex-1 w-full min-w-0">
+      <main
+        className="flex-1 w-full min-w-0"
+        style={{ paddingTop: crumbsVisible ? 37 : 0 }}
+      >
         <motion.div
           key={location}
           initial={reduceMotion ? false : { opacity: 0, y: 10 }}

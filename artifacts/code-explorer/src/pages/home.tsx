@@ -141,7 +141,7 @@ export default function Home() {
               href="/search"
               data-testid="link-hero-search"
               aria-label={t("heroSearch")}
-              className="group flex min-h-14 items-center gap-3 rounded-full border border-border bg-card/90 px-5 py-3 text-start shadow-lg shadow-primary/5 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="glass press group flex min-h-14 items-center gap-3 rounded-full px-5 py-3 text-start shadow-lg shadow-primary/5 hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-xl hover:shadow-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Search className="h-5 w-5 flex-none text-muted-foreground transition-colors group-hover:text-primary" />
               <span className="min-w-0 flex-1 text-[15px] text-muted-foreground">{t("homeSearchHint")}</span>
@@ -157,10 +157,10 @@ export default function Home() {
                 key={button.href}
                 href={button.href}
                 data-testid={button.testId}
-                className={`flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-3xl px-2 py-3.5 text-center text-sm font-extrabold transition-all duration-300 hover:-translate-y-1 active:translate-y-0 md:min-h-[4.5rem] md:flex-row md:gap-2.5 md:text-lg ${
+                className={`press flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-3xl px-2 py-3.5 text-center text-sm font-extrabold hover:-translate-y-1 md:min-h-[4.5rem] md:flex-row md:gap-2.5 md:text-lg ${
                   button.primary
                     ? "bg-primary text-primary-foreground shadow-xl shadow-primary/30 hover:brightness-110"
-                    : "border-2 border-border bg-card/90 text-foreground shadow-md shadow-black/[0.03] backdrop-blur hover:border-primary/60 hover:shadow-lg"
+                    : "glass border-2 text-foreground shadow-md shadow-black/[0.03] hover:border-primary/60 hover:shadow-lg"
                 }`}
               >
                 <button.icon className="h-6 w-6 flex-none" />
@@ -174,7 +174,7 @@ export default function Home() {
               <Link
                 href={`${last.trackId}#lesson-${last.lessonId}`}
                 data-testid="link-home-continue"
-                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-primary/50 bg-primary/5 px-4 py-3 text-base font-bold text-primary transition-all duration-300 hover:-translate-y-0.5 hover:border-primary"
+                className="glass-soft press flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-primary/50 px-4 py-3 text-base font-bold text-primary hover:-translate-y-0.5 hover:border-primary"
               >
                 <Play className="h-5 w-5 flex-none" />
                 {t("continueWhereLeft")}
