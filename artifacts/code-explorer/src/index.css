@@ -152,6 +152,9 @@
   body {
     overflow-x: clip;
     max-width: 100%;
+    /* The browser's own scroll anchoring fights our accordion anchor
+       and makes the tapped button jump before settling back. */
+    overflow-anchor: none;
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
@@ -256,11 +259,11 @@
 /* Smooth opening for learning layers and menus: short fade and rise,
    no layout thrash. Reduced-motion rule above neutralizes it. */
 @keyframes guide-panel-in {
-  from { opacity: 0; transform: translateY(-4px); }
+  from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .guide-panel {
-  animation: guide-panel-in 0.18s ease-out;
+  animation: guide-panel-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* Page transition: content fades in on route change. */
 @keyframes page-in {
@@ -316,8 +319,18 @@ button, a { -webkit-tap-highlight-color: transparent; }
   transition: opacity 0.22s ease-out;
 }
 .sheet-panel {
-  transition: transform 0.28s cubic-bezier(0.32, 1.25, 0.45, 1), opacity 0.2s ease-out;
+  transition: transform 0.36s cubic-bezier(0.22, 1.18, 0.36, 1), opacity 0.24s ease-out;
   will-change: transform;
+}
+/* Menu rows rise in one after another as the sheet opens, a short
+   stagger capped in the markup, so the list feels poured in rather
+   than dumped. Transform and opacity only. */
+@keyframes menu-row-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sheet-open .menu-row {
+  animation: menu-row-in 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .menu-group {
   content-visibility: auto;

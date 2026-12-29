@@ -7,7 +7,7 @@ import { HighlightedCode, copyText } from "./CodeBlock";
 import { useI18n } from "@/lib/i18n";
 import { LearningGuide } from "./LearningGuide";
 import { LazyMount } from "./LazyMount";
-import { useAccordionOpen } from "./Accordion";
+import { toggleAnchored, useAccordionOpen } from "./Accordion";
 import { buildLearningGuide, localizeCodeComments } from "@/lib/learningGuide";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
@@ -221,7 +221,7 @@ export function CodeWithOutput({ code, language, output, htmlPreview, steps, tit
       {steps && steps.length > 0 && (
         <div className="border-t border-[#313244]">
           <button
-            onClick={toggleSteps}
+            onClick={(event) => toggleAnchored(event.currentTarget, toggleSteps)}
             aria-expanded={showSteps}
             aria-controls={stepsId}
             className="w-full px-4 py-2.5 flex items-center justify-between gap-2 text-xs text-[#6c7086] hover:text-[#cdd6f4] hover:bg-[#313244]/30 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#89b4fa]"

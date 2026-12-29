@@ -75,7 +75,7 @@ const LessonsList = memo(function LessonsList({
 }) {
   const { t, loc } = useI18n();
   return (
-      <div className="space-y-16">
+      <div id="lessons-list" className="space-y-16">
         {lessons.map((lesson, index) => {
           const prev = lessons[index - 1];
           const next = lessons[index + 1];
@@ -91,16 +91,34 @@ const LessonsList = memo(function LessonsList({
               )}
               <motion.section
                 id={`lesson-${lesson.id}`}
-                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 28 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: reduceMotion ? 0 : 0.35, ease: "easeOut" }}
-                className="lesson-section scroll-mt-24"
+                viewport={{ once: true, margin: "-40px" }}
+                transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  // A realistic height estimate while off-screen, from
+                  // the code and text volume, so a glide to a far
+                  // lesson aims at nearly the true place instead of a
+                  // 900px guess that overshoots the title.
+                  containIntrinsicSize: `auto ${Math.round(
+                    780 +
+                      lesson.code.split("\n").length * 25 +
+                      (loc(lesson.description).length / 36) * 28 +
+                      (loc(lesson.exercise).length / 36) * 24,
+                  )}px`,
+                }}
+                className="lesson-section scroll-mt-[112px]"
               >
-                <div className="mb-2 flex flex-wrap items-center gap-3">
-                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full text-sm font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
-                  <h2 className="text-2xl font-bold" dir="auto"><BiText text={loc(lesson.title)} /></h2>
-                  <Badge variant="outline" className={`text-xs ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
+                {/* The lesson number always sits in a small circle on
+                    the same line as the title, in every lesson. The
+                    row never wraps, so a long title wraps inside its
+                    own column instead of pushing the circle above it. */}
+                <div className="mb-2 flex items-center gap-3">
+                  <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[13px] font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-2xl font-bold leading-snug" dir="auto"><BiText text={loc(lesson.title)} /></h2>
+                    <Badge variant="outline" className={`mt-1.5 text-xs ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
+                  </div>
                 </div>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   {t(titleKey)} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}
@@ -236,30 +254,122 @@ export function TrackPage({
     // A smooth jump passes other lessons on the way; do not let the
     // scroll handler save those passing lessons as the position.
     jumpUntilRef.current = Date.now() + 2200;
-    const target = document.getElementById(`lesson-${id}`);
-    // Long jumps land instantly: a long smooth scroll through dozens of
-    // lazily rendered lessons is slow and lands in the wrong place.
-    // Off-screen lessons render as they approach and change height, so
-    // re-land a few times until the lesson really sits at the top.
-    // behavior "instant" is required: the page CSS smooth scrolling
-    // would otherwise turn an "auto" jump back into a long glide.
-    const land = () => {
+    // Glide to the lesson, fast, never a teleport jump. The target is
+    // re-measured every frame because off-screen lessons render as
+    // they approach and change height on the way; easing toward the
+    // live target absorbs those shifts and still lands exactly under
+    // the floating bar. Duration grows with distance but caps out,
+    // so lesson 40 feels as quick as lesson 4. A touch or wheel from
+    // the learner cancels the glide at once.
+    const OFFSET = 112;
+    const targetTop = () => {
       const el = document.getElementById(`lesson-${id}`);
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.scrollY - 84;
-      window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+      return el ? el.getBoundingClientRect().top + window.scrollY - OFFSET : null;
     };
-    const far = target ? Math.abs(target.getBoundingClientRect().top) > 1600 : false;
-    if (far || reduceMotion) {
-      land();
-      [250, 600, 1100, 1700].forEach((delay) => {
-        window.setTimeout(() => {
+    const first = targetTop();
+    if (first === null) return;
+    if (reduceMotion) {
+      window.scrollTo({ top: first, behavior: "instant" as ScrollBehavior });
+    } else if (Math.abs(first - window.scrollY) > 3000) {
+      // Far lesson: physically scrolling through dozens of lessons
+      // renders each one on the way, which lurches and shifts heights
+      // so the landing overshoots the title. Instead the list fades
+      // and rises into the lesson, landing exactly under the bar.
+      const list = document.getElementById("lessons-list");
+      if (list) {
+        list.style.transition = "opacity 0.16s ease-out, transform 0.16s ease-out";
+        list.style.opacity = "0";
+        list.style.transform = "translateY(14px)";
+      }
+      window.setTimeout(() => {
+        const top = targetTop();
+        if (top !== null) window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+        if (list) {
+          list.style.transition = "opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s cubic-bezier(0.22, 1, 0.36, 1)";
+          list.style.opacity = "1";
+          list.style.transform = "translateY(0)";
+          window.setTimeout(() => {
+            list.style.transition = "";
+            list.style.opacity = "";
+            list.style.transform = "";
+          }, 340);
+        }
+        // Pin the title under the floating bar while nearby guides
+        // mount and heights settle; a touch or wheel releases it.
+        let released = false;
+        const release = () => { released = true; };
+        window.addEventListener("touchstart", release, { passive: true, once: true });
+        window.addEventListener("wheel", release, { passive: true, once: true });
+        const settleStart = performance.now();
+        const hold = () => {
+          if (released) return;
           const el = document.getElementById(`lesson-${id}`);
-          if (el && Math.abs(el.getBoundingClientRect().top - 84) > 160) land();
-        }, delay);
-      });
+          if (el) {
+            const drift = el.getBoundingClientRect().top - OFFSET;
+            if (Math.abs(drift) > 0.5) {
+              window.scrollBy({
+                top: Math.abs(drift) < 2 ? drift : drift * 0.2,
+                behavior: "instant" as ScrollBehavior,
+              });
+            }
+          }
+          if (performance.now() - settleStart < 2600) requestAnimationFrame(hold);
+        };
+        requestAnimationFrame(hold);
+      }, 170);
     } else {
-      target?.scrollIntoView({ behavior: "smooth" });
+      const startY = window.scrollY;
+      const distance = Math.abs(first - startY);
+      const duration = Math.min(850, Math.max(320, distance * 0.28));
+      const started = performance.now();
+      let cancelled = false;
+      const cancel = () => { cancelled = true; };
+      window.addEventListener("touchstart", cancel, { passive: true, once: true });
+      window.addEventListener("wheel", cancel, { passive: true, once: true });
+      const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      // Lessons rendering on the way can move the true target in one
+      // step; follow a smoothed copy of it so the glide never lurches.
+      let smoothedTarget = first;
+      const step = (now: number) => {
+        if (cancelled) return;
+        const target = targetTop();
+        if (target === null) return;
+        smoothedTarget += (target - smoothedTarget) * 0.22;
+        const t = Math.min(1, (now - started) / duration);
+        const y = startY + (smoothedTarget - startY) * ease(t);
+        window.scrollTo({ top: y, behavior: "instant" as ScrollBehavior });
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          // Landed. Guides mounting nearby can still nudge heights for
+          // a beat, so pin the lesson title exactly under the floating
+          // bar until the page settles. A touch or wheel releases it.
+          const settleStart = performance.now();
+          const hold = () => {
+            if (cancelled) return;
+            const el = document.getElementById(`lesson-${id}`);
+            if (el) {
+              // Ease the leftover drift out, frame by frame, ending
+              // with the title exactly under the floating bar.
+              const drift = el.getBoundingClientRect().top - OFFSET;
+              if (Math.abs(drift) > 0.5) {
+                window.scrollBy({
+                  top: Math.abs(drift) < 2 ? drift : drift * 0.2,
+                  behavior: "instant" as ScrollBehavior,
+                });
+              }
+            }
+            if (performance.now() - settleStart < 2600) {
+              requestAnimationFrame(hold);
+            } else {
+              window.removeEventListener("touchstart", cancel);
+              window.removeEventListener("wheel", cancel);
+            }
+          };
+          requestAnimationFrame(hold);
+        }
+      };
+      requestAnimationFrame(step);
     }
     window.history.replaceState(null, "", `#lesson-${id}`);
   }, [lessons, trackId, reduceMotion]);
@@ -337,7 +447,14 @@ export function TrackPage({
   return (
     <div className="container mx-auto max-w-4xl min-w-0 px-4 pb-24 pt-6 md:pt-10">
       {/* Hero: the name big, the real logo, what this course is. */}
-      <header className="mb-5 md:mb-8">
+      <header className="relative isolate mb-5 md:mb-8">
+        {/* A soft wash of the track color behind the title, warm but
+            quiet. Decorative only, clipped to the header's width. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 start-0 -z-10 h-56 w-72 max-w-full rounded-full opacity-25 blur-3xl dark:opacity-30"
+          style={{ background: `radial-gradient(closest-side, ${color}, transparent)` }}
+        />
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -348,11 +465,11 @@ export function TrackPage({
             initial={reduceMotion ? false : { scale: 0.85, opacity: 0, rotate: -4 }}
             animate={{ scale: 1, opacity: 1, rotate: 0 }}
             transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 16, delay: 0.05 }}
-            className="flex-none"
-            style={{ color }}
+            className="glass-soft flex h-[84px] w-[84px] flex-none items-center justify-center rounded-full md:h-32 md:w-32"
+            style={{ color, boxShadow: `0 18px 40px -18px ${color}, inset 0 1px 0 hsl(var(--foreground) / 0.08)` }}
             aria-hidden="true"
           >
-            {logo ?? <Icon className="h-16 w-16 md:h-24 md:w-24" style={{ color }} />}
+            {logo ?? <Icon className="h-14 w-14 md:h-20 md:w-20" style={{ color }} />}
           </motion.div>
           <div className="min-w-0">
             <h1
@@ -362,7 +479,7 @@ export function TrackPage({
             >
               {heroTitle}
             </h1>
-            <p className="mt-2 text-base font-bold md:text-xl" style={{ color }}>
+            <p className="mt-2 text-[15px] font-bold md:text-xl" style={{ color }}>
               {t("courseFromZero")} · {lessons.length} {t("lessonsInTrack")}
             </p>
           </div>
@@ -386,10 +503,10 @@ export function TrackPage({
                   {t("lessonShort")} {savedIndex + 1} {t("of")} {lessons.length}
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={savedIndex + 1} aria-valuemin={1} aria-valuemax={lessons.length}>
+              <div className="h-2.5 overflow-hidden rounded-full bg-muted shadow-inner" role="progressbar" aria-valuenow={savedIndex + 1} aria-valuemin={1} aria-valuemax={lessons.length}>
                 <motion.div
                   className="h-full rounded-full"
-                  style={{ backgroundColor: color }}
+                  style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${color} 65%, white), ${color})`, boxShadow: `0 0 12px ${color}` }}
                   initial={reduceMotion ? false : { width: 0 }}
                   animate={{ width: `${((savedIndex + 1) / lessons.length) * 100}%` }}
                   transition={{ duration: reduceMotion ? 0 : 0.7, ease: "easeOut", delay: 0.2 }}
@@ -516,7 +633,7 @@ export function TrackPage({
               style={{ opacity: contentsOpen ? 1 : 0 }}
             />
             <div
-              className="glass sheet-panel relative flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
+              className={`glass sheet-panel relative flex max-h-[86dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl ${contentsOpen && !reduceMotion ? "sheet-open" : ""}`}
               style={{
                 opacity: contentsOpen ? 1 : 0,
                 transform: contentsOpen || reduceMotion ? "translateY(0) scale(1)" : "translateY(56px) scale(0.985)",
@@ -584,7 +701,8 @@ export function TrackPage({
                                 data-menu-current={isCurrent ? "true" : undefined}
                                 tabIndex={contentsOpen ? 0 : -1}
                                 aria-current={isCurrent ? "true" : undefined}
-                                className={`press flex min-h-12 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-start text-[15px] hover:bg-muted active:bg-muted ${
+                                style={{ animationDelay: `${Math.min(index, 14) * 22}ms` }}
+                                className={`menu-row press flex min-h-12 w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-start text-[15px] hover:bg-muted active:bg-muted ${
                                   isCurrent ? "bg-muted font-extrabold" : "font-medium"
                                 }`}
                               >

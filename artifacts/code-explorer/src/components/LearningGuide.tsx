@@ -3,7 +3,7 @@ import { BiText } from "./BiText";
 import { Link } from "wouter";
 import { BookOpen, ChevronDown, FlaskConical, HelpCircle, ListTree, Puzzle, Shapes, TriangleAlert, Waypoints } from "lucide-react";
 import { buildLearningGuide } from "@/lib/learningGuide";
-import { useAccordionSection } from "./Accordion";
+import { toggleAnchored, useAccordionSection } from "./Accordion";
 import { useI18n } from "@/lib/i18n";
 
 interface LearningGuideProps {
@@ -37,7 +37,7 @@ export const LearningGuide = memo(function LearningGuide({ code, language, title
     <div key={id} className="border-t border-[#313244]">
       <button
         type="button"
-        onClick={() => toggle(id)}
+        onClick={(event) => toggleAnchored(event.currentTarget, () => toggle(id))}
         aria-expanded={open === id}
         data-testid={`btn-guide-${id}`}
         className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-start text-xs text-[#a6adc8] transition-colors hover:bg-[#313244]/30 hover:text-[#cdd6f4] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#89b4fa]"

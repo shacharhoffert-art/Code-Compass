@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 /**
  * One accordion for the whole page: opening any collapsible section
@@ -67,6 +68,43 @@ export function useAccordionSection(instanceId: string): { open: string | null; 
   });
   const toggle = useCallback((id: string) => store.toggle(`${instanceId}:${id}`), [store, instanceId]);
   return { open, toggle };
+}
+
+/**
+ * Toggle a section while pinning the tapped button to its exact spot
+ * on screen. Opening one layer closes whichever was open before, and
+ * when that closing panel sits above the tap, its collapsing height
+ * used to yank the whole page up and the button vanished off screen.
+ * So: remember where the button sits in the viewport, toggle, then
+ * for the length of the height animation keep nudging the scroll so
+ * the button never moves. The new panel opens right under the finger.
+ */
+export function toggleAnchored(anchor: HTMLElement | null, toggle: () => void) {
+  if (!anchor || typeof window === "undefined") {
+    toggle();
+    return;
+  }
+  const pinnedTop = anchor.getBoundingClientRect().top;
+  // Render the toggle synchronously and correct the scroll before the
+  // browser paints, so the button never visibly jumps at all. The
+  // closing panel then animates its height and the hold below keeps
+  // compensating frame by frame.
+  flushSync(toggle);
+  const immediateDrift = anchor.getBoundingClientRect().top - pinnedTop;
+  if (Math.abs(immediateDrift) > 0.5) {
+    window.scrollBy({ top: immediateDrift, behavior: "instant" as ScrollBehavior });
+  }
+  const started = performance.now();
+  const hold = () => {
+    const drift = anchor.getBoundingClientRect().top - pinnedTop;
+    if (Math.abs(drift) > 0.5) {
+      window.scrollBy({ top: drift, behavior: "instant" as ScrollBehavior });
+    }
+    // The closing panel animates its height for ~250ms; hold the
+    // anchor through that plus a margin, then let go.
+    if (performance.now() - started < 420) requestAnimationFrame(hold);
+  };
+  requestAnimationFrame(hold);
 }
 
 /** Whether one exact accordion id is open. */
