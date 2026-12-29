@@ -7,8 +7,10 @@ import { CodeBlock, HighlightedCode } from "@/components/CodeBlock";
 import { getLanguage, LANGUAGE_ORDER, langHref } from "@/data/all";
 import { crossPrograms, syntaxDiffs, type CrossProgram } from "@/data/learning";
 import { useI18n } from "@/lib/i18n";
+import { Paragraphs } from "@/components/Paragraphs";
+import { BiText } from "@/components/BiText";
 
-function ProgramCard({ program }: { program: CrossProgram }) {
+function ProgramCard({ program, index, total }: { program: CrossProgram; index: number; total: number }) {
   const { t, loc } = useI18n();
   const implementations = [...program.implementations].sort(
     (a, b) => LANGUAGE_ORDER.indexOf(a.langId) - LANGUAGE_ORDER.indexOf(b.langId),
@@ -26,8 +28,17 @@ function ProgramCard({ program }: { program: CrossProgram }) {
       className="border border-border/50 rounded-xl overflow-hidden bg-card/50 scroll-mt-24"
     >
       <div className="p-4 md:p-5 border-b border-border/50 bg-muted/10">
-        <h2 className="text-lg md:text-xl font-bold mb-1" dir="auto">{loc(program.title)}</h2>
-        <p className="text-muted-foreground text-sm" dir="auto">{loc(program.description)}</p>
+        <div className="mb-2 flex items-center gap-3">
+          <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary text-[13px] font-bold text-white">{index + 1}</span>
+          <h2 className="min-w-0 flex-1 text-2xl font-bold leading-snug" dir="auto"><BiText text={loc(program.title)} /></h2>
+        </div>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {t("programsTitle")} · {t("lessonLabel")} {index + 1} {t("of")} {total}
+        </p>
+        <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={total}>
+          <div className="h-full rounded-full bg-primary" style={{ width: `${((index + 1) / total) * 100}%` }} />
+        </div>
+        <Paragraphs text={loc(program.description)} className="text-base leading-8 text-muted-foreground" />
       </div>
 
       <div className="flex gap-1 px-3 pt-3 overflow-x-auto compare-scroll">
@@ -66,8 +77,7 @@ function ProgramCard({ program }: { program: CrossProgram }) {
             transition={{ duration: 0.18 }}
             className="p-4 md:p-5 pt-3 space-y-4"
           >
-            <CodeBlock code={active.code} language={activeLanguage?.name ?? active.langId} title={loc(program.title)} description={`${loc(program.description)} ${loc(active.note)}`} />
-            <div className="flex gap-3 rounded-xl border border-border/50 bg-muted/20 p-4">
+            <div className="flex gap-3 rounded-2xl border border-border/50 bg-muted/20 p-5">
               <Sparkles
                 className="h-5 w-5 shrink-0 mt-0.5"
                 style={{ color: activeLanguage?.color }}
@@ -84,7 +94,20 @@ function ProgramCard({ program }: { program: CrossProgram }) {
                     </>
                   )}
                 </p>
-                <p className="text-sm text-muted-foreground" dir="auto">{loc(active.note)}</p>
+                <p className="text-base leading-8 text-muted-foreground" dir="auto"><BiText text={loc(active.note)} /></p>
+              </div>
+            </div>
+            <CodeBlock code={active.code} language={activeLanguage?.name ?? active.langId} title={loc(program.title)} description={`${loc(program.description)} ${loc(active.note)}`} />
+            <div className="flex gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+              <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{index + 1}</span>
+              <div className="min-w-0">
+                <p className="mb-1 text-sm font-semibold">{t("exerciseLabel")}</p>
+                <p className="text-sm leading-relaxed text-muted-foreground" dir="auto">
+                  <BiText text={loc({
+                    en: `Change one input value in the ${activeLanguage?.name ?? active.langId} version, predict the output before running, then switch to another language tab and find the exact line that does the same job there.`,
+                    he: `שנה ערך קלט אחד בגרסת ${activeLanguage?.name ?? active.langId}, נחש את הפלט לפני ההרצה, ואז עבור ללשונית שפה אחרת ומצא את השורה המדויקת שעושה שם את אותה עבודה.`,
+                  })} />
+                </p>
               </div>
             </div>
           </motion.div>
@@ -118,8 +141,8 @@ export default function ProgramsPage() {
       </div>
 
       <div className="space-y-10 mb-20">
-        {crossPrograms.map((program) => (
-          <ProgramCard key={program.id} program={program} />
+        {crossPrograms.map((program, index) => (
+          <ProgramCard key={program.id} program={program} index={index} total={crossPrograms.length} />
         ))}
       </div>
 

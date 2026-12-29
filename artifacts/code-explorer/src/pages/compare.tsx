@@ -10,6 +10,8 @@ import { allLanguages, ALL_CATEGORIES, type Operation, langHref } from "@/data/a
 import { FavoriteButton } from "@/lib/favorites";
 import { useI18n, type LocalizedText } from "@/lib/i18n";
 import { Paragraphs } from "@/components/Paragraphs";
+import { BiText } from "@/components/BiText";
+import { operationsToLessons, operationTitle } from "@/data/language-lessons";
 import { expandQuery, matchesQuery } from "@/lib/searchTerms";
 
 // Programming languages only. HTML describes structure and CSS describes
@@ -198,7 +200,7 @@ export default function ComparePage() {
                         <button type="button" onClick={() => setTopicId(x.id)} data-testid={`btn-compare-topic-${x.id}`}
                           aria-current={topic.id === x.id ? "true" : undefined}
                           className={`w-full rounded-lg px-3 py-2 text-start text-sm transition-colors ${topic.id === x.id ? "bg-primary font-semibold text-primary-foreground" : "hover:bg-muted"}`}>
-                          {x.name}
+                          <span dir="auto"><BiText text={loc(operationTitle(x))} /></span>
                         </button>
                       </li>
                     ))}
@@ -209,12 +211,33 @@ export default function ComparePage() {
           </div>
         </aside>
 
-        <section className="min-w-0" aria-label={topic.name}>
-          <div className="mb-4 flex flex-wrap items-center gap-3">
-            <Badge variant="outline" className="text-xs">{categoryName(topic.category)}</Badge>
-            <h2 className="text-2xl font-bold">{topic.name}</h2>
-          </div>
-          <Paragraphs text={loc(topic.description)} className="mb-5 max-w-3xl text-muted-foreground leading-relaxed" />
+        <section className="min-w-0" aria-label={loc(operationTitle(topic))}>
+          {(() => {
+            const topicIndex = topics.indexOf(topic);
+            const firstLang = compareLanguages.find((l) => topic.langs[l.id]);
+            const lesson = firstLang ? operationsToLessons(firstLang, [topic.langs[firstLang.id]])[0] : null;
+            return (
+              <>
+                <div className="mb-2 flex items-center gap-3">
+                  <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-primary text-[13px] font-bold text-white">{topicIndex + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-2xl font-bold leading-snug" dir="auto"><BiText text={loc(operationTitle(topic))} /></h2>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <Badge variant="outline" className="text-xs">{categoryName(topic.category)}</Badge>
+                      {lesson && <Badge variant="outline" className="text-xs">{t(lesson.level === "beginner" ? "levelBeginner" : lesson.level === "intermediate" ? "levelIntermediate" : lesson.level === "advanced" ? "levelAdvanced" : "levelExpert")}</Badge>}
+                    </div>
+                  </div>
+                </div>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {t("compareTitle")} · {t("lessonLabel")} {topicIndex + 1} {t("of")} {topics.length}
+                </p>
+                <div className="mb-5 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={topicIndex + 1} aria-valuemin={1} aria-valuemax={topics.length}>
+                  <div className="h-full rounded-full bg-primary" style={{ width: `${((topicIndex + 1) / topics.length) * 100}%` }} />
+                </div>
+              </>
+            );
+          })()}
+          <Paragraphs text={loc(topic.description)} className="mb-6 max-w-3xl text-base leading-8 text-muted-foreground" />
 
           <div className="mb-4 flex gap-1 overflow-x-auto border-b border-border lg:hidden" role="tablist" aria-label={t("comparePickLanguages")}>
             {selectedLangs.map((langId) => {
@@ -245,7 +268,7 @@ export default function ComparePage() {
                     {opData && <span className="ms-auto"><FavoriteButton langId={lang.id} opId={opData.id} /></span>}
                   </div>
                   {opData ? (
-                    <CodeWithOutput code={opData.code} language={lang.name} output={opData.output} steps={opData.steps?.map(loc)} title={opData.name} description={loc(opData.description)} />
+                    <CodeWithOutput code={opData.code} language={lang.name} output={opData.output} steps={opData.steps?.map(loc)} title={loc(operationTitle(opData))} description={loc(opData.description)} />
                   ) : (
                     <div dir="auto" className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/50 bg-muted/20 p-6 text-center">
                       <Info className="h-5 w-5 text-muted-foreground/60" />
@@ -257,6 +280,20 @@ export default function ComparePage() {
               );
             })}
           </motion.div>
+          {(() => {
+            const firstLang = compareLanguages.find((l) => topic.langs[l.id]);
+            if (!firstLang) return null;
+            const lesson = operationsToLessons(firstLang, [topic.langs[firstLang.id]])[0];
+            return (
+              <div className="mt-5 flex gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+                <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full bg-primary text-xs font-bold text-white">{topics.indexOf(topic) + 1}</span>
+                <div className="min-w-0">
+                  <p className="mb-1 text-sm font-semibold">{t("exerciseLabel")}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground" dir="auto"><BiText text={loc(lesson.exercise)} /></p>
+                </div>
+              </div>
+            );
+          })()}
         </section>
       </div>
     </div>

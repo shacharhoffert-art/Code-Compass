@@ -9,6 +9,8 @@ import { CodeWithOutput } from "@/components/CodeWithOutput";
 import { allLanguages, categoryAnchor, langHref } from "@/data/all";
 import { useFavorites, FavoriteButton } from "@/lib/favorites";
 import { useI18n } from "@/lib/i18n";
+import { operationTitle } from "@/data/language-lessons";
+import { BiText } from "@/components/BiText";
 
 export default function FavoritesPage() {
   const { t, loc, categoryName, dir } = useI18n();
@@ -83,8 +85,8 @@ export default function FavoritesPage() {
                     <FavoriteButton langId={lang.id} opId={op.id} />
                   </span>
                 </div>
-                <h2 className="text-lg md:text-xl font-bold">{op.name}</h2>
-                <Paragraphs text={loc(op.description)} className="text-muted-foreground text-sm leading-relaxed" />
+                <h2 className="text-2xl font-bold leading-snug" dir="auto"><BiText text={loc(operationTitle(op))} /></h2>
+                <Paragraphs text={loc(op.description)} className="text-base leading-8 text-muted-foreground" />
               </div>
               <div className="p-4 md:p-5 space-y-4">
                 <CodeWithOutput
@@ -93,7 +95,7 @@ export default function FavoritesPage() {
                   output={op.output}
                   htmlPreview={op.htmlPreview}
                   steps={op.steps?.map(loc)}
-                  title={op.name}
+                  title={loc(operationTitle(op))}
                   description={loc(op.description)}
                 />
                 <Link

@@ -36,8 +36,16 @@ const LEVEL_COLORS: Record<TrackLesson["level"], string> = {
 interface TrackPageProps {
   /** Route of this track, also the key its saved position lives under. */
   trackId: string;
-  titleKey: TranslationKey;
-  subtitleKey: TranslationKey;
+  titleKey?: TranslationKey;
+  /** Track name as plain text, for language pages (e.g. Java). */
+  titleText?: string;
+  subtitleKey?: TranslationKey;
+  /** Hero description as localized text, for language pages. */
+  subtitleText?: Localized;
+  /** Per-lesson action, e.g. the favorite star on language pages. */
+  lessonAction?: (lesson: TrackLesson, index: number) => ReactNode;
+  /** Legacy anchor id kept on each lesson, e.g. op-<id>. */
+  idAlias?: (lesson: TrackLesson, index: number) => string | undefined;
   documentTitle: string;
   icon: ComponentType<{ className?: string; style?: React.CSSProperties }>;
   color: string;
@@ -62,14 +70,18 @@ interface TrackPageProps {
 const LessonsList = memo(function LessonsList({
   lessons,
   color,
-  titleKey,
+  titleLabel,
+  lessonAction,
+  idAlias,
   jumpTo,
   reduceMotion,
   nextIcon: NextIcon,
 }: {
   lessons: TrackLesson[];
   color: string;
-  titleKey: TranslationKey;
+  titleLabel: string;
+  lessonAction?: (lesson: TrackLesson, index: number) => ReactNode;
+  idAlias?: (lesson: TrackLesson, index: number) => string | undefined;
   jumpTo: (id: string) => void;
   reduceMotion: boolean;
   nextIcon: ComponentType<{ className?: string; style?: React.CSSProperties }>;
@@ -114,15 +126,17 @@ const LessonsList = memo(function LessonsList({
                     the same line as the title, in every lesson. The
                     row never wraps, so a long title wraps inside its
                     own column instead of pushing the circle above it. */}
+                {idAlias?.(lesson, index) && <span id={idAlias(lesson, index)} className="block scroll-mt-[112px]" aria-hidden="true" />}
                 <div className="mb-2 flex items-center gap-3">
                   <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[13px] font-bold text-white" style={{ backgroundColor: color }}>{index + 1}</span>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-2xl font-bold leading-snug" dir="auto"><BiText text={loc(lesson.title)} /></h2>
                     <Badge variant="outline" className={`mt-1.5 text-xs ${LEVEL_COLORS[lesson.level]}`}>{t(LEVEL_LABELS[lesson.level])}</Badge>
                   </div>
+                  {lessonAction?.(lesson, index)}
                 </div>
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t(titleKey)} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}
+                  {titleLabel} · {t("lessonLabel")} {index + 1} {t("of")} {lessons.length}
                 </p>
                 {/* Only the next lesson, right at the start of this one. */}
                 {next ? (
@@ -156,7 +170,7 @@ const LessonsList = memo(function LessonsList({
                   <div className="h-full rounded-full" style={{ width: `${((index + 1) / lessons.length) * 100}%`, backgroundColor: color }} />
                 </div>
                 <Paragraphs text={loc(lesson.description)} className="mb-6 text-base leading-8 text-muted-foreground" />
-                <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
+                <CodeWithOutput code={lesson.code} language={lesson.language} output={lesson.output} htmlPreview={lesson.htmlPreview} steps={lesson.steps?.map(loc)} title={loc(lesson.title)} description={loc(lesson.description)} />
                 <div className="mt-5 flex gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-5">
                   <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: color }}>
                     {index + 1}
@@ -183,7 +197,11 @@ const LessonsList = memo(function LessonsList({
 export function TrackPage({
   trackId,
   titleKey,
+  titleText,
   subtitleKey,
+  subtitleText,
+  lessonAction,
+  idAlias,
   documentTitle,
   icon: Icon,
   color,
@@ -236,7 +254,8 @@ export function TrackPage({
     const hash = window.location.hash.slice(1);
     if (!hash) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(decodeURIComponent(hash))?.scrollIntoView({ behavior: "smooth" });
+      const hashEl = document.getElementById(decodeURIComponent(hash));
+      if (hashEl) window.scrollTo({ top: hashEl.getBoundingClientRect().top + window.scrollY - 112, behavior: "smooth" });
       const id = decodeURIComponent(hash).replace(/^lesson-/, "");
       const index = lessons.findIndex((lesson) => lesson.id === id);
       if (index > 0) saveTrackPosition(trackId, lessons[index].id, index);
@@ -443,7 +462,8 @@ export function TrackPage({
     else levelGroups.push({ level: lesson.level, items: [{ lesson, index }] });
   });
 
-  const heroTitle = heroName ?? t(titleKey);
+  const heroTitle = heroName ?? titleText ?? (titleKey ? t(titleKey) : "");
+  const titleLabel = titleText ?? (titleKey ? t(titleKey) : heroTitle);
 
   return (
     <div className="container mx-auto max-w-4xl min-w-0 px-4 pb-24 pt-6 md:pt-10">
@@ -491,7 +511,7 @@ export function TrackPage({
           transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : 0.12, ease: "easeOut" }}
         >
           <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted-foreground md:text-lg">
-            {t(subtitleKey)}
+            {subtitleText ? loc(subtitleText) : subtitleKey ? t(subtitleKey) : null}
           </p>
           <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
             {t("coursePromise")}
@@ -566,7 +586,9 @@ export function TrackPage({
       <LessonsList
         lessons={lessons}
         color={color}
-        titleKey={titleKey}
+        titleLabel={titleLabel}
+        lessonAction={lessonAction}
+        idAlias={idAlias}
         jumpTo={jumpTo}
         reduceMotion={!!reduceMotion}
         nextIcon={NextIcon}
@@ -758,5 +780,46 @@ export function TrackPage({
           </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The same lesson sections, standalone, for reference material that
+ * lives after a track's main lessons. Identical template, numbering
+ * and next-lesson button; jumping stays inside this list.
+ */
+export function LessonSections({
+  lessons,
+  color,
+  titleLabel,
+  lessonAction,
+  idAlias,
+}: {
+  lessons: TrackLesson[];
+  color: string;
+  titleLabel: string;
+  lessonAction?: (lesson: TrackLesson, index: number) => ReactNode;
+  idAlias?: (lesson: TrackLesson, index: number) => string | undefined;
+}) {
+  const { dir } = useI18n();
+  const reduceMotion = useReducedMotion();
+  const jumpTo = useCallback((id: string) => {
+    const el = document.getElementById(`lesson-${id}`);
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 112;
+    window.scrollTo({ top, behavior: reduceMotion ? "instant" as ScrollBehavior : "smooth" });
+    window.history.replaceState(null, "", `#lesson-${id}`);
+  }, [reduceMotion]);
+  return (
+    <LessonsList
+      lessons={lessons}
+      color={color}
+      titleLabel={titleLabel}
+      lessonAction={lessonAction}
+      idAlias={idAlias}
+      jumpTo={jumpTo}
+      reduceMotion={!!reduceMotion}
+      nextIcon={dir === "rtl" ? ChevronLeft : ChevronRight}
+    />
   );
 }

@@ -12,6 +12,7 @@ export interface TrackLesson {
   language: string;
   code: string;
   output?: string;
+  htmlPreview?: string;
   exercise: Localized;
   steps?: Localized[];
 }

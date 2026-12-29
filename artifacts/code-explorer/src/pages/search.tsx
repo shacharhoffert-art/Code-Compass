@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { allLanguages, categoryAnchor, getLanguage, langHref } from "@/data/all";
+import { operationTitle } from "@/data/language-lessons";
 import { uniqueFeatures, crossPrograms, syntaxDiffs, pythonTrack } from "@/data/learning";
 import { pythonAdvancedLessons } from "@/data/python-advanced";
 import { pythonBasicsLessons } from "@/data/python-basics";
@@ -69,7 +70,7 @@ export default function SearchPage() {
     allLanguages.forEach((lang) => {
       lang.operations.forEach((op) => {
         let matchType: OperationHit["matchType"] | null = null;
-        if (matchesQuery(`${op.name} ${op.category}`, terms)) {
+        if (matchesQuery(`${op.name} ${operationTitle(op).he} ${op.category}`, terms)) {
           matchType = "title";
         } else if (matchesQuery(`${op.description.en} ${op.description.he}`, terms)) {
           matchType = "desc";
@@ -82,7 +83,7 @@ export default function SearchPage() {
             langName: lang.name,
             langColor: lang.color,
             opId: op.id,
-            opName: op.name,
+            opName: loc(operationTitle(op)),
             opCategory: op.category,
             opDesc: loc(op.description),
             matchType,
